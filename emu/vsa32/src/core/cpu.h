@@ -111,6 +111,11 @@ extern int vsa_p_off, vsa_x_off, vsa_l_off, vsa_l_bits;
 extern uint32_t vsa_pc_inc, vsa_pc_mask;
 extern int vsa_apb_areas;
 extern int vsa_apb_depth;
+extern int vsa_dcache_enable;
+extern int vsa_dcache_line_bits;
+extern int vsa_dcache_set_bits;
+extern int vsa_dcache_ways;
+extern int vsa_dcache_hit_lat;
 int vsa_set_width(int width);   // 0 ok, -1 unsupported
 // Opt-in 128 window ABI: exact `jal r15,target | win 1` and
 // `jalr r0,r31,0 | win -1` bundles are accepted atomically (default off).

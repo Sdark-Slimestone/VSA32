@@ -405,6 +405,46 @@ static void plan_write(VsaPlan *p, int kind, int idx, int type, uint64_t lat) {
   }
 }
 
+// Simple optional D-cache timing model (enabled by --dcache). Timing only;
+// functional memory is unchanged. Prefetch APB/AAU reads bypass this cache.
+#define VSA_DCACHE_MAX 4096
+static uint32_t vsa_dc_tag[VSA_DCACHE_MAX];
+static uint32_t vsa_dc_valid[VSA_DCACHE_MAX];
+static uint32_t vsa_dc_age[VSA_DCACHE_MAX];
+static uint32_t vsa_dc_clock = 0;
+
+static uint64_t vsa_dcache_access(uint32_t addr, int is_store) {
+  if (!vsa_dcache_enable) return 0;
+  int lb = vsa_dcache_line_bits;
+  int sb = vsa_dcache_set_bits;
+  int ways = vsa_dcache_ways;
+  if (ways < 1) ways = 1;
+  if (ways > 8) ways = 8;
+  int sets = 1 << sb;
+  if (sets > 512) sets = 512;
+  uint32_t line = addr >> lb;
+  uint32_t tag = line >> sb;
+  int set = (int)(line & (uint32_t)(sets - 1));
+  int hit = -1, victim = 0;
+  uint32_t oldest = 0xFFFFFFFFu;
+  for (int w = 0; w < ways; w++) {
+    int slot = set * ways + w;
+    if (vsa_dc_valid[slot] && vsa_dc_tag[slot] == tag) { hit = w; break; }
+    if (!vsa_dc_valid[slot] && oldest != 0xFFFFFFFEu) { victim = w; oldest = 0xFFFFFFFEu; }
+    else if (oldest != 0xFFFFFFFEu && vsa_dc_age[slot] < oldest) { oldest = vsa_dc_age[slot]; victim = w; }
+  }
+  vsa_dc_clock++;
+  int slot = set * ways + (hit >= 0 ? hit : victim);
+  if (hit < 0) {
+    vsa_dc_valid[slot] = 1;
+    vsa_dc_tag[slot] = tag;
+    vsa_dc_age[slot] = 0;
+  }
+  vsa_dc_age[slot] = vsa_dc_clock;
+  if (hit >= 0) return (uint64_t)vsa_dcache_hit_lat;
+  return (uint64_t)(is_store ? vsa_tcfg.store_lat : vsa_tcfg.load_lat);
+}
+
 static void timing_analyze(VsaPlan *p, BIns *bops, int nbops, PIns *pops,
                            int npops, XIns *xops, int nxops, uint32_t pc,
                            CPU_State *old, const uint64_t *braw, int bsz,
@@ -575,6 +615,10 @@ static void timing_analyze(VsaPlan *p, BIns *bops, int nbops, PIns *pops,
       }
       first = 0;
       uint64_t dly = (uint64_t)((d->op == 3) ? vsa_tcfg.load_lat : vsa_tcfg.store_lat);
+      if (vsa_dcache_enable) {
+        uint32_t da = gpr_read(old, d->rs1) + (uint32_t)d->imm;
+        dly = vsa_dcache_access(da, d->op == 4);
+      }
       vsa_timing_shift_pf(port_t, dly);
       uint64_t end = port_t + dly;
       tm->port_free = end;

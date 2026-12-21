@@ -65,7 +65,12 @@ static void usage(const char *argv0) {
             "  --lite         使用轻量解释器（无时序模型；X车道/SYS/陷阱等自动回退原解释器）\n"
             "  --windows N    硬件寄存器窗口总数（8..16，默认 8；用户窗口 0..N-2，N-1 为陷阱窗）\n"
             "  --apb-areas N  APB 预取区数量（1..32，默认 8）\n"
-            "  --apb-depth N  APB 每区 FIFO 深度（1..16，默认 8）\n",
+            "  --apb-depth N  APB 每区 FIFO 深度（1..16，默认 8）\n"
+            "  --dcache       启用计时用 D-cache（仅影响 --timing 周期；APB 预取仍绕过 cache）\n"
+            "  --dcache-size KB   D-cache 容量（默认 16，2 的幂）\n"
+            "  --dcache-ways N    D-cache 组相联度（默认 2，1..8）\n"
+            "  --dcache-line B    行大小（默认 64，2 的幂）\n"
+            "  --dcache-hit N    命中延迟（默认 2 cycles）\n",
             argv0);
 }
 
@@ -87,6 +92,7 @@ int main(int argc, char *argv[]) {
         lite = 1;
     int windows = 8;
     int apb_areas = 8, apb_depth = 8;
+    int dcache_on = 0, dcache_size_kb = 16, dcache_ways = 2, dcache_line = 64, dcache_hit = 2;
     { const char *e = getenv("VSA32_APB_AREAS"); if (e && e[0]) apb_areas = atoi(e); }
     { const char *e = getenv("VSA32_APB_DEPTH"); if (e && e[0]) apb_depth = atoi(e); }
     const char *win_env = getenv("VSA32_WINDOWS");
@@ -190,6 +196,16 @@ int main(int argc, char *argv[]) {
             apb_areas = atoi(v);
         } else if ((v = opt_value(argc, argv, &i, "--apb-depth"))) {
             apb_depth = atoi(v);
+        } else if (strcmp(argv[i], "--dcache") == 0) {
+            dcache_on = 1;
+        } else if ((v = opt_value(argc, argv, &i, "--dcache-size"))) {
+            dcache_size_kb = atoi(v);
+        } else if ((v = opt_value(argc, argv, &i, "--dcache-ways"))) {
+            dcache_ways = atoi(v);
+        } else if ((v = opt_value(argc, argv, &i, "--dcache-line"))) {
+            dcache_line = atoi(v);
+        } else if ((v = opt_value(argc, argv, &i, "--dcache-hit"))) {
+            dcache_hit = atoi(v);
         } else if (strcmp(argv[i], "--input") == 0) {
             if (i + 1 >= argc) {
                 usage(argv[0]);
@@ -305,6 +321,22 @@ int main(int argc, char *argv[]) {
     vsa_nwindows = windows;
     vsa_apb_areas = apb_areas;
     vsa_apb_depth = apb_depth;
+    vsa_dcache_enable = dcache_on;
+    vsa_dcache_ways = dcache_ways;
+    vsa_dcache_hit_lat = dcache_hit;
+    if (dcache_on) {
+      int lb = 0, sb = 0;
+      int line = dcache_line, size = dcache_size_kb * 1024;
+      if (line < 16 || (line & (line - 1))) { fprintf(stderr, "--dcache-line 必须为 >=16 的 2 的幂\n"); return 1; }
+      if (dcache_ways < 1 || dcache_ways > 8) { fprintf(stderr, "--dcache-ways 必须 1..8\n"); return 1; }
+      while ((1 << lb) < line) lb++;
+      int sets = size / (line * dcache_ways);
+      if (sets < 1) sets = 1;
+      while ((1 << sb) < sets) sb++;
+      if (sets > 512) sb = 9;
+      vsa_dcache_line_bits = lb;
+      vsa_dcache_set_bits = sb;
+    }
     if (vsa_set_width(width) != 0) {
         fprintf(stderr, "不支持的包宽: %d（支持 128 / 256）\n", width);
         return 1;

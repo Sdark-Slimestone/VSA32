@@ -10,6 +10,11 @@ CPU_State cpu;
 int vsa_nwindows = 8;
 int vsa_apb_areas = 8;
 int vsa_apb_depth = 8;
+int vsa_dcache_enable = 0;
+int vsa_dcache_line_bits = 6;
+int vsa_dcache_set_bits = 7;
+int vsa_dcache_ways = 2;
+int vsa_dcache_hit_lat = 2;
 
 int vsa_halted;
 int vsa_error;
