@@ -415,24 +415,11 @@ def parse_entry(txt, lineno=0, win_pair=False):
         return ('one', [E('B', 'jal', lane, guard, rd=0, target=ops[0])])
     if mn == 'call':
         need(1)
-        if lane is not None and lane != 0:
-            raise AsmError('line %d: call must be in B0' % lineno)
-        return ('one', [E('B', 'call', None, guard, target=ops[0])])
-    if mn == 'callr':
-        if len(ops) == 2:
-            rs1, imm = R(ops[0]), I(ops[1])
-        elif len(ops) == 1:
-            rs1, imm = R(ops[0]), 0
-        else:
-            raise AsmError('line %d: callr wants rs1 [, imm]' % lineno)
-        if lane is not None and lane != 0:
-            raise AsmError('line %d: callr must be in B0' % lineno)
-        return ('one', [E('B', 'callr', None, guard, rs1=rs1, imm=imm)])
+        return ('one', [E('B', 'jal', lane, guard, rd=15, target=ops[0])])
     if mn == 'ret':
         need(0)
-        if lane is not None and lane != 0:
-            raise AsmError('line %d: ret must be in B0' % lineno)
-        return ('one', [E('B', 'ret', None, guard)])
+        return ('multi', [[E('X', 'win', None, 0, imm=-1)],
+                          [E('B', 'jalr', None, 0, rd=0, rs1=15, imm=0)]])
     if mn == 'winmove':
         need(1)
         return ('one', [E('X', 'win', lane, 0, imm=I(ops[0]))])
@@ -648,7 +635,7 @@ def parse_entry(txt, lineno=0, win_pair=False):
 # ---------------------------------------------------------------- assemble
 
 def is_ctrl_B(e):
-    return e['mn'] in BR or e['mn'] in ('jal', 'jalr', 'call', 'callr', 'ret')
+    return e['mn'] in BR or e['mn'] in ('jal', 'jalr')
 
 
 def is_mem_B(e):
@@ -669,7 +656,7 @@ def is_apb_X(e):
 
 
 def is_terminator(e):
-    return (e['cls'] == 'B' and (e['mn'] in BR or e['mn'] in ('jal', 'jalr', 'call', 'callr', 'ret') or
+    return (e['cls'] == 'B' and (e['mn'] in BR or e['mn'] in ('jal', 'jalr') or
                                  e['mn'] in SYS_B)) or \
            (e['cls'] == 'X' and e['mn'] in ('sys', 'eret'))
 
@@ -685,7 +672,7 @@ def entry_props(e):
         if pr:
             p['reads'].add(100 + pr)
     if cls == 'B':
-        p['ctrlB'] = (mn in BR) or mn in ('jal', 'jalr', 'call', 'callr', 'ret')
+        p['ctrlB'] = (mn in BR) or mn in ('jal', 'jalr')
         p['mem'] = mn in LOAD or mn in STORE
         p['store'] = mn in STORE
         p['mul'] = mn in MGROUP
@@ -1995,18 +1982,6 @@ def encode_B(e, pc, laddr, reloc_pc=None, bsz=BSZ):
         return enc_j(off, rd, 0x06)
     if mn == 'jalr':
         return enc_i(e['imm'], rs1, 0, rd, 0x07)
-    if mn == 'call':
-        target = label_addr(e['target'], laddr)
-        off = target - pc
-        if bsz == 16 and (target & 15):
-            raise AsmError('call target not 16B aligned: 0x%x' % target)
-        if off & 1 or not (-1048576 <= off <= 1048574):
-            raise AsmError('call offset out of range: %d' % off)
-        return enc_j(off, 0, 0x0B)
-    if mn == 'callr':
-        return enc_i(e['imm'], e['rs1'], 1, 0, 0x2B)
-    if mn == 'ret':
-        return 0x0000003B
     if mn == 'addi' and isinstance(e.get('imm'), tuple):
         kind, lbl = e['imm']
         if kind == 'la_lo':
@@ -3549,12 +3524,6 @@ class VsaSim(TimingMixin):
             return d if f3 in (0, 1, 4, 5, 6, 7) else None
         if op in (0x06, 0x07, 0x08, 0x09):
             return d
-        if op == 0x0B:
-            return d
-        if op == 0x2B:
-            return d if (f3 == 1 and rd == 0) else None
-        if op == 0x3B:
-            return d if word == 0x0000003B else None
         if op == 0x73:
             if f3 in (1, 2, 3, 5, 6, 7):
                 return d
@@ -3723,7 +3692,7 @@ class VsaSim(TimingMixin):
             if k > 0:
                 _op = word & 0x7F
                 _f7 = (word >> 25) & 0x7F
-                if _op in (5, 6, 7, 0x0B, 0x2B, 0x3B, 0x73) or (_op == 1 and _f7 == 1):
+                if _op in (5, 6, 7, 0x73) or (_op == 1 and _f7 == 1):
                     raise Trap(3, 0xC0 + k)
             if guard:
                 pidx = guard & 7
@@ -3739,7 +3708,7 @@ class VsaSim(TimingMixin):
             if d is None:
                 raise Trap(3, k)
             op = d['op']
-            if op in (5, 6, 7, 0x0B, 0x2B, 0x3B):
+            if op in (5, 6, 7):
                 ctrlB += 1
             if op in (3, 4):
                 memB += 1
@@ -3942,26 +3911,6 @@ class VsaSim(TimingMixin):
             elif op == 0x07:  # JALR
                 new.setgpr(rd, pc + bsz)
                 nextpc = ((a + d['imm_i']) & MASK32) & self.align_mask
-                branch_taken = True
-            elif op == 0x0B or op == 0x2B:  # CALL / CALLR (atomic)
-                target = ((pc + d['imm_j']) if op == 0x0B else
-                          (a + d['imm_i'])) & self.align_mask
-                if old.sreg[7] != 0:
-                    raise Trap(6, 1)
-                if old.cw >= 6:
-                    raise Trap(1, d.get('lane', 0))
-                new.setgpr(15, pc + bsz)
-                pending_cw = old.cw + 1
-                nextpc = target
-                branch_taken = True
-            elif op == 0x3B:  # RETW (atomic)
-                target = old.gpr(31) & self.align_mask
-                if old.sreg[7] != 0:
-                    raise Trap(6, -1)
-                if old.cw == 0:
-                    raise Trap(2, d.get('lane', 0))
-                pending_cw = old.cw - 1
-                nextpc = target
                 branch_taken = True
             elif op == 0x08:  # LUI
                 new.setgpr(rd, sext(d['imm_u'] >> 12, 20) << 12)

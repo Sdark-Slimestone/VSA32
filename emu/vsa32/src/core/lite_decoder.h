@@ -108,17 +108,6 @@ static int decode_base(uint32_t w, BIns *d) {
     case 0x07:  // JALR
       d->imm = vsa_sext((w >> 20) & 0xFFF, 12);
       return 0;
-    case 0x0B: {
-      uint32_t j = (((w >> 31) & 1u) << 20) | (((w >> 12) & 0xFFu) << 12) |
-                   (((w >> 20) & 1u) << 11) | (((w >> 21) & 0x3FFu) << 1);
-      d->imm = vsa_sext(j, 21);
-      return 0;
-    }
-    case 0x2B:
-      if (f3 == 1 && rd == 0) { d->imm = vsa_sext((w >> 20) & 0xFFF, 12); return 0; }
-      return -1;
-    case 0x3B:
-      return (w == 0x0000003Bu) ? 0 : -1;
     case 0x08:  // LUI
     case 0x09:  // AUIPC
       d->imm = (int32_t)(w & 0xFFFFF000u);
