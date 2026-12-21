@@ -115,7 +115,7 @@ static int noutput;
  * step via MOVA.  On a taken jump the stream is re-based to the jump target
  * (PFEND + SRWR base/count + PFSTRM); the operand itself is loaded only when
  * a jump is taken.  Area 30 avoids the compiler's automatic prefetch areas. */
-#define BF_PF_AREA 30
+#define BF_PF_AREA 6
 static inline void bf_arm(unsigned int target) {
   uint32_t base = (uint32_t)PROGRAM + (target << 2);
   vsa_pfend(BF_PF_AREA);

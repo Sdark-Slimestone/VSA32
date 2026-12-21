@@ -71,14 +71,14 @@ static void md5(uint8_t *msg, size_t initial_len, uint8_t *digest) {
 #ifdef MANUAL_FAPB
     /* Stream the 64-entry k[] and r[] constant tables through areas 30/31;
      * each chunk's 64 rounds consume one entry from each in order. */
-    vsa_srwr(64 + 4 * 30 + 0, (int)k);
-    vsa_srwr(64 + 4 * 30 + 1, 4);
-    vsa_srwr(64 + 4 * 30 + 2, 64);
-    vsa_srwr(64 + 4 * 30 + 3, 2);
-    vsa_srwr(64 + 4 * 31 + 0, (int)r);
-    vsa_srwr(64 + 4 * 31 + 1, 4);
-    vsa_srwr(64 + 4 * 31 + 2, 64);
-    vsa_srwr(64 + 4 * 31 + 3, 2);
+    vsa_srwr(64 + 4 * 6 + 0, (int)k);
+    vsa_srwr(64 + 4 * 6 + 1, 4);
+    vsa_srwr(64 + 4 * 6 + 2, 64);
+    vsa_srwr(64 + 4 * 6 + 3, 2);
+    vsa_srwr(64 + 4 * 7 + 0, (int)r);
+    vsa_srwr(64 + 4 * 7 + 1, 4);
+    vsa_srwr(64 + 4 * 7 + 2, 64);
+    vsa_srwr(64 + 4 * 7 + 3, 2);
 #endif
 
     //Pre-processing:
@@ -102,8 +102,8 @@ static void md5(uint8_t *msg, size_t initial_len, uint8_t *digest) {
     //for each 512-bit chunk of message:
     for(offset=0; offset<new_len; offset += (512/8)) {
 #ifdef MANUAL_FAPB
-        vsa_pfstrm(30);
-        vsa_pfstrm(31);
+        vsa_pfstrm(6);
+        vsa_pfstrm(7);
 #endif
 
         // break chunk into sixteen 32-bit words w[j], 0 ≤ j ≤ 15
@@ -119,8 +119,8 @@ static void md5(uint8_t *msg, size_t initial_len, uint8_t *digest) {
         // Main loop:
         for(i = 0; i<64; i++) {
 #ifdef MANUAL_FAPB
-            uint32_t ki = (uint32_t)vsa_mova(30);
-            uint32_t ri = (uint32_t)vsa_mova(31);
+            uint32_t ki = (uint32_t)vsa_mova(6);
+            uint32_t ri = (uint32_t)vsa_mova(7);
 #endif
 
             if (i < 16) {

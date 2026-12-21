@@ -18,7 +18,7 @@ make vsa32-bench BENCH=coremark  # 基准
 ```
 
 默认档（`env.sh` / 顶层 Makefile）：
-`VSA32_WIDTH=128`、`VSA32_WIN_PAIR=1`（窗口 ABI + winpair）、`VSA32_TARGET_MEM=slow`、`VSA32_PREFETCH_POLICY=slow`、`FCEUX_NVBOARD=1`。
+`VSA32_WIDTH=128`、`VSA32_WIN_PAIR=1`（窗口 ABI + winpair）、`VSA32_TARGET_MEM=off`、`VSA32_PREFETCH_POLICY=off`、`FCEUX_NVBOARD=1`。
 所有顶层构建都调用 `tools/`、`abstract-machine/`、`am-kernels/` 下的脚本，不依赖旧的 `~/cpu_project`。
 
 ## 2. 目录与子项目
@@ -183,8 +183,8 @@ make vsa32-clean     # 删除并重建 VSA32_BUILD 指向的目录（默认 /hom
 | `VSA32_TIMING` | `$(VSA32_HOME)/timing` | 时序对拍目录 |
 | `VSA32_WIDTH` | `128` | 包宽：128 或 256 |
 | `VSA32_WIN_PAIR` | `1` | 128 位窗口同包 ABI；`0` 回退独占 WIN |
-| `VSA32_TARGET_MEM` | `slow` | 编译期预取档：slow/fast/off/strict |
-| `VSA32_PREFETCH_POLICY` | `slow` | 覆盖预取档（优先于 TARGET_MEM） |
+| `VSA32_TARGET_MEM` | `off` | 编译期自动预取档：slow/fast/off/strict（默认 off，手动 FAPB 不受影响） |
+| `VSA32_PREFETCH_POLICY` | `off` | 覆盖自动预取档（优先于 TARGET_MEM） |
 | `VSA32_DISABLE_IFCOV` | `0` | `1` 关 if-conversion |
 | `VSA32_BOTH` / `BOTH` | 空 | `1` 时测试/部分目标加 Python 参考仿真 |
 | `FCEUX_NVBOARD` | `1` | `vsa32-fceux`/`vsa32-fceux-am` 是否 NVBoard |

@@ -403,8 +403,8 @@ typedef char    Str_30 [31];
  * First differing byte gives the result; if the first 28 bytes are equal,
  * fall back to the runtime strcmp for the tail (incl. NUL). */
 static const uint32_t prog_dhry_strcmp[] __attribute__((aligned(8))) = {
-	VSA_FAPB_PF(30),
-	VSA_FAPB_PF(31),
+	VSA_FAPB_PF(6),
+	VSA_FAPB_PF(7),
 	VSA_FAPB_STOP(),
 };
 static int fapb_strcmp(const char *a, const char *b) {
@@ -423,17 +423,17 @@ static int fapb_strcmp(const char *a, const char *b) {
 	uint32_t wa = pa[0];
 	uint32_t wb = pb[0];
 #else
-	vsa_srwr(64 + 4 * 30, (int)(ua & ~3u));
-	vsa_srwr(64 + 4 * 30 + 1, 4);
-	vsa_srwr(64 + 4 * 30 + 2, 8);
-	vsa_srwr(64 + 4 * 30 + 3, 2);
-	vsa_srwr(64 + 4 * 31, (int)(ub & ~3u));
-	vsa_srwr(64 + 4 * 31 + 1, 4);
-	vsa_srwr(64 + 4 * 31 + 2, 8);
-	vsa_srwr(64 + 4 * 31 + 3, 2);
+	vsa_srwr(64 + 4 * 6, (int)(ua & ~3u));
+	vsa_srwr(64 + 4 * 6 + 1, 4);
+	vsa_srwr(64 + 4 * 6 + 2, 8);
+	vsa_srwr(64 + 4 * 6 + 3, 2);
+	vsa_srwr(64 + 4 * 7, (int)(ub & ~3u));
+	vsa_srwr(64 + 4 * 7 + 1, 4);
+	vsa_srwr(64 + 4 * 7 + 2, 8);
+	vsa_srwr(64 + 4 * 7 + 3, 2);
 	vsa_bap((int)prog_dhry_strcmp);
-	uint32_t wa = (uint32_t)vsa_mova(30);
-	uint32_t wb = (uint32_t)vsa_mova(31);
+	uint32_t wa = (uint32_t)vsa_mova(6);
+	uint32_t wb = (uint32_t)vsa_mova(7);
 #endif
 	int result = 0;
 #pragma clang loop unroll(full)
@@ -442,8 +442,8 @@ static int fapb_strcmp(const char *a, const char *b) {
 		uint32_t wa2 = pa[k + 1];
 		uint32_t wb2 = pb[k + 1];
 #else
-		uint32_t wa2 = (uint32_t)vsa_mova(30);
-		uint32_t wb2 = (uint32_t)vsa_mova(31);
+		uint32_t wa2 = (uint32_t)vsa_mova(6);
+		uint32_t wb2 = (uint32_t)vsa_mova(7);
 #endif
 		uint32_t ca = (wa >> sa) | (wa2 << sha);
 		uint32_t cb = (wb >> sb) | (wb2 << shb);
@@ -471,7 +471,7 @@ static int fapb_strcmp(const char *a, const char *b) {
  * not) through area 30; words are funnel-shifted into string-aligned chunks
  * and stored 4 bytes at a time (last 3 bytes as halfword + byte). */
 static const uint32_t prog_dhry_strcpy[] __attribute__((aligned(8))) = {
-	VSA_FAPB_PF(30),
+	VSA_FAPB_PF(6),
 	VSA_FAPB_STOP(),
 };
 static void fapb_strcpy(char *dst, const char *src) {
@@ -481,12 +481,12 @@ static void fapb_strcpy(char *dst, const char *src) {
 	const volatile uint32_t *ps = (const volatile uint32_t *)(us & ~3u);
 	uint32_t w = ps[0];
 #else
-	vsa_srwr(64 + 4 * 30, (int)(us & ~3u));
-	vsa_srwr(64 + 4 * 30 + 1, 4);
-	vsa_srwr(64 + 4 * 30 + 2, os ? 9 : 8);
-	vsa_srwr(64 + 4 * 30 + 3, 2);
+	vsa_srwr(64 + 4 * 6, (int)(us & ~3u));
+	vsa_srwr(64 + 4 * 6 + 1, 4);
+	vsa_srwr(64 + 4 * 6 + 2, os ? 9 : 8);
+	vsa_srwr(64 + 4 * 6 + 3, 2);
 	vsa_bap((int)prog_dhry_strcpy);
-	uint32_t w = (uint32_t)vsa_mova(30);
+	uint32_t w = (uint32_t)vsa_mova(6);
 #endif
 	if (os == 0) {
 #pragma clang loop unroll(full)
@@ -494,7 +494,7 @@ static void fapb_strcpy(char *dst, const char *src) {
 #ifdef FAPB_LOADCTRL
 			uint32_t nw = ps[k + 1];
 #else
-			uint32_t nw = (uint32_t)vsa_mova(30);
+			uint32_t nw = (uint32_t)vsa_mova(6);
 #endif
 			((uint32_t *)dst)[k] = w;
 			w = nw;
@@ -509,7 +509,7 @@ static void fapb_strcpy(char *dst, const char *src) {
 #ifdef FAPB_LOADCTRL
 			uint32_t nw = ps[k + 1];
 #else
-			uint32_t nw = (uint32_t)vsa_mova(30);
+			uint32_t nw = (uint32_t)vsa_mova(6);
 #endif
 			uint32_t c = (w >> sa) | (nw << sha);
 			if (k < 7)

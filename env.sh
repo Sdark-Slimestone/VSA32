@@ -15,7 +15,7 @@ export RTT_ROOT=${RTT_ROOT:-$VSA32_HOME/rt-thread-am}
 export NVBOARD_HOME=${NVBOARD_HOME:-$VSA32_HOME/nvboard}
 # 默认全开档：128 位、窗口调用/返回同包、slow 自动预取、谓词/ifconv
 export VSA32_WIDTH=${VSA32_WIDTH:-128}
-export VSA32_TARGET_MEM=${VSA32_TARGET_MEM:-slow}
-export VSA32_PREFETCH_POLICY=${VSA32_PREFETCH_POLICY:-slow}
+export VSA32_TARGET_MEM=${VSA32_TARGET_MEM:-off}
+export VSA32_PREFETCH_POLICY=${VSA32_PREFETCH_POLICY:-off}
 export VSA32_WIN_PAIR=${VSA32_WIN_PAIR:-1}
 case ":$PATH:" in *":$VSA32_HOME/bin:"*) ;; *) export PATH="$VSA32_HOME/bin:$PATH";; esac

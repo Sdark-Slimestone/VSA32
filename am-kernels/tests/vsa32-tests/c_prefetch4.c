@@ -3,7 +3,7 @@
  *   2. 单函数 36 个可预取循环 -> area 0..31 轮转并回绕到 0..3（全部正确）
  *   3. 2D 行向 / 列向内层循环（外层体块旁路到内层 Exit 的 preheader 形态）
  *   4. 2 字节（有符号 short -> MOVA_SX）与 4 字节混合宽度
- *   5. 手写 APB 边界：area 31 与 area 9 同时活跃、8-bit SREG 188..191/223
+ *   5. 手写 APB 边界：area 7 与 area 3 同时活跃、8-bit SREG 188..191/223
  *      （旧映射 64+8a 已废弃；area 0 = 64..67 保持）
  * 结果全部与参考值比对；退出码 0 = pass，非 0 = 失败项。
  */
@@ -150,38 +150,38 @@ int main(void) {
   if (sum2d_col(m, 1) != ref_2d_col(m, 1)) return 16;
 
   /* ---- 手写 APB 边界：area 31 + area 9 同时活跃、8-bit SREG ---- */
-  vsa_srwr(64 + 4 * 31 + 0, (int)a4);
-  vsa_srwr(64 + 4 * 31 + 1, 4);
-  vsa_srwr(64 + 4 * 31 + 2, 4);
-  vsa_srwr(64 + 4 * 31 + 3, 2);
-  vsa_srwr(64 + 4 * 9 + 0, (int)b4);
-  vsa_srwr(64 + 4 * 9 + 1, 4);
-  vsa_srwr(64 + 4 * 9 + 2, 4);
-  vsa_srwr(64 + 4 * 9 + 3, 2);
-  if (vsa_srrd(64 + 4 * 31 + 0) != (int)a4) return 17;
-  if (vsa_srrd(64 + 4 * 31 + 1) != 4) return 18;
-  if (vsa_srrd(64 + 4 * 31 + 2) != 4) return 19;
-  if (vsa_srrd(64 + 4 * 31 + 3) != 2) return 20;
-  if (vsa_srrd(64 + 4 * 9 + 3) != 2) return 21;
-  vsa_pfstrm(31);
-  vsa_pfstrm(9);
+  vsa_srwr(64 + 4 * 7 + 0, (int)a4);
+  vsa_srwr(64 + 4 * 7 + 1, 4);
+  vsa_srwr(64 + 4 * 7 + 2, 4);
+  vsa_srwr(64 + 4 * 7 + 3, 2);
+  vsa_srwr(64 + 4 * 3 + 0, (int)b4);
+  vsa_srwr(64 + 4 * 3 + 1, 4);
+  vsa_srwr(64 + 4 * 3 + 2, 4);
+  vsa_srwr(64 + 4 * 3 + 3, 2);
+  if (vsa_srrd(64 + 4 * 7 + 0) != (int)a4) return 17;
+  if (vsa_srrd(64 + 4 * 7 + 1) != 4) return 18;
+  if (vsa_srrd(64 + 4 * 7 + 2) != 4) return 19;
+  if (vsa_srrd(64 + 4 * 7 + 3) != 2) return 20;
+  if (vsa_srrd(64 + 4 * 3 + 3) != 2) return 21;
+  vsa_pfstrm(7);
+  vsa_pfstrm(3);
   int t31 = 0, t9 = 0;
   for (i = 0; i < 4; i++) {
-    t31 += vsa_mova(31);
-    t9 += vsa_mova(9);
+    t31 += vsa_mova(7);
+    t9 += vsa_mova(3);
   }
-  vsa_pfend(31);
-  vsa_pfend(9);
+  vsa_pfend(7);
+  vsa_pfend(3);
   if (t31 != 10) return 22;      /* 1+2+3+4 */
   if (t9 != 0) return 23;        /* -3-1+1+3 */
-  if (vsa_srrd(192 + 31) & 4) return 24;  /* area31 err bit must be 0 */
-  if (vsa_srrd(192 + 9) & 4) return 25;
+  if (vsa_srrd(192 + 7) & 4) return 24;  /* area7 err bit must be 0 */
+  if (vsa_srrd(192 + 3) & 4) return 25;
 
-  /* SREG 写别名检查：area1 的 CTRL(68+3=71) 与 area31 的 BASE(188) 互不干扰 */
+  /* SREG 写别名检查：area1 的 CTRL(68+3=71) 与 area7 的 BASE(188) 互不干扰 */
   vsa_srwr(64 + 4 * 1 + 0, 0x13572468);
-  vsa_srwr(64 + 4 * 31 + 0, (int)a4);
+  vsa_srwr(64 + 4 * 7 + 0, (int)a4);
   if (vsa_srrd(64 + 4 * 1 + 0) != 0x13572468) return 26;
-  if (vsa_srrd(64 + 4 * 31 + 0) != (int)a4) return 27;
+  if (vsa_srrd(64 + 4 * 7 + 0) != (int)a4) return 27;
 
   return 0;
 }

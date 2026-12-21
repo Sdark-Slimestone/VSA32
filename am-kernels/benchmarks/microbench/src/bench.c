@@ -192,19 +192,19 @@ uint32_t checksum(void *start, void *end) {
   uint32_t len = (uend > ustart) ? (uend - ustart) : 0u;
   uint32_t groups = len ? ((len - 1u) >> 2) : 0u;
   if ((ustart & 3u) == 0u && groups > 0u) {
-    vsa_srwr(64 + 4 * 30 + 0, (int)ustart);
-    vsa_srwr(64 + 4 * 30 + 1, 4);
-    vsa_srwr(64 + 4 * 30 + 2, (int)groups);
-    vsa_srwr(64 + 4 * 30 + 3, 2);
-    vsa_pfstrm(30);
+    vsa_srwr(64 + 4 * 6 + 0, (int)ustart);
+    vsa_srwr(64 + 4 * 6 + 1, 4);
+    vsa_srwr(64 + 4 * 6 + 2, (int)groups);
+    vsa_srwr(64 + 4 * 6 + 3, 2);
+    vsa_pfstrm(6);
     for (uint32_t g = 0; g < groups; g ++) {
-      uint32_t w = (uint32_t)vsa_mova(30);
+      uint32_t w = (uint32_t)vsa_mova(6);
       h1 = (h1 ^ (w & 0xffu)) * x;
       h1 = (h1 ^ ((w >> 8) & 0xffu)) * x;
       h1 = (h1 ^ ((w >> 16) & 0xffu)) * x;
       h1 = (h1 ^ (w >> 24)) * x;
     }
-    vsa_pfend(30);
+    vsa_pfend(6);
   } else {
     for (uint8_t *p = (uint8_t*)start; p + 4 < (uint8_t*)end; p += 4) {
       for (int i = 0; i < 4; i ++) {

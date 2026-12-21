@@ -80,6 +80,8 @@ MASK32 = 0xFFFFFFFF
 # default and completely unchanged.  width_cfg() is the single source of truth
 # for package layout; all layout-dependent code derives offsets from it.
 VALID_WIDTHS = (256, 128)
+APB_AREAS = 8
+APB_DEPTH = 8
 
 
 def width_cfg(width=256):
@@ -2107,7 +2109,7 @@ class State:
         self.cw = 0
         self.pbank = [0] * 8
         self.sreg = [0] * 256
-        self.streams = [Stream() for _ in range(32)]
+        self.streams = [Stream() for _ in range(APB_AREAS)]
         self.pc = 0
         # v0.11 programmable AAU microprogram engine state
         self.aau_on = False
@@ -3335,7 +3337,7 @@ class VsaSim(TimingMixin):
             st_apb['pf_errors'] += 1
             return
         size = 1 << w
-        while len(s.fifo) < 16 and s.nxt < s.count:
+        while len(s.fifo) < APB_DEPTH and s.nxt < s.count:
             addr = (s.base + s.nxt * s.stride) & MASK32
             if addr & (size - 1):
                 s.err = True
@@ -3352,7 +3354,7 @@ class VsaSim(TimingMixin):
             if len(s.fifo) > st_apb['pf_max_fifo']:
                 st_apb['pf_max_fifo'] = len(s.fifo)
             s.nxt += 1
-        if len(s.fifo) == 16 and s.nxt < s.count:
+        if len(s.fifo) == APB_DEPTH and s.nxt < s.count:
             st_apb['pf_full'] += 1
         if s.nxt >= s.count:
             s.active = False
@@ -3373,7 +3375,7 @@ class VsaSim(TimingMixin):
                     st.aau_pc = (st.aau_pc + 8) & MASK32
                     continue
                 s = st.streams[st.aau_pf_area]
-                if len(s.fifo) >= 16:
+                if len(s.fifo) >= APB_DEPTH:
                     self.stats['aau_bp'] += 1
                     return  # backpressure: engine stays on
                 w = st.aau_pf_ctrl & 3
@@ -4016,10 +4018,12 @@ class VsaSim(TimingMixin):
                     val = old.cw
                 elif sreg == 5:
                     val = self.cycle & MASK32
-                elif 192 <= sreg < 224:
+                elif 192 <= sreg < 192 + APB_AREAS:
                     s = old.streams[sreg - 192]
                     val = (1 if s.active else 0) | (2 if s.done else 0) | (4 if s.err else 0)
-                elif 1 <= sreg <= 14 or 64 <= sreg < 192:
+                elif 64 <= sreg < 192 and (sreg - 64) // 4 < APB_AREAS:
+                    val = old.sreg[sreg]
+                elif 1 <= sreg <= 14:
                     val = old.sreg[sreg]
                 else:
                     val = 0   # v0.15: reserved SREG (15, 16..63, 224..255) read 0
@@ -4031,9 +4035,11 @@ class VsaSim(TimingMixin):
                     pending_cw = val & 7
                 elif sreg == 5:
                     pass      # CYCLE: read-only alias, write ignored
-                elif 192 <= sreg < 224:
+                elif 192 <= sreg < 192 + APB_AREAS:
                     pass      # AAU_STATUS read-only
-                elif 1 <= sreg <= 14 or 64 <= sreg < 192:
+                elif 64 <= sreg < 192 and (sreg - 64) // 4 < APB_AREAS:
+                    new.sreg[sreg] = val & MASK32
+                elif 1 <= sreg <= 14:
                     new.sreg[sreg] = val & MASK32
                 # else: v0.15 reserved SREG (15, 16..63, 224..255), write ignored
             elif kind == 'mova':
@@ -4106,6 +4112,8 @@ class VsaSim(TimingMixin):
                         new.sreg[13] = (old.sreg[13] + 1) % sz
             elif kind == 'pfstrm':
                 area = d[1]
+                if area >= APB_AREAS:
+                    raise Trap(5, area)
                 self.stats['pf_areas'] |= 1 << area
                 if old.streams[area].active:
                     raise Trap(5, area)

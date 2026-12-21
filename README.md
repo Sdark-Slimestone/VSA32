@@ -29,7 +29,7 @@ source ~/vsa32/env.sh        # 手动生效
 
 - `VSA32_WIDTH=128`（VSA32-128，16B 包）
 - `VSA32_WIN_PAIR=1`：窗口调用/返回同包 ABI（配套 `libc_rt_128_winpair`、`softfloat_rt_128_winpair.s`、`crt0_128_winpair.s`）
-- `VSA32_TARGET_MEM=slow` / `VSA32_PREFETCH_POLICY=slow`：自动异步预取 slow 档（自动启用通过安全检查的候选）
+- `VSA32_TARGET_MEM=off` / `VSA32_PREFETCH_POLICY=off`：自动异步预取默认关闭；需要时显式设 `slow`/`fast`/`strict` 打开（`off` 为当前默认）
 - 编译器后端默认：if-conversion（含包数成本模型）、谓词逻辑合并、布尔树降低、SWP/旋转寄存器、窗口调用保留 l0-l7 掩码，全部开启；benchmark/C 默认 `-O1` + 逐 TU 展开 flags，不做 LTO
 - 构建运行库（`runtime/build_libc.sh`、`build_softfloat.sh`）默认 `VSA32_DISABLE_IFCOV=0`
 
@@ -39,7 +39,7 @@ source ~/vsa32/env.sh        # 手动生效
 
 | 目的 | 写法 |
 |---|---|
-| 预取切 fast/off/strict | `VSA32_PREFETCH_POLICY=fast bash ...` 或 `VSA32_TARGET_MEM=off bash ...` |
+| 预取切 fast/off/strict | `VSA32_PREFETCH_POLICY=slow bash ...` 显式开启（默认 `off`） |
 | 关 SWP/旋转 | `LLC_EXTRA=-vsa32-disable-swp` |
 | 关窗口同包 | `VSA32_WIN_PAIR=0`（同时切旧独占协议运行库；`nowin` 模式不混链） |
 | 关 if-conversion | 构建库时 `VSA32_DISABLE_IFCOV=1`；C 编译 `LLC_EXTRA=-vsa32-disable-ifconv` |
@@ -66,7 +66,7 @@ make vsa32-libc           # 按默认全开档重建 libc/softfloat
 make vsa32-clean          # 清空 ~/vsa32/build（只删构建输出）
 ```
 
-所有目标默认全开（128 位 / win-pair / slow 自动预取 / ifconv+谓词+SWP），输出落 `~/vsa32/build/`；已有 RTL 目标（genv/run-nvboard/yosys-sta/npc/emu/sta 等）不受影响。
+所有目标默认（128 位 / win-pair / 自动预取默认 off / ifconv+谓词+SWP；手动 FAPB 可用），输出落 `~/vsa32/build/`；已有 RTL 目标（genv/run-nvboard/yosys-sta/npc/emu/sta 等）不受影响。
 
 ### 3.1 直接用包装命令
 
@@ -126,7 +126,7 @@ python3 ~/vsa32/tools/vsa.py run foo.bin --width 128 --win-pair --max 1000000
 # 只重建 llc（改了 ~/llvm-18-src/llvm/lib/Target/VSA32 后）
 ninja -C ~/llvm-build-vsa32 llc
 
-# 重建默认档运行库（全开：win-pair + slow + ifconv；输出覆盖 runtime/libc_rt_128_winpair 等）
+# 重建默认档运行库（win-pair + 自动预取 off + ifconv；输出覆盖 runtime/libc_rt_128_winpair 等）
 cd ~/vsa32/abstract-machine/runtime
 bash build_libc.sh
 bash build_softfloat.sh
@@ -368,9 +368,9 @@ bash build_softfloat.sh
 ## 16. 手写预取（MANUAL_FAPB）叠加基准与 timing
 
 - 已将 `work/fapb_try` / `work/fapb_try2` 的手写 FAPB 补丁合并进正式 `am-kernels/benchmarks/`，全部由 `-DMANUAL_FAPB` 保护，默认构建不变：
-  - CoreMark `core_matrix.c`：matrix_sum 的 C[] 4 字节流（area 31）
-  - Dhrystone `dry.c`：`fapb_strcmp`（area 30/31）与 `fapb_strcpy`（area 30）
-  - MicroBench `bench.c` checksum()、`bf/bf.c` BF 指令流（area 30）、`md5/md5.c` k[]/r[] 表（area 30/31）
+  - CoreMark `core_matrix.c`：matrix_sum 的 C[] 4 字节流（area 7）
+  - Dhrystone `dry.c`：`fapb_strcmp`（area 6/7）与 `fapb_strcpy`（area 6）
+  - MicroBench `bench.c` checksum()、`bf/bf.c` BF 指令流（area 6）、`md5/md5.c` k[]/r[] 表（area 6/7）
 - 构建：`CFLAGS_EXTRA="-DMANUAL_FAPB -I/home/sdark/vsa32/abstract-machine/runtime"`，运行仿真器加 `--timing --mem-profile ysyx`；窗口对照加 `--win-pair --windows 16`。
 - 实测（ysyx 慢内存 timing cycles；CoreMark iter=1，Dhrystone runs=200，MicroBench test settings）：
 
@@ -421,7 +421,7 @@ bash build_softfloat.sh
 
 ### 19.1 先记住模型
 
-- 有 **32 个 APB 区**（area 0..31），每区一个 **16 项 × 32 位**的 FIFO。
+- 有 **8 个 APB 区**（area 0..7），每区一个 **8 项 × 32 位**的 FIFO（硬件/默认配置；仿真器可用 `--apb-areas/--apb-depth` 临时扩展）。
 - 每个区的配置在 SREG：
   - `64 + 4*area + 0`：`aau_base<area>`，源地址
   - `64 + 4*area + 1`：`aau_stride<area>`，元素间字节步长
@@ -486,7 +486,7 @@ python3 tools/vsa.py asm pf_fixed.s --width 128 --pack --list -o /tmp/pf_fixed.b
 要点：
 - `srwr` 第二个操作数必须是**寄存器**，不能直接写立即数；所以先 `li`/`la` 再 `srwr`。
 - 数组按 4 字节元素时用 `.p2align 2`；步长、计数按“元素个数”不是字节数。
-- 每次 `mova` 从 FIFO 取一个元素；16 深 FIFO 满了预取引擎会背压，不会丢数据。
+- 每次 `mova` 从 FIFO 取一个元素；8 深 FIFO 满了预取引擎会背压，不会丢数据。
 
 ### 19.3 例 2：固定流，多 area 并行
 
@@ -503,7 +503,7 @@ python3 tools/vsa.py asm pf_fixed.s --width 128 --pack --list -o /tmp/pf_fixed.b
 
     pfstrm 8
     mova  g5, 8          # 从 area 8 取一个
-    pfstrm 31            # area 31 也可同时启动
+    pfstrm 31            # area 7 也可同时启动
     mova  g6, 31
     pfend 8
     pfend 31
@@ -601,7 +601,7 @@ int v = vsa_mova(31);
 vsa_eap();
 ```
 
-固定流对应 `vsa_srwr(64+4*area+k, v)`、`vsa_pfstrm(area)`、`vsa_mova(area)`、`vsa_pfend(area)`，以及 `vsa_srrd(192+area)` 读状态。**不要与自动预取使用同一个 area**；手写微程序常用 area 30/31，编译器自动预取通常避开这些区（以编译结果为准）。
+固定流对应 `vsa_srwr(64+4*area+k, v)`、`vsa_pfstrm(area)`、`vsa_mova(area)`、`vsa_pfend(area)`，以及 `vsa_srrd(192+area)` 读状态。**不要与自动预取使用同一个 area**；手写微程序常用 area 6/7，编译器自动预取通常避开这些区（以编译结果为准）。
 
 ### 19.6 调试清单
 

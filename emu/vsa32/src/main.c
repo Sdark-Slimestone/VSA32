@@ -63,7 +63,9 @@ static void usage(const char *argv0) {
             "  --tty-input    不使用 NVBoard，从终端读键盘（SDL scancode 编码，自动模拟\n"
             "                 按下/松开；VSA32_TTY_INPUT=1 同样生效，VSA32_TTY_HOLD=周期）\n"
             "  --lite         使用轻量解释器（无时序模型；X车道/SYS/陷阱等自动回退原解释器）\n"
-            "  --windows N    硬件寄存器窗口总数（8..16，默认 8；用户窗口 0..N-2，N-1 为陷阱窗）\n",
+            "  --windows N    硬件寄存器窗口总数（8..16，默认 8；用户窗口 0..N-2，N-1 为陷阱窗）\n"
+            "  --apb-areas N  APB 预取区数量（1..32，默认 8）\n"
+            "  --apb-depth N  APB 每区 FIFO 深度（1..16，默认 8）\n",
             argv0);
 }
 
@@ -84,6 +86,9 @@ int main(int argc, char *argv[]) {
     if (lite_env && lite_env[0] && strcmp(lite_env, "0") != 0)
         lite = 1;
     int windows = 8;
+    int apb_areas = 8, apb_depth = 8;
+    { const char *e = getenv("VSA32_APB_AREAS"); if (e && e[0]) apb_areas = atoi(e); }
+    { const char *e = getenv("VSA32_APB_DEPTH"); if (e && e[0]) apb_depth = atoi(e); }
     const char *win_env = getenv("VSA32_WINDOWS");
     if (win_env && win_env[0]) {
         int w = atoi(win_env);
@@ -181,6 +186,10 @@ int main(int argc, char *argv[]) {
             lite = 1;
         } else if (strcmp(argv[i], "--windows") == 0 && i + 1 < argc) {
             windows = atoi(argv[++i]);
+        } else if ((v = opt_value(argc, argv, &i, "--apb-areas"))) {
+            apb_areas = atoi(v);
+        } else if ((v = opt_value(argc, argv, &i, "--apb-depth"))) {
+            apb_depth = atoi(v);
         } else if (strcmp(argv[i], "--input") == 0) {
             if (i + 1 >= argc) {
                 usage(argv[0]);
@@ -287,7 +296,15 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "--windows 必须在 8..16 之间\n");
         return 1;
     }
+    if (apb_areas < 1 || apb_areas > 32) {
+        fprintf(stderr, "--apb-areas 必须在 1..32 之间\n"); return 1;
+    }
+    if (apb_depth < 1 || apb_depth > 16) {
+        fprintf(stderr, "--apb-depth 必须在 1..16 之间\n"); return 1;
+    }
     vsa_nwindows = windows;
+    vsa_apb_areas = apb_areas;
+    vsa_apb_depth = apb_depth;
     if (vsa_set_width(width) != 0) {
         fprintf(stderr, "不支持的包宽: %d（支持 128 / 256）\n", width);
         return 1;

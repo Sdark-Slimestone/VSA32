@@ -87,8 +87,8 @@
 | 11..13 | ROT_PRED_BASE/SIZE/CUR | 谓词旋转配置 |
 | 14 | VWIN_SP | 虚拟窗口帧栈指针 |
 | 15..63 | 保留 | 读 0，写忽略 |
-| 64+4*a+0..3 | APB 区 a 的 BASE/STRIDE/COUNT/CTRL | a=0..31，预取流配置 |
-| 192..223 | AAU_STATUS[a] | 只读，bit0 active / bit1 done / bit2 err |
+| 64+4*a+0..3 | APB 区 a 的 BASE/STRIDE/COUNT/CTRL | 默认 a=0..7（8 区）；预取流配置 |
+| 192..199 | AAU_STATUS[a] | 默认 a=0..7；只读，bit0 active / bit1 done / bit2 err |
 | 224..255 | 保留 | 读 0，写忽略 |
 
 ### 3.4 CSR（RISC-V 风格，0x73 系统指令访问）
@@ -208,14 +208,14 @@ X 车道：`tag[19:16]` + `f[15:0]`。
   - RTIME：`0x10100020..0x10100030`，host 单调时钟微秒（+0 锁存，64 位小端）。
   - GPU：帧缓冲 `0x30000000..0x3012C000`（640×480 RGB32），控制窗口 `0x30200000..0x30200040`（x/y/pixels/w/h/sync/trigger；见 `abstract-machine/am/src/runtime.c`）。
   - MMIO 之外访问不产生异常：load 返回 0，store 丢弃。
-- 预取（APB/AAU）：32 个区，每区 16×32-bit FIFO；`aau_base/stride/count/ctrl` 位于 SREG 64..191；`CTRL[1:0]` 宽度 0=1B/1=2B/2=4B/3=保留；`MOVA` 取队列数据，空队列等待，源已结束则 cause 4；`PFSTRM/PFEND` 固定流，`BAP/EAP` 可编程微程序（最多 32 条 8 字节指令，操作码 0..9，预算 4096 步）。预取引擎与主流水独立，共享端口时主核优先。
+- 预取（APB/AAU）：8 个区，每区 8×32-bit FIFO；`aau_base/stride/count/ctrl` 位于 SREG 64..191；`CTRL[1:0]` 宽度 0=1B/1=2B/2=4B/3=保留；`MOVA` 取队列数据，空队列等待，源已结束则 cause 4；`PFSTRM/PFEND` 固定流，`BAP/EAP` 可编程微程序（最多 32 条 8 字节指令，操作码 0..9，预算 4096 步）。预取引擎与主流水独立，共享端口时主核优先。
 
 ## 6. ABI 与编译约定
 
 - **窗口 ABI**（`-vsa32-winpair` 默认，仅 128 位）：函数入口执行 `WIN +1`，出口执行 `WIN -1`；调用者参数放 `o0..o5`（r8..r13），被调方在 `i0..i5`（r24..r29）读参数；返回值在 `r8`（被调方 `i0`）；`r30 (i6)` 帧指针、`r14 (o6)` 栈指针；`g1..g7` 被调方保存；局部/谓词按窗口私有；超过 6 个固定参数走栈；16 字节栈对齐；i64/f64 占两个 4 字节片段；变参走栈。
 - **无窗口 ABI**（`-vsa32-nowin`，用于 RT-Thread/旧 OS 构建）：不执行 `WIN`，无窗口深度限制；参数/返回寄存器同上；函数按需保存寄存器；与窗口 ABI 不能混链。
 - **win-pair**：128 位窗口模式下直接调用/返回可合并为 `jal r15,target | win 1` / `jalr r0,r31,0 | win -1`；配套启动代码 `crt0_128_winpair.s`（或 AM 版 `crt0_128_winpair_am.s`）提供 `__vsa_winpair_handler`；间接调用不配对，仍用普通 `WIN +1/-1`。
-- **旋转/SWP**：编译器 SWP 用 ROT + 旋转局部寄存器做软件流水；当前 128 位下默认 `VSA32_WIN_PAIR=1`、`VSA32_TARGET_MEM=slow`、自动 if-conversion/谓词/SWP；`SETROT` 用于配置/复位旋转，`ROT` 用于推进。
+- **旋转/SWP**：编译器 SWP 用 ROT + 旋转局部寄存器做软件流水；当前 128 位下默认 `VSA32_WIN_PAIR=1`、`VSA32_TARGET_MEM=off`（自动预取默认关闭）、自动 if-conversion/谓词/SWP；`SETROT` 用于配置/复位旋转，`ROT` 用于推进。
 - **软件栈/运行库**：`abstract-machine/runtime` 提供 crt0、虚拟窗口 handler、按需链接的 libc/softfloat；库有 256/128/winpair 变体，必须与编译选项同档。
 
 ## 7. 仿真器实现说明（非 ISA 语义）

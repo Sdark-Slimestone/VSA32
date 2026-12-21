@@ -275,7 +275,7 @@ static int aau_pump(CPU_State *s, int *tinfo) {
         continue;
       }
       ApbStream *st = &s->stream[s->aau_pf_area];
-      if (st->nfifo >= APB_FIFO_DEPTH) {
+      if (st->nfifo >= vsa_apb_depth) {
         vsa_stats.aau_bp++;
         return 0;  // 背压：引擎保持 active
       }
@@ -1173,7 +1173,8 @@ int isa_exec_once(void) {
       } else if (d->sreg >= 192 && d->sreg < 224) {
         // AAU_STATUS read-only
       } else if ((d->sreg >= 1 && d->sreg <= 14) ||
-                 (d->sreg >= 64 && d->sreg < 192)) {
+                 ((d->sreg >= 64 && d->sreg < 192) &&
+                  ((d->sreg - 64) / 4 < vsa_apb_areas))) {
         if (d->sreg == 7) {
           uint32_t oldd = old.sreg[7];
           if (val > oldd) {
@@ -1217,6 +1218,7 @@ int isa_exec_once(void) {
       }
     } else if (d->tag == 8) {  // PFSTRM
       int area = d->area;
+      if (area >= vsa_apb_areas) { trap_cause = 4; trap_info = area; goto do_trap; }
       vsa_stats.pf_areas |= 1u << area;
       if (old.stream[area].active) {
         trap_cause = 5;

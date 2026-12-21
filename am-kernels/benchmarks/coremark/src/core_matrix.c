@@ -22,7 +22,7 @@ El Dorado Hills, CA, 95762
 /* Hand-written fapb: one linear 4-byte stream over C[0..N*N).  Use area 31
  * so it cannot collide with the compiler's automatic prefetch areas. */
 static const uint32_t prog_matrix_sum[] __attribute__((aligned(8))) = {
-	VSA_FAPB_PF(31),
+	VSA_FAPB_PF(7),
 	VSA_FAPB_STOP(),
 };
 #endif
@@ -228,16 +228,16 @@ ee_s16 matrix_sum(ee_u32 N, MATRES *C, MATDAT clipval) {
 	ee_u32 i,j;
 #ifdef MANUAL_FAPB
 	if (N == 0) return 0;
-	vsa_srwr(64 + 4 * 31, (int)C);
-	vsa_srwr(64 + 4 * 31 + 1, 4);
-	vsa_srwr(64 + 4 * 31 + 2, (int)(N * N));
-	vsa_srwr(64 + 4 * 31 + 3, 2);
+	vsa_srwr(64 + 4 * 7, (int)C);
+	vsa_srwr(64 + 4 * 7 + 1, 4);
+	vsa_srwr(64 + 4 * 7 + 2, (int)(N * N));
+	vsa_srwr(64 + 4 * 7 + 3, 2);
 	vsa_bap((int)prog_matrix_sum);
 #endif
 	for (i=0; i<N; i++) {
 		for (j=0; j<N; j++) {
 #ifdef MANUAL_FAPB
-			cur = vsa_mova(31);
+			cur = vsa_mova(7);
 #else
 			cur=C[i*N+j];
 #endif

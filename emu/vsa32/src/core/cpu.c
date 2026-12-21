@@ -8,6 +8,8 @@
 uint8_t mem[MEM_SIZE];
 CPU_State cpu;
 int vsa_nwindows = 8;
+int vsa_apb_areas = 8;
+int vsa_apb_depth = 8;
 
 int vsa_halted;
 int vsa_error;
@@ -612,7 +614,11 @@ uint32_t sreg_read(const CPU_State *s, int idx) {
     return (st->active ? 1u : 0u) | (st->done ? 2u : 0u) | (st->err ? 4u : 0u);
   }
   if (idx >= 1 && idx <= 14) return s->sreg[idx];
-  if (idx >= 64 && idx < 192) return s->sreg[idx];
+  if (idx >= 64 && idx < 192) {
+    int area = (idx - 64) / 4;
+    if (area >= vsa_apb_areas) return 0;
+    return s->sreg[idx];
+  }
   return 0;   // v0.15: reserved SREG (15, 16..63, 224..255) read 0
 }
 
@@ -638,7 +644,7 @@ void apb_refill(CPU_State *s, int area) {
     return;
   }
   uint32_t size = 1u << w;
-  while (st->nfifo < APB_FIFO_DEPTH && st->nxt < st->count) {
+  while (st->nfifo < vsa_apb_depth && st->nxt < st->count) {
     uint32_t addr = st->base + st->nxt * st->stride;
     if (addr & (size - 1u)) {
       st->err = 1;
@@ -655,7 +661,7 @@ void apb_refill(CPU_State *s, int area) {
       vsa_stats.pf_max_fifo = (unsigned long long)st->nfifo;
     st->nxt++;
   }
-  if (st->nfifo == APB_FIFO_DEPTH && st->nxt < st->count)
+  if (st->nfifo == vsa_apb_depth && st->nxt < st->count)
     vsa_stats.pf_full++;
   if (st->nxt >= st->count) {
     st->active = 0;
