@@ -417,6 +417,206 @@ bash build_softfloat.sh
 - 操作系统/FCEUX 说明：`abstract-machine/os/README.md`
 - ysyxSoC RTL 接入与核心交接：`docs/YSYXSOC-INTEGRATION.md`
 
+## 19. 手写预取单元（APB / AAU / FAPB）汇编教程
+
+### 19.1 先记住模型
+
+- 有 **32 个 APB 区**（area 0..31），每区一个 **16 项 × 32 位**的 FIFO。
+- 每个区的配置在 SREG：
+  - `64 + 4*area + 0`：`aau_base<area>`，源地址
+  - `64 + 4*area + 1`：`aau_stride<area>`，元素间字节步长
+  - `64 + 4*area + 2`：`aau_count<area>`，要取的元素个数
+  - `64 + 4*area + 3`：`aau_ctrl<area>`，元素宽度：bit1:0 = 0→1B，1→2B，2→4B（3 保留）
+  - `192 + area`：`aau_status<area>`，只读，bit0 active / bit1 done / bit2 err
+- 两种用法：
+  1. **固定流**：`srwr` 写配置 → `pfstrm area` 启动 → `mova rd, area` 消费 → `pfend area` 停止。
+  2. **可编程微程序**：内存里放 8 字节/条的微程序，`bap rs1` 启动，`mova` 消费，`eap` 停止。
+- `MOVA` 取 FIFO 队首；队列空时会等待，若数据源已经结束仍取不到则 trap cause 4（EINFO=area）。
+- `BAP` 的程序地址必须 8 字节对齐，最多 32 条指令；`PFSTRM` 不能对已 active 的区重复启动（否则 trap cause 5）。
+- 一条 `BAP/EAP` 是必须独占包的 X 指令；`PFSTRM/PFEND/MOVA` 是 APB X 类，手写时用 `--pack` 让汇编器自动装箱即可。
+
+### 19.2 例 1：固定流（4 个 int32）
+
+把下面存成 `pf_fixed.s`：
+
+```asm
+.data
+.p2align 2
+arr:
+    .word 10, 20, 30, 40
+
+.text
+_start:
+    la   g1, arr          # base
+    li   g2, 4            # stride = 4 字节
+    li   g3, 4            # count = 4 个元素
+    li   g4, 2            # ctrl = 2 => 4 字节元素
+    srwr aau_base0,   g1
+    srwr aau_stride0, g2
+    srwr aau_count0,  g3
+    srwr aau_ctrl0,   g4
+
+    pfstrm 0              # 启动 area 0 的固定流
+    mova  g5, 0
+    mova  g6, 0
+    mova  g7, 0
+    mova  g8, 0
+    pfend 0               # 停止 area 0
+
+    add  g5, g5, g6
+    add  g7, g7, g8
+    add  g5, g5, g7
+    li   g6, 100
+    beq  g5, g6, ok
+    sys  1
+ok:
+    sys  0
+```
+
+汇编 + 运行（`--pack` 模式一行一条标量指令，汇编器自动装进 bundle）：
+
+```bash
+cd ~/vsa32
+python3 tools/vsa.py asm pf_fixed.s --width 128 --pack --list -o /tmp/pf_fixed.bin
+./emu/vsa32/vsa32 --width 128 /tmp/pf_fixed.bin
+```
+
+正常结果：`cycles=... exit=0 halted=1 error=0`。
+
+要点：
+- `srwr` 第二个操作数必须是**寄存器**，不能直接写立即数；所以先 `li`/`la` 再 `srwr`。
+- 数组按 4 字节元素时用 `.p2align 2`；步长、计数按“元素个数”不是字节数。
+- 每次 `mova` 从 FIFO 取一个元素；16 深 FIFO 满了预取引擎会背压，不会丢数据。
+
+### 19.3 例 2：固定流，多 area 并行
+
+两个区可以同时活跃，互不干扰：
+
+```asm
+    la   g1, arr_a
+    li   g2, 4
+    srwr aau_base8, g1
+    srwr aau_stride8, g2
+    srwr aau_count8, g2
+    li   g3, 2
+    srwr aau_ctrl8, g3
+
+    pfstrm 8
+    mova  g5, 8          # 从 area 8 取一个
+    pfstrm 31            # area 31 也可同时启动
+    mova  g6, 31
+    pfend 8
+    pfend 31
+```
+
+SREG 名字支持 `aau_baseN/strideN/countN/ctrlN/statusN`（N=0..31）。完整测试见 `am-kernels/tests/vsa32-tests/test7_apb32.s`。
+
+### 19.4 例 3：可编程微程序 FAPB（二维行流）
+
+微程序指令每条 8 字节，汇编里用 `.fapb` 伪指令写；数据程序地址要 `.p2align 3`：
+
+```asm
+.data
+.p2align 3
+prog:
+    .fapb set_r 0, 3          # mreg0 = 3 行
+    .fapb set_ctrl 0, 2       # area 0：4 字节元素
+    .fapb set_stride 0, 4     # 行内 stride 4
+    .fapb set_count 0, 4      # 每行取 4 个
+    .fapb set_base 0, arr     # 第 0 行基址
+    .fapb pf 0                # 发 4 个到 area 0 FIFO
+    .fapb add_base 0, 16      # 下一行
+    .fapb djnz 0, -3          # mreg0--，非 0 跳回 PF（相对下一条的条数）
+    .fapb stop
+
+.p2align 2
+arr:
+    .word 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
+
+.text
+_start:
+    la   g5, prog
+    bap  g5                   # 启动微程序
+
+    li   g3, 0
+    li   g4, 12
+loop:
+    mova g6, 0                # 从 area 0 FIFO 取一个
+    add  g3, g3, g6
+    addi g4, g4, -1
+    bne  g4, g0, loop
+
+    eap                       # 停止发射（已入 FIFO 的数据仍可消费）
+    li   g7, 78               # 1+...+12
+    beq  g3, g7, pass
+    sys  1
+pass:
+    sys  0
+```
+
+汇编/运行同上：
+
+```bash
+python3 tools/vsa.py asm pf_fapb.s --width 128 --pack --list -o /tmp/pf_fapb.bin
+./emu/vsa32/vsa32 --width 128 /tmp/pf_fapb.bin
+```
+
+`.fapb` 指令集（微程序内部，不是 CPU 指令）：
+
+| 伪指令 | 含义 |
+|---|---|
+| `.fapb stop` | 停止微程序 |
+| `.fapb set_base area, expr` | 设置该区 base（expr 可用 `.word` 式符号） |
+| `.fapb set_stride area, imm` | 设置 stride |
+| `.fapb set_count area, imm` | 设置 count |
+| `.fapb set_ctrl area, imm` | 设置宽度控制 |
+| `.fapb pf area` | 按当前配置发一次预取 |
+| `.fapb add_base area, imm` | base += imm |
+| `.fapb set_r r, imm` | 微寄存器 `m0..m7` 赋值 |
+| `.fapb add_r r, imm` | 微寄存器累加 |
+| `.fapb djnz r, rel` | `m[r]--`，非 0 跳转；`rel` 是相对**下一条**的指令条数，可为负 |
+
+注意：
+- `bap` 的程序地址必须 8 字节对齐，所以 `.p2align 3`；最多 32 条微指令。
+- `djnz 0, -3` 表示“下一条再往回 3 条”：这里从 `djnz` 的下一条数回 `pf`。
+- 微程序里的 `area` 也可按需换成 0..31；`m0..m7` 是 AAU 内部寄存器，不是 VSA32 的 GPR。
+- 测试参考：`test6_fapb.s`（flat+pack）、`test8_fapb_explicit.vsa`（显式 bundle + 符号重定位）。
+
+### 19.5 在 C 程序里使用（`vsa.h` 宏）
+
+C 里不能直接写 `.fapb`，用 `abstract-machine/runtime/vsa.h` 的宏生成同一个 8 字节微程序数组：
+
+```c
+#include "vsa.h"
+static const uint32_t prog_matrix[] __attribute__((aligned(8))) = {
+  VSA_FAPB_SET_BASE(31, (int)matrix),
+  VSA_FAPB_SET_STRIDE(31, 4),
+  VSA_FAPB_SET_COUNT(31, N*N),
+  VSA_FAPB_SET_CTRL(31, 2),
+  VSA_FAPB_PF(31),
+  VSA_FAPB_STOP(),
+};
+vsa_bap((int)prog_matrix);
+int v = vsa_mova(31);
+vsa_eap();
+```
+
+固定流对应 `vsa_srwr(64+4*area+k, v)`、`vsa_pfstrm(area)`、`vsa_mova(area)`、`vsa_pfend(area)`，以及 `vsa_srrd(192+area)` 读状态。**不要与自动预取使用同一个 area**；手写微程序常用 area 30/31，编译器自动预取通常避开这些区（以编译结果为准）。
+
+### 19.6 调试清单
+
+- 程序地址没 `.p2align 3` → `BAP` 触发 trap cause 5（EINFO=0）。
+- `pfstrm` 对已 active 区再次启动、或 `ctrl&3==3` → trap cause 5。
+- 取的数比 `count` 多 → FIFO 空且源结束，`MOVA` 触发 trap cause 4（EINFO=area）。
+- `MOVA` 读出的值不对 → 检查 `aau_stride`（字节）、`aau_count`（元素数）、`aau_ctrl`（1/2/4 字节）和数组对齐。
+- 手写时把 `--pack` 去掉后要自己保证 X 车道独占/配对，建议先用 `--pack` 跑通，再看 `--list` 生成结果。
+
+### 19.7 快速自检
+
+```bash
+make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
+```
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark
