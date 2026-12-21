@@ -1978,7 +1978,7 @@ def encode_B(e, pc, laddr, reloc_pc=None, bsz=BSZ):
         if bsz == 16 and (target & 15):
             raise AsmError('jal target not 16B aligned: 0x%x' % target)
         if off & 1 or not (-1048576 <= off <= 1048574):
-            raise AsmError('jal offset out of range: %d' % off)
+            raise AsmError('jal offset out of range: %d target=%r' % (off,e.get('target')))
         return enc_j(off, rd, 0x06)
     if mn == 'jalr':
         return enc_i(e['imm'], rs1, 0, rd, 0x07)

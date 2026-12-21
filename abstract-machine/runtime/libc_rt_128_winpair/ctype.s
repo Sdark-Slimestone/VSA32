@@ -69,13 +69,13 @@ isalnum:                                # @isalnum
 	win 1
 	.globl isalnum$win
 isalnum$win:
-	addi r8, r0, -33 | addi r9, r0, -65
-	and r8, r24, r8 | addi r10, r0, -48
+	addi r9, r0, -65 | addi r8, r0, -33
+	and r8, r24, r8 | addi r10, r0, 10
 	add r8, r8, r9 | addi r9, r0, 26
-	add r10, r24, r10 | addi r11, r0, 10 | pcmp.r p2, r8, r9, ltu
-	pcmp.r p1, r10, r11, ltu | addi r8, r0, 1 | addi r14, r30, 0
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	sltu r8, r8, r9 | addi r9, r0, -48
+	add r9, r24, r9 | addi r14, r30, 0
+	sltu r9, r9, r10
+	or r24, r9, r8
 	jalr r0, r31, 0 | win -1
 .Lfunc_end4:
 	.size	isalnum, .Lfunc_end4-isalnum
@@ -88,11 +88,10 @@ isblank:                                # @isblank
 	win 1
 	.globl isblank$win
 isblank$win:
-	addi r9, r0, 9 | addi r8, r0, 32
-	pcmp.r p2, r24, r9, eq | addi r14, r30, 0
-	pcmp.r p1, r24, r8, eq | addi r8, r0, 1
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	addi r8, r0, 32 | addi r9, r0, 9
+	sub r8, r24, r8 | sub r9, r24, r9
+	sltiu r8, r8, 1 | sltiu r9, r9, 1
+	addi r14, r30, 0 | or r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end5:
 	.size	isblank, .Lfunc_end5-isblank
@@ -106,10 +105,9 @@ iscntrl:                                # @iscntrl
 	.globl iscntrl$win
 iscntrl$win:
 	addi r9, r0, 127 | addi r8, r0, 32
-	pcmp.r p2, r24, r9, eq | addi r14, r30, 0
-	pcmp.r p1, r24, r8, ltu | addi r8, r0, 1
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	sub r9, r24, r9 | sltu r8, r24, r8
+	sltiu r9, r9, 1 | addi r14, r30, 0
+	or r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end6:
 	.size	iscntrl, .Lfunc_end6-iscntrl
@@ -157,13 +155,13 @@ ispunct$win:
 	addi r8, r0, 0
 	bltu r9, r10, .LBB9_2
 # %bb.1:
-	addi r8, r0, 95 | addi r9, r0, -91
-	and r8, r24, r8 | addi r10, r0, -58
+	addi r9, r0, -91 | addi r8, r0, 95
+	and r8, r24, r8 | addi r10, r0, -10
 	add r8, r8, r9 | addi r9, r0, -26
-	add r10, r24, r10 | addi r11, r0, -10 | pcmp.r p2, r8, r9, ltu
-	pcmp.r p1, r10, r11, ltu | addi r8, r0, 1
-	andp p3, p1, p2
-	psel r8, r8, r0, p3
+	sltu r8, r8, r9 | addi r9, r0, -58
+	add r9, r24, r9
+	sltu r9, r9, r10
+	and r8, r9, r8
 .LBB9_2:
 	addi r24, r8, 0
 	jalr r0, r31, 0 | win -1
@@ -178,11 +176,11 @@ isspace:                                # @isspace
 	win 1
 	.globl isspace$win
 isspace$win:
-	addi r9, r0, -9 | addi r8, r0, 32
-	add r9, r24, r9 | addi r10, r0, 5 | pcmp.r p1, r24, r8, eq
-	pcmp.r p2, r9, r10, ltu | addi r8, r0, 1 | addi r14, r30, 0
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	addi r8, r0, 32 | addi r9, r0, -9
+	sub r8, r24, r8 | add r9, r24, r9
+	addi r10, r0, 5 | sltiu r8, r8, 1
+	sltu r9, r9, r10 | addi r14, r30, 0
+	or r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end10:
 	.size	isspace, .Lfunc_end10-isspace
@@ -195,13 +193,13 @@ isxdigit:                               # @isxdigit
 	win 1
 	.globl isxdigit$win
 isxdigit$win:
-	addi r10, r0, -33 | addi r8, r0, -48
-	and r10, r24, r10 | addi r11, r0, -65
-	add r8, r24, r8 | addi r9, r0, 10
-	add r10, r10, r11 | addi r11, r0, 6 | pcmp.r p1, r8, r9, ltu
-	pcmp.r p2, r10, r11, ltu | addi r8, r0, 1 | addi r14, r30, 0
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	addi r9, r0, 10 | addi r8, r0, -48
+	addi r10, r0, -65 | add r8, r24, r8
+	sltu r8, r8, r9 | addi r9, r0, -33
+	and r9, r24, r9 | addi r14, r30, 0
+	add r9, r9, r10 | addi r10, r0, 6
+	sltu r9, r9, r10
+	or r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end11:
 	.size	isxdigit, .Lfunc_end11-isxdigit

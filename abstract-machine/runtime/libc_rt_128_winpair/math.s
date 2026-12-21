@@ -2293,16 +2293,15 @@ pow$win:
 	addi r21, r0, 0 | addi r11, r8, 0
 	addi r8, r19, 0 | addi r10, r21, 0
 	jal r15, __gtdf2 | win 1
-	addi r9, r17, 0 | addi r19, r8, 0
+	addi r9, r17, 0 | slt r19, r21, r8
 	addi r8, r18, 0 | addi r10, r21, 0
 	addi r11, r21, 0
 	jal r15, __gtdf2 | win 1
-	addi r9, r0, 1 | pcmp.r p2, r21, r19, lt
-	pcmp.r p1, r8, r9, lt | addi r8, r0, 1 | lui r9, 524032
-	xorp p3, p1, p2 | addi r9, r9, 0
-	psel r8, r8, r0, p3
-	pcmp.i p4, r8, 0, ne
-	psel r22, r9, r21, p4 | jal r0, .LBB22_78
+	addi r9, r0, 1
+	slt r8, r8, r9 | lui r9, 524032
+	xor r8, r8, r19 | addi r9, r9, 0
+	pcmp.i p1, r8, 0, ne
+	psel r22, r9, r21, p1 | jal r0, .LBB22_78
 .LBB22_24:
 	lui r8, 524288 | addi r21, r0, 0
 	addi r8, r8, -1 | addi r10, r21, 0
@@ -2311,14 +2310,13 @@ pow$win:
 	jal r15, __nedf2 | win 1
 	bne r8, r21, .LBB22_30
 # %bb.25:
-	addi r8, r19, 0 | addi r21, r0, 0
-	addi r9, r20, 0 | addi r11, r21, 0
-	addi r10, r21, 0
+	addi r21, r0, 0 | addi r9, r20, 0
+	addi r8, r19, 0 | addi r10, r21, 0
+	addi r11, r21, 0
 	jal r15, __ltdf2 | win 1
-	pcmp.r p2, r6, r21, ne | addi r9, r0, 1
-	pcmp.r p1, r8, r21, lt | addi r8, r0, 1
-	andp p3, p1, p2
-	psel r8, r8, r0, p3
+	sub r9, r6, r21 | slt r8, r8, r21
+	sltu r9, r0, r9
+	and r8, r8, r9 | addi r9, r0, 1
 	and r8, r22, r8
 	bne r8, r9, .LBB22_28
 # %bb.26:

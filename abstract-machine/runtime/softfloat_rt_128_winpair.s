@@ -1029,12 +1029,12 @@ sf_fp_mul_bits$win:
 	or r8, r8, r19 | or r9, r9, r18
 	jal r0, .Lsf_BB28_54
 .Lsf_BB28_4:
-	lw r9, -32(r30) | lw r11, -56(r30)
+	lw r11, -56(r30) | lw r9, -32(r30)
 	xor r9, r11, r9 | addi r11, r0, 0
-	pcmp.r p1, r8, r11, eq | addi r12, r0, 2
-	pcmp.r p2, r10, r11, eq | addi r11, r0, 1
-	orp p3, p1, p2
-	psel r11, r11, r0, p3 | beq r8, r12, .Lsf_BB28_6
+	sub r12, r8, r11 | sub r11, r10, r11
+	sltiu r12, r12, 1 | sltiu r11, r11, 1
+	or r11, r12, r11 | addi r12, r0, 2
+	beq r8, r12, .Lsf_BB28_6
 # %bb.5:
 	addi r8, r0, 2
 	bne r10, r8, .Lsf_BB28_9

@@ -3,6 +3,6 @@
 #include <stdio.h>
 extern int fceux_cpp_main(const char *romname) __asm__("_Z4mainPKc");
 int main(const char *arg) {
-  printf("[fceux-am] direct AM boot (no RT-Thread)\n");
-  return fceux_cpp_main((arg && arg[0]) ? arg : "mario");
+  int (*volatile fp)(const char *) = fceux_cpp_main;
+  return fp((arg && arg[0]) ? arg : "mario");
 }

@@ -109,7 +109,7 @@ static void KeyboardCommands ()
     assert(ev.keycode < 256);
     keycode = ev.keycode;
     g_keyState[keycode] = ev.keydown;
-    if (ev.keydown && (keycode == AM_KEY_ESCAPE || keycode == AM_KEY_Q)) halt(0);
+    if (ev.keydown && (keycode == AM_KEY_ESCAPE || keycode == AM_KEY_Q)) { void (*volatile _hp)(int) = halt; _hp(0); }
   } while (keycode != AM_KEY_NONE);
 
 	// Toggle throttling

@@ -30,7 +30,7 @@ source ~/vsa32/env.sh        # 手动生效
 - `VSA32_WIDTH=128`（VSA32-128，16B 包）
 - `VSA32_WIN_PAIR=1`：窗口调用/返回同包 ABI（配套 `libc_rt_128_winpair`、`softfloat_rt_128_winpair.s`、`crt0_128_winpair.s`）
 - `VSA32_TARGET_MEM=off` / `VSA32_PREFETCH_POLICY=off`：自动异步预取默认关闭；需要时显式设 `slow`/`fast`/`strict` 打开（`off` 为当前默认）
-- 编译器后端默认：if-conversion（含包数成本模型）、谓词逻辑合并、布尔树降低、SWP/旋转寄存器、窗口调用保留 l0-l7 掩码，全部开启；benchmark/C 默认 `-O1` + 逐 TU 展开 flags，不做 LTO
+- 编译器后端默认：if-conversion（含包数成本模型）、谓词逻辑合并（布尔树降低默认关闭）、SWP/旋转寄存器、窗口调用保留 l0-l7 掩码，全部开启；benchmark/C 默认 `-O1` + 逐 TU 展开 flags，不做 LTO
 - 构建运行库（`runtime/build_libc.sh`、`build_softfloat.sh`）默认 `VSA32_DISABLE_IFCOV=0`
 
 工作区脚本（`vliw/bench/run_bench.sh`、`vliw/vsa/run_c.sh`、`runtime/build_libc.sh` 等）也默认同样档位；**应用和 libc/softfloat 必须同档重建/链接**，不要混用 fast/slow/off 库。
@@ -805,6 +805,39 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 - **FCEUX 甜点是 12 窗**：帧数与 16 窗持平（26 帧/100M cycles），溢出从 8 窗的 51 万次降到 1 次，寄存器比 16 窗少 4 窗（64 个 32 位 GPR）；
 - 11 窗帧数也到 26，但仍有 4.3 万次溢出，实际长跑/不同场景会有损失；
 - 10 窗约 92%，9 窗约 85%，8 窗只有 42%（2.4× 慢），CoreMark/MicroBench/Matrix 等工作集不同场景与 FCEUX 甜点不同。
+
+
+## 23. 谓词 / if-conversion 优化评估（2026-12-22）
+
+调整/测试了若干谓词化改进方向：
+
+- **保留 if-conversion 默认开启**，但新增/评估了若干 A/B 过滤参数：
+  - `-vsa32-ifconv-no-mem` / `-no-load` / `-no-store`：拒绝含访存的臂；
+  - `-vsa32-ifconv-one-mode=a|b`：限制单臂 if 的 CFG 形态；
+  - `-vsa32-ifconv-one-fallthrough`：只转换非空臂为布局 fallthrough 的单臂 if；
+  - `-vsa32-ifconv-onearm-cost`：对单臂 if 应用 bundle 成本门限。
+  实测这些过滤都会损失 CoreMark/Dhrystone 的收益，**默认保持原策略**（以上仅作 A/B 开关）。
+- **布尔树降级默认改为关闭**（`VSA32DisableBoolLower` 默认 true；可用 `-vsa32-disable-boollower=false` 打开）：实测当前 benchmark 上无收益且略有指令开销，关闭后 MicroBench 略好，CoreMark/Dhrystone 基本持平。
+- 新增 `removeFallthroughJumps` 后处理（去除 if-conversion 产生的、目标正好是布局下一块的无条件 `J`；CFG 语义不变）。
+
+### 23.1 当前阻塞访存模型（ysyx timing，window16，8×8 APB，固定 B 槽位，自动预取 off）
+
+用 `-vsa32-disable-ifconv` 关闭 if-conversion 做 A/B（其余默认，libc/softfloat 已同档重编）：
+
+| 基准 | ifconv 开（默认） | ifconv 关 | 变化 |
+|---|---:|---:|---:|
+| CoreMark | 3,886,002 | 3,889,494 | **−0.09%** |
+| Dhrystone | 973,555 | 972,969 | **+0.06%**（关闭略好） |
+| MicroBench | 3,989,244 | 3,991,060 | **−0.05%** |
+
+### 23.2 历史 sram / 5 级 EX 真实分支模型结论（旧模型，供参考）
+
+- CoreMark：谓词开 587,212 / 关 585,063（开慢 +0.37%）；
+- MicroBench：513,032 / 512,966（≈0）；
+- Dhrystone：782,461 / 792,431（**开快 −1.27%**）；
+- 拉大分支清空到 5 级 MEM/6 级：Dhrystone 开快 1.73%/2.20%，MicroBench 6M 才 −0.35%，CoreMark 仍 +0.23%。
+
+结论：**谓词化不是普遍正收益**，其收益取决于分支误预测率、guard 假槽比例和具体分支代价模型；当前实现保留按站点 if-conversion，布尔树降级默认关闭，Dhrystone 类高误预测短臂仍有收益，CoreMark/MicroBench 在当前模型下差异仅 ±0.1% 量级。
 
 
 ## 贡献与署名
