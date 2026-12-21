@@ -856,6 +856,20 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 4 周期下 ifconv 的开/关差：CoreMark −0.18%（开好于关 6,950 cycles）、MicroBench −0.08%（开好 3,193）、Dhrystone +0.14%（关好 1,372）。相对 penalty=2，惩罚加大使 CoreMark/MicroBench 的 ifconv 收益略微扩大，但 Dhrystone 在当前阻塞模型下仍是关闭略优。
 
 
+### 23.4 分支误预测惩罚 8 周期对比（ysyx timing，window16）
+
+| 基准 | 配置 | penalty=2 | penalty=4 | penalty=8 | p8 相对 p2 |
+|---|---|---:|---:|---:|---:|
+| CoreMark | ifconv 开 | 3,886,002 | 3,901,164 | **3,931,488** | +1.17% |
+| CoreMark | ifconv 关 | 3,889,494 | 3,908,114 | 3,945,354 | +1.44% |
+| Dhrystone | ifconv 开 | 973,555 | 976,367 | **981,991** | +0.87% |
+| Dhrystone | ifconv 关 | 972,969 | 974,995 | 979,047 | +0.62% |
+| MicroBench | ifconv 开 | 3,989,244 | 4,004,904 | **4,036,224** | +1.18% |
+| MicroBench | ifconv 关 | 3,991,060 | 4,008,097 | 4,042,690 | +1.29% |
+
+8 周期下 ifconv 开/关差：CoreMark −0.35%（开好 13,866 cycles）、MicroBench −0.16%（开好 6,466）、Dhrystone +0.30%（关好 2,944）。惩罚越高，CoreMark/MicroBench 的 ifconv 相对收益继续扩大；Dhrystone 在当前阻塞模型下反而继续是关闭略好。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark
