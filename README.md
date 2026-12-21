@@ -654,6 +654,42 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 - **模型边界**：以上 cache 为仅时序 D-cache（2-way、64B line、hit 2 cycles、写分配，APB 预取绕过 D-cache；未建 I-cache/MSHR/真实内存带宽），趋势可信但绝对值需在有实际 cache/总线的 RTL 或更细模型上复核。开启实验：`vsa32 --timing --mem-profile ysyx --dcache --dcache-size 16 --dcache-ways 2 --dcache-line 64 --dcache-hit 2 ...`。
 
 
+## 21. 虚拟窗口 trap handler 优化（8 窗）
+
+对 `crt0_128_winpair.s` / `crt0_128_winpair_am.s` 的虚拟窗口 handler 做了三项优化：
+
+1. 去掉 16 槽 local 时代的多余保存/恢复（第二组 l0..l7 + base=8 旋转切换）——旋转区已砍为 8 槽；
+2. rotation-off 快路径：`ROT_NUM_SIZE == 0` 时跳过旋转配置的保存/恢复与 SRWR 切换；
+3. 谓词保存/恢复打包：p1..p7 打包成一个 32 位字（bit0=p1..bit6=p7），7 次 `sb`+7 次 `lb` 变为 1 次 `sw`+1 次 `lw`，并按 P/X/B 槽位重新排包。
+
+### 21.1 虚拟窗口溢出测试
+
+`am-kernels/benchmarks/vwin_rec/vwin_rec.c`，递归深度 14，window8（10 次 vpush + 10 次 vpop），ysyx timing：
+
+| 版本 | cycles |
+|---|---:|
+| 原始 handler | 17,571 |
+| 去 16 槽冗余 + 旋转关闭快路径 | 14,431 |
+| 再加谓词打包（最终） | **11,935** |
+
+相对原始下降 **32.1%**；快速功能模型 2,301 → 2,001 cycles。
+
+### 21.2 普通 benchmark（window16、8×8 APB、固定 B 槽位、自动预取 off）
+
+| 基准 | 无 FAPB | 手写 FAPB | FAPB 变化 |
+|---|---:|---:|---:|
+| CoreMark | 2,988,573 | 2,926,033 | −2.09% |
+| Dhrystone | 640,483 | 382,850 | −40.22% |
+| MicroBench | 2,402,795 | 2,226,509 | −7.34% |
+
+与 handler 优化前相比基本持平（CoreMark 2,988,677→2,988,573；Dhrystone 640,463→640,483；MicroBench 2,401,293→2,402,795），因为这些基准在 window16 下不触发虚拟窗口 trap，符合预期。
+
+### 21.3 已知限制
+
+- handler 仍按 8 窗布局硬编码用户窗 6 / 陷阱窗 7；如果以后 RTL 采用 9~16 窗并触发虚拟窗口 overflow，需要先把 handler 参数化（或限制只在 8 窗使用虚拟窗口）。
+- 进一步优化空间：handler 自身重新排包、帧布局压缩（160B→约 96~128B）、lazy spill / 隐藏溢出缓冲。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark
