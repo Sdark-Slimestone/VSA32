@@ -840,6 +840,22 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 结论：**谓词化不是普遍正收益**，其收益取决于分支误预测率、guard 假槽比例和具体分支代价模型；当前实现保留按站点 if-conversion，布尔树降级默认关闭，Dhrystone 类高误预测短臂仍有收益，CoreMark/MicroBench 在当前模型下差异仅 ±0.1% 量级。
 
 
+### 23.3 分支误预测惩罚 4 周期对比（ysyx timing，window16）
+
+新增 `--branch-penalty N` 可直接覆盖分支清空周期（默认 2；7 级 EX 等效 4）。同一组 ifconv 开/关二进制：
+
+| 基准 | 配置 | penalty=2 | penalty=4 | penalty4 相对 penalty2 |
+|---|---|---:|---:|---:|
+| CoreMark | ifconv 开 | 3,886,002 | 3,901,164 | +0.39% |
+| CoreMark | ifconv 关 | 3,889,494 | 3,908,114 | +0.48% |
+| Dhrystone | ifconv 开 | 973,555 | 976,367 | +0.29% |
+| Dhrystone | ifconv 关 | 972,969 | 974,995 | +0.21% |
+| MicroBench | ifconv 开 | 3,989,244 | 4,004,904 | +0.39% |
+| MicroBench | ifconv 关 | 3,991,060 | 4,008,097 | +0.43% |
+
+4 周期下 ifconv 的开/关差：CoreMark −0.18%（开好于关 6,950 cycles）、MicroBench −0.08%（开好 3,193）、Dhrystone +0.14%（关好 1,372）。相对 penalty=2，惩罚加大使 CoreMark/MicroBench 的 ifconv 收益略微扩大，但 Dhrystone 在当前阻塞模型下仍是关闭略优。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark

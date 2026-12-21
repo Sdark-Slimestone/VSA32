@@ -46,6 +46,7 @@ static void usage(const char *argv0) {
             "                 也可 VSA32_TIMING=1）。默认内存配置 ysyx：if=1 load=48 store=36\n"
             "  --pipe 5|6     流水线级数（默认 5）\n"
             "  --branch-resolve ex|mem  分支解析级（默认 ex）\n"
+            "  --branch-penalty N  覆盖分支误预测清空周期（默认按流水级/解析级）\n"
             "  --mem-profile sram|ysyx|psram|flash  内存延时档（默认 ysyx）\n"
             "  --if-latency/--load-latency/--store-latency/--mul-latency/--div-latency/--pf-latency N\n"
             "  --pf-port shared|separate  预取引擎与主流水共享/独立数据端口（默认 shared）\n"
@@ -110,6 +111,7 @@ int main(int argc, char *argv[]) {
     int width = 256;
     int win_pair = -1;
     int t_enable = 0, t_pipe = 5, t_resolve_mem = 0, t_profile = 1;
+    int t_branch_penalty = -1;
     int t_if = -1, t_load = -1, t_store = -1, t_mul = -1, t_div = -1, t_pf = -1;
     int t_pf_sep = 0, t_pf_serial = 0, t_pipe_fill = 0, t_wb_ports = 0;
     int t_branch = 2, t_bprofile = 0, t_lc = 4;
@@ -228,6 +230,8 @@ int main(int argc, char *argv[]) {
             t_pipe = atoi(v);
         } else if ((v = opt_value(argc, argv, &i, "--branch-resolve"))) {
             t_resolve_mem = (strcmp(v, "mem") == 0);
+        } else if ((v = opt_value(argc, argv, &i, "--branch-penalty"))) {
+            t_branch_penalty = atoi(v);
         } else if ((v = opt_value(argc, argv, &i, "--mem-profile"))) {
             if (strcmp(v, "sram") == 0) t_profile = 0;
             else if (strcmp(v, "ysyx") == 0) t_profile = 1;
@@ -294,6 +298,7 @@ int main(int argc, char *argv[]) {
         vsa_tcfg.pipe = (t_pipe == 6) ? 6 : 5;
         vsa_tcfg.resolve_mem = t_resolve_mem;
         vsa_tcfg.resolve_idx = (vsa_tcfg.pipe == 5 ? 2 : 3) + (t_resolve_mem ? 1 : 0);
+        if (t_branch_penalty >= 0) vsa_tcfg.resolve_idx = t_branch_penalty;
         vsa_tcfg.if_lat = (t_if >= 0) ? t_if : prof[t_profile][0];
         vsa_tcfg.load_lat = (t_load >= 0) ? t_load : prof[t_profile][1];
         vsa_tcfg.store_lat = (t_store >= 0) ? t_store : prof[t_profile][2];
