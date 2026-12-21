@@ -110,10 +110,10 @@ CASES = [
 
     # Guard-false B lanes are skipped (not decoded, not counted).
     ('test12r128_guard_ok.bin',
-     image(bundle(bs=[b(MUL, guard=1), b(MUL)]), HALT0),
+     image(bundle(bs=[b(MUL, guard=1), b(ALU0)]), HALT0),
      1, 0, 1, 0, None, None),
     ('test12r128_guard_mul_false_ok.bin',
-     image(bundle(bs=[b(MUL, guard=1), b(MUL, guard=1)]), HALT0),
+     image(bundle(bs=[b(MUL, guard=1), b(ALU0, guard=1)]), HALT0),
      1, 0, 1, 0, None, None),
     ('test12r128_guard_illegal_ok.bin',
      image(bundle(bs=[b(ILL, guard=1)]), HALT0),
@@ -121,13 +121,13 @@ CASES = [
     ('test12r128_guard_sys_ok.bin',
      image(bundle(bs=[b(SYS0, guard=1)]), bundle(bs=[b(ALU0)]), HALT0),
      2, 0, 1, 0, None, None),
-    # Two guard-active lanes can hit 128-bit resource limits (2B per package):
+    # v0.17 fixed B-lane roles: B1 cannot be MUL/DIV or control flow.
     ('test12r128_guard_mul2_trap.bin',
      image(bundle(bs=[b(MUL), b(MUL, guard=9)])),
-     0, 3, 1, 1, 3, 0xB0),           # mulB=2 -> 0xB0+0*4+0
+     0, 3, 1, 1, 3, 0xC1),           # B1 MUL is illegal even if guarded false
     ('test12r128_guard_ctrl2_trap.bin',
      image(bundle(bs=[b(BEQ0), b(JAL0, guard=9)])),
-     0, 3, 1, 1, 3, 0xB8),           # ctrlB=2 -> 0xB0+2*4+0
+     0, 3, 1, 1, 3, 0xC1),           # B1 JAL is illegal (B0-only control)
     # 128-specific single-X APB traps (v0.15 EINFO codes kept):
     ('test12r128_mova_underrun.bin', image(bundle(xs=[X_MOVA0])),
      0, 4, 1, 1, 4, 0),              # MOVA empty area -> legacy trap 4

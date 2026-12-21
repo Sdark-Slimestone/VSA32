@@ -45,7 +45,7 @@ CFLAGS_EXTRA=${CFLAGS_EXTRA:-}
 # 编译期目标内存档（与仿真器运行期 --mem-profile 独立）：默认 slow 自动启用
 # 全部通过安全检查的异步预取候选；VSA32_TARGET_MEM=fast|off|strict 或
 # VSA32_PREFETCH_POLICY 可回退/切换。
-TARGET_MEM=${VSA32_TARGET_MEM:-slow}
+TARGET_MEM=${VSA32_TARGET_MEM:-off}
 TARGET_MEM=${VSA32_PREFETCH_POLICY:-$TARGET_MEM}
 case "$TARGET_MEM" in
   slow)   TARGET_MEM_FLAG="-vsa32-prefetch-policy=slow" ;;

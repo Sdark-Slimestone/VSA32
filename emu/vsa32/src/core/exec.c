@@ -791,6 +791,16 @@ int isa_exec_once(void) {
     uint32_t guard = (uint32_t)((lane >> 32) & 0xFu);
     uint32_t word = (uint32_t)(lane & 0xFFFFFFFFu);
     if ((word & 0x7Fu) == 0) continue;
+    if (k > 0) {
+      unsigned _op = word & 0x7Fu;
+      unsigned _f7 = (word >> 25) & 0x7Fu;
+      if (_op == 5 || _op == 6 || _op == 7 || _op == 0x73 ||
+          (_op == 1 && _f7 == 1)) {
+        trap_cause = 3;
+        trap_info = 0xC0 + k;  // B1..B3 only ALU/load-store/guard
+        goto do_trap;
+      }
+    }
     if (guard) {
       int pidx = (int)(guard & 7u);
       int inv = (int)((guard >> 3) & 1u);

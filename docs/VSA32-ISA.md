@@ -36,7 +36,8 @@
 
 ### 2.3 规则与限制
 
-- B 车道：每个包最多 1 条控制转移（分支/JAL/JALR），最多 2 条访存，最多 1 条乘法/除法类指令。
+- B 车道固定分工（v0.17）：**B0 全功能**（ALU、load/store、MUL/DIV、branch/JAL/JALR、0x73 SYSTEM/CSR）；**B1（以及 256 位的 B2/B3）只允许 ALU、load/store、guard**，禁止 MUL/DIV、控制转移和 0x73 SYSTEM/CSR。违反槽位角色触发 ILLEGAL trap 3，EINFO=0xC0+lane（lane 1..3）。
+- B 车道资源：每个包最多 1 条控制转移，最多 2 条访存，最多 1 条乘法/除法类指令；这些资源限制与槽位角色限制同时生效。
 - X 车道：每个包最多 1 条控制类 X 指令（含 `WIN/WAIT/SYS/ERET/SRRD/SRWR/ROT/SETROT/BAP/EAP`）；APB 类（`MOVA/PFSTRM/PFEND`）最多 2 条。
 - `WIN` 默认独占包；win-pair 模式下只允许精确的 `jal r15,target | win 1` 和 `jalr r0,r31,0 | win -1` 两种组合（均无 guard、其余槽为空）。`BAP/EAP` 必须独占包。
 - `B` 车道 `0x73` SYSTEM/CSR 指令必须独占包（任何 guard 下的非空槽都算占位）。
@@ -101,6 +102,10 @@
 ## 4. 指令编码
 
 ### 4.1 B 车道（32 位）
+
+**槽位角色（v0.17）**：B0 为全功能槽；B1（256 位的 B2/B3）为轻量槽，只允许 ALU（含移位/逻辑/立即数，不含 M 组乘除）、load/store 和 guard；控制转移（BRANCH/JAL/JALR）与 MUL/DIV 只能出现在 B0。`0x73` SYSTEM/CSR 仍须独占整个包，且只能放在 B0。非法槽位角色触发 trap cause 3，EINFO = 0xC0 + lane。
+- B0：ALU-R/I、LOAD/STORE、BRANCH/JAL/JALR、MUL/DIV、SYSTEM(独占)
+- B1..：ALU-R/I（不含 M 组）、LOAD/STORE、guard
 
 B 指令采用与 RV32I/M 相同的字段位置：`opcode[6:0] | rd[11:7] | funct3[14:12] | rs1[19:15] | rs2[24:20] | funct7[31:25]`（立即数按各格式）。VSA32 使用自定义主 opcode：
 
@@ -231,7 +236,7 @@ X 车道：`tag[19:16]` + `f[15:0]`。
 - C 仿真器：`emu/vsa32/vsa32 --width 128 <bin>`；常用选项 `--lite`、`--win-pair/--no-win-pair`、`--windows N`、`--max N`、`--nvboard`、`--tty-input`、`--input FILE`、`--timing`、`--mem-profile ysyx`、`--stats`。
 - 编译器：`llc -march=vsa32 -mcpu=generic -vsa32-width=128 [-vsa32-winpair|-vsa32-nowin]`。
 - 回归：`make vsa32-test`（汇编/ISA，C+Python 双仿真）、`make vsa32-regress`（C 回归）、`make vsa32-cpu-tests`（39 个 ysyx cpu-tests）、`make vsa32-bench`、`make vsa32-timing`。
-- 变更记录：v0.15 加入旋转/APB/AAU/CSR 与 winpair；v0.16（本文档）新增 `SETROT`、可调硬件窗口数量与 `VSA32_WIN_STATS`。
+- 变更记录：v0.15 加入旋转/APB/AAU/CSR 与 winpair；v0.16 新增 `SETROT`、可调硬件窗口数量与 `VSA32_WIN_STATS`；v0.17 固定 B 槽位角色（B0 全功能，B1.. 仅 ALU/load-store/guard，控制与 MUL/DIV 仅 B0）。
 
 ## 贡献与署名
 

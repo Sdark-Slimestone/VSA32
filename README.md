@@ -617,6 +617,9 @@ vsa_eap();
 make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 ```
 
+
+**B 车道固定分工（v0.17）**：128 位包中 B0 为全功能槽（ALU/访存/MUL/DIV/控制流/SYSTEM），B1 只做 ALU/load-store/guard（禁止 MUL/DIV、branch/JAL/JALR 和 SYSTEM）；256 位包的 B2/B3 同 B1 轻量规则。非法槽位角色触发 ILLEGAL trap 3，EINFO=0xC0+lane。
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark

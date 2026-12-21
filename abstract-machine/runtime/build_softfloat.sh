@@ -26,7 +26,7 @@ if [ -n "${VSA32_SOFTFLOAT_OUT:-}" ]; then
 fi
 # 编译期目标内存档：默认 slow，与应用采用对齐开关（slow/fast/off/strict）；
 # VSA32_PREFETCH_POLICY 优先于 VSA32_TARGET_MEM。
-TARGET_MEM=${VSA32_TARGET_MEM:-slow}
+TARGET_MEM=${VSA32_TARGET_MEM:-off}
 TARGET_MEM=${VSA32_PREFETCH_POLICY:-$TARGET_MEM}
 case "$TARGET_MEM" in
   slow)   TARGET_MEM_FLAG="-vsa32-prefetch-policy=slow" ;;

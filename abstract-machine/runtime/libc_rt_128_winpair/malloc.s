@@ -64,18 +64,20 @@ malloc$win:
 	addi r11, r0, 32
 	bltu r12, r11, .LBB0_10
 # %bb.11:
-	addi r13, r0, 0 | add r10, r9, r10
-	add r11, r9, r8
-	sw r13, 8(r11) | lui r13, 536576
-	addi r13, r13, -1 | sw r8, 4(r11)
-	sw r12, 0(r11) | bltu r13, r10, .LBB0_13
+	addi r13, r0, 0 | add r11, r9, r8
+	add r10, r9, r10 | sw r12, 0(r11)
+	sw r8, 4(r11) | sw r13, 8(r11)
+	lui r13, 536576
+	addi r13, r13, -1
+	bltu r13, r10, .LBB0_13
 # %bb.12:
 	sw r12, 4(r10)
 .LBB0_13:
 	addi r12, r0, 0 | auipc_hi r10, vsa_free_list
 	sw r12, 12(r11) | addi_lo r10, r10, vsa_free_list
 	lw r10, 0(r10)
-	sw r10, 8(r11) | beq r10, r12, .LBB0_15
+	sw r10, 8(r11)
+	beq r10, r12, .LBB0_15
 # %bb.14:
 	sw r11, 12(r10)
 .LBB0_15:
@@ -89,7 +91,8 @@ malloc$win:
 	add r24, r9, r8
 	jalr r0, r31, 0 | win -1
 .LBB0_10:
-	addi r8, r10, 0 | jal r0, .LBB0_16
+	addi r8, r10, 0
+	jal r0, .LBB0_16
 .Lfunc_end0:
 	.size	malloc, .Lfunc_end0-malloc
                                         # -- End function
@@ -169,7 +172,8 @@ free$win:
 	addi r9, r0, 0 | auipc_hi r8, vsa_free_list
 	sw r9, 12(r10) | addi_lo r8, r8, vsa_free_list
 	lw r8, 0(r8)
-	sw r8, 8(r10) | beq r8, r9, .LBB1_17
+	sw r8, 8(r10)
+	beq r8, r9, .LBB1_17
 # %bb.16:
 	sw r10, 12(r8)
 .LBB1_17:
@@ -179,7 +183,8 @@ free$win:
 .LBB1_18:
 	jalr r0, r31, 0 | win -1
 .LBB1_19:
-	addi r10, r8, 0 | jal r0, .LBB1_15
+	addi r10, r8, 0
+	jal r0, .LBB1_15
 .Lfunc_end1:
 	.size	free, .Lfunc_end1-free
                                         # -- End function
@@ -210,11 +215,13 @@ realloc$win:
 	addi r24, r0, 0
 	jalr r0, r31, 0 | win -1
 .LBB2_5:
-	addi r8, r25, 0 | jalwp r15, malloc
+	addi r8, r25, 0
+	jal r15, malloc | win 1
 	addi r24, r8, 0
 	jalr r0, r31, 0 | win -1
 .LBB2_6:
-	addi r8, r24, 0 | jalwp r15, free
+	addi r8, r24, 0
+	jal r15, free | win 1
 	jal r0, .LBB2_4
 .LBB2_7:
 	addi r12, r0, -2 | addi r11, r0, -16
@@ -241,7 +248,8 @@ realloc$win:
 	jal r0, .LBB2_26
 .LBB2_11:
 	addi r8, r25, 0 | addi r19, r24, 0
-	addi r18, r25, 0 | jalwp r15, malloc
+	addi r18, r25, 0
+	jal r15, malloc | win 1
 	addi r24, r0, 0 | addi r16, r8, 0
 	beq r16, r24, .LBB2_19
 # %bb.12:
@@ -260,10 +268,12 @@ realloc$win:
 	addi r16, r18, 1 | lbu r17, 0(r18)
 	addi r18, r19, 1 | sb r17, 0(r19)
 	addi r19, r16, 0 | addi r20, r18, 0
-	addi r22, r21, -1 | rot 3 | bne r21, r13, .LBB2_15
+	addi r22, r21, -1
+	rot 3 | bne r21, r13, .LBB2_15
 # %bb.16:
 	setrot 0, 0, 0, 0, 0, 0
-	addi r16, r24, 0 | jal r0, .LBB2_18
+	addi r16, r24, 0
+	jal r0, .LBB2_18
 .LBB2_17:                               # =>This Inner Loop Header: Depth=1
 	addi r12, r0, -1 | addi r17, r0, 0
 	add r9, r9, r12 | addi r12, r0, 1
@@ -280,11 +290,12 @@ realloc$win:
 	sub r12, r10, r9 | addi r11, r0, 32
 	bltu r12, r11, .LBB2_19
 # %bb.21:
-	addi r13, r0, 0 | add r10, r8, r10
-	add r11, r8, r9
-	sw r13, 8(r11) | lui r13, 536576
-	addi r13, r13, -1 | sw r9, 4(r11)
-	sw r12, 0(r11) | bltu r13, r10, .LBB2_23
+	addi r13, r0, 0 | add r11, r8, r9
+	add r10, r8, r10 | sw r12, 0(r11)
+	sw r9, 4(r11) | sw r13, 8(r11)
+	lui r13, 536576
+	addi r13, r13, -1
+	bltu r13, r10, .LBB2_23
 # %bb.22:
 	sw r12, 4(r10)
 .LBB2_23:
@@ -294,7 +305,8 @@ realloc$win:
 	auipc_hi r8, vsa_free_list | sw r9, 12(r11)
 	addi_lo r8, r8, vsa_free_list
 	lw r8, 0(r8)
-	sw r8, 8(r11) | beq r8, r9, .LBB2_25
+	sw r8, 8(r11)
+	beq r8, r9, .LBB2_25
 # %bb.24:
 	sw r11, 12(r8)
 .LBB2_25:
@@ -317,11 +329,12 @@ realloc$win:
 	sub r12, r10, r9 | addi r11, r0, 32
 	bltu r12, r11, .LBB2_33
 # %bb.29:
-	addi r13, r0, 0 | add r10, r8, r10
-	add r11, r8, r9
-	sw r13, 8(r11) | lui r13, 536576
-	addi r13, r13, -1 | sw r9, 4(r11)
-	sw r12, 0(r11) | bltu r13, r10, .LBB2_31
+	addi r13, r0, 0 | add r11, r8, r9
+	add r10, r8, r10 | sw r12, 0(r11)
+	sw r9, 4(r11) | sw r13, 8(r11)
+	lui r13, 536576
+	addi r13, r13, -1
+	bltu r13, r10, .LBB2_31
 # %bb.30:
 	sw r12, 4(r10)
 .LBB2_31:
@@ -331,9 +344,11 @@ realloc$win:
 	auipc_hi r8, vsa_free_list | sw r9, 12(r11)
 	addi_lo r8, r8, vsa_free_list
 	lw r8, 0(r8)
-	sw r8, 8(r11) | beq r8, r9, .LBB2_25
+	sw r8, 8(r11)
+	beq r8, r9, .LBB2_25
 # %bb.32:
-	sw r11, 12(r8) | jal r0, .LBB2_25
+	sw r11, 12(r8)
+	jal r0, .LBB2_25
 .LBB2_33:
 	addi r11, r0, 1 | add r9, r8, r10
 	or r11, r10, r11
@@ -368,7 +383,8 @@ calloc$win:
 	jalr r0, r31, 0 | win -1
 .LBB3_3:
 	mul r16, r25, r24
-	addi r8, r16, 0 | jalwp r15, malloc
+	addi r8, r16, 0
+	jal r15, malloc | win 1
 	addi r24, r0, 0
 	beq r8, r24, .LBB3_11
 # %bb.4:
@@ -420,7 +436,8 @@ strdup$win:
 	addi r9, r0, 0
 	bne r8, r9, .LBB4_1
 # %bb.2:
-	addi r8, r17, 0 | jalwp r15, malloc
+	addi r8, r17, 0
+	jal r15, malloc | win 1
 	addi r9, r0, 0
 	beq r8, r9, .LBB4_5
 # %bb.3:
@@ -448,7 +465,8 @@ strndup:                                # @strndup
 	.globl strndup$win
 strndup$win:
 	addi r17, r0, 0 | addi r14, r30, 0
-	addi r16, r24, 0 | beq r25, r17, .LBB5_5
+	addi r16, r24, 0
+	beq r25, r17, .LBB5_5
 # %bb.1:                                # %.preheader1
 	addi r17, r0, 0
 .LBB5_2:                                # =>This Inner Loop Header: Depth=1
@@ -463,7 +481,8 @@ strndup$win:
 	addi r17, r25, 0
 .LBB5_5:
 	addi r8, r0, 1
-	add r8, r17, r8 | jalwp r15, malloc
+	add r8, r17, r8
+	jal r15, malloc | win 1
 	addi r9, r0, 0
 	beq r8, r9, .LBB5_13
 # %bb.6:
@@ -471,7 +490,8 @@ strndup$win:
 	beq r17, r9, .LBB5_12
 # %bb.7:                                # %.preheader
 	addi r10, r17, 0 | addi r12, r0, 6
-	addi r9, r8, 0 | blt r10, r12, .LBB5_11
+	addi r9, r8, 0
+	blt r10, r12, .LBB5_11
 # %bb.8:
 	setrot 0, 0, 0, 0, 0, 0
 	addi r13, r17, 0 | addi r17, r9, 0
@@ -480,10 +500,12 @@ strndup$win:
 .LBB5_9:                                # =>This Inner Loop Header: Depth=1
 	lbu r16, 0(r19) | addi r18, r17, 1
 	sb r16, 0(r17) | addi r20, r19, 1
-	addi r22, r21, -1 | rot 3 | bne r21, r12, .LBB5_9
+	addi r22, r21, -1
+	rot 3 | bne r21, r12, .LBB5_9
 # %bb.10:
 	setrot 0, 0, 0, 0, 0, 0
-	addi r17, r13, 0 | jal r0, .LBB5_12
+	addi r17, r13, 0
+	jal r0, .LBB5_12
 .LBB5_11:                               # =>This Inner Loop Header: Depth=1
 	lbu r11, 0(r16)
 	sb r11, 0(r9) | addi r11, r0, -1

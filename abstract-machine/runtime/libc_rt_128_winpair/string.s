@@ -37,7 +37,8 @@ memcpy$win:
 	addi r16, r18, 1 | lbu r17, 0(r18)
 	addi r18, r19, 1 | sb r17, 0(r19)
 	addi r19, r16, 0 | addi r20, r18, 0
-	addi r22, r21, -1 | rot 3 | bne r21, r10, .LBB0_7
+	addi r22, r21, -1
+	rot 3 | bne r21, r10, .LBB0_7
 # %bb.8:
 	setrot 0, 0, 0, 0, 0, 0
 	jal r0, .LBB0_10
@@ -61,7 +62,8 @@ memmove:                                # @memmove
 	win 1
 	.globl memmove$win
 memmove$win:
-	addi r14, r30, 0 | beq r24, r25, .LBB1_14
+	addi r14, r30, 0
+	beq r24, r25, .LBB1_14
 # %bb.1:
 	addi r8, r0, 0
 	beq r26, r8, .LBB1_14
@@ -85,7 +87,8 @@ memmove$win:
 	jal r0, .LBB1_6
 .LBB1_9:
 	addi r10, r0, 4 | add r8, r24, r26
-	add r9, r25, r26 | bltu r26, r10, .LBB1_12
+	add r9, r25, r26
+	bltu r26, r10, .LBB1_12
 .LBB1_10:                               # =>This Inner Loop Header: Depth=1
 	add r8, r24, r26 | add r9, r25, r26
 	lw r9, -4(r9)
@@ -94,7 +97,8 @@ memmove$win:
 	bltu r8, r26, .LBB1_10
 # %bb.11:
 	addi r10, r0, 0 | add r9, r25, r26
-	add r8, r24, r26 | beq r26, r10, .LBB1_14
+	add r8, r24, r26
+	beq r26, r10, .LBB1_14
 .LBB1_12:
 	addi r10, r0, -1
 	add r9, r9, r10 | add r8, r8, r10
@@ -183,7 +187,8 @@ memset$win:
 	addi r9, r0, -1 | addi r10, r0, 0
 	add r26, r26, r9 | addi r9, r0, 1
 	add r9, r8, r9 | sb r25, 0(r8)
-	addi r8, r9, 0 | bne r26, r10, .LBB2_14
+	addi r8, r9, 0
+	bne r26, r10, .LBB2_14
 .LBB2_15:
 	jalr r0, r31, 0 | win -1
 .LBB2_16:
@@ -251,7 +256,8 @@ memcmp$win:
 	beq r26, r8, .LBB3_12
 	jal r0, .LBB3_9
 .LBB3_10:
-	sub r8, r8, r9 | jal r0, .LBB3_12
+	sub r8, r8, r9
+	jal r0, .LBB3_12
 .Lfunc_end3:
 	.size	memcmp, .Lfunc_end3-memcmp
                                         # -- End function
@@ -316,7 +322,8 @@ memchr$win:
 	addi r12, r12, -1
 	bltu r12, r10, .LBB4_2
 .LBB4_8:
-	add r8, r24, r11 | jal r0, .LBB4_12
+	add r8, r24, r11
+	jal r0, .LBB4_12
 .LBB4_10:
 	addi r8, r24, 0
 .LBB4_12:
@@ -335,7 +342,8 @@ strlen:                                 # @strlen
 strlen$win:
 	addi r8, r0, 3 | addi r10, r0, 0
 	and r9, r24, r8 | addi r14, r30, 0
-	addi r8, r24, 0 | beq r9, r10, .LBB5_6
+	addi r8, r24, 0
+	beq r9, r10, .LBB5_6
 # %bb.1:
 	lbu r8, 0(r24) | addi r9, r0, 0
 	beq r8, r9, .LBB5_2
@@ -359,14 +367,14 @@ strlen$win:
 	addi r10, r9, 128 | addi r9, r0, -1
 	add r11, r8, r9
 .LBB5_7:                                # =>This Inner Loop Header: Depth=1
+	addi r9, r11, 0 | lw r11, 0(r8)
 	addi r12, r0, -1 | lui r13, 518120
-	addi r13, r13, -385 | addi r9, r11, 0
-	lw r11, 0(r8)
 	xor r12, r11, r12 | add r11, r10, r11
-	add r11, r11, r13 | and r12, r12, r10
+	addi r13, r13, -385 | and r12, r12, r10
+	add r11, r11, r13 | addi r13, r0, 0
 	and r12, r12, r11 | addi r11, r0, 4
-	addi r13, r0, 0 | add r8, r8, r11
-	add r11, r9, r11 | beq r12, r13, .LBB5_7
+	add r8, r8, r11 | add r11, r9, r11
+	beq r12, r13, .LBB5_7
 # %bb.8:                                # %.preheader
 	addi r10, r0, -4
 .LBB5_9:                                # =>This Inner Loop Header: Depth=1
@@ -515,7 +523,8 @@ strcat:                                 # @strcat
 strcat$win:
 	addi r8, r0, 3 | addi r10, r0, 0
 	and r9, r24, r8 | addi r14, r30, 0
-	addi r8, r24, 0 | beq r9, r10, .LBB8_6
+	addi r8, r24, 0
+	beq r9, r10, .LBB8_6
 # %bb.1:
 	lbu r8, 0(r24) | addi r9, r0, 0
 	beq r8, r9, .LBB8_2
@@ -539,14 +548,14 @@ strcat$win:
 	addi r10, r9, 128 | addi r9, r0, -1
 	add r11, r8, r9
 .LBB8_7:                                # =>This Inner Loop Header: Depth=1
+	addi r9, r11, 0 | lw r11, 0(r8)
 	addi r12, r0, -1 | lui r13, 518120
-	addi r13, r13, -385 | addi r9, r11, 0
-	lw r11, 0(r8)
 	xor r12, r11, r12 | add r11, r10, r11
-	add r11, r11, r13 | and r12, r12, r10
+	addi r13, r13, -385 | and r12, r12, r10
+	add r11, r11, r13 | addi r13, r0, 0
 	and r12, r12, r11 | addi r11, r0, 4
-	addi r13, r0, 0 | add r8, r8, r11
-	add r11, r9, r11 | beq r12, r13, .LBB8_7
+	add r8, r8, r11 | add r11, r9, r11
+	beq r12, r13, .LBB8_7
 # %bb.8:                                # %.preheader
 	addi r10, r0, -4
 .LBB8_9:                                # =>This Inner Loop Header: Depth=1
@@ -580,7 +589,8 @@ strncat:                                # @strncat
 strncat$win:
 	addi r8, r0, 3 | addi r10, r0, 0
 	and r8, r24, r8 | addi r14, r30, 0
-	addi r9, r24, 0 | beq r8, r10, .LBB9_6
+	addi r9, r24, 0
+	beq r8, r10, .LBB9_6
 # %bb.1:
 	lbu r8, 0(r24) | addi r9, r0, 0
 	beq r8, r9, .LBB9_2
@@ -604,14 +614,14 @@ strncat$win:
 	addi r10, r8, 128 | addi r8, r0, -1
 	add r11, r9, r8
 .LBB9_7:                                # =>This Inner Loop Header: Depth=1
+	addi r8, r11, 0 | lw r11, 0(r9)
 	addi r12, r0, -1 | lui r13, 518120
-	addi r13, r13, -385 | addi r8, r11, 0
-	lw r11, 0(r9)
 	xor r12, r11, r12 | add r11, r10, r11
-	add r11, r11, r13 | and r12, r12, r10
+	addi r13, r13, -385 | and r12, r12, r10
+	add r11, r11, r13 | addi r13, r0, 0
 	and r12, r12, r11 | addi r11, r0, 4
-	addi r13, r0, 0 | add r9, r9, r11
-	add r11, r8, r11 | beq r12, r13, .LBB9_7
+	add r9, r9, r11 | add r11, r8, r11
+	beq r12, r13, .LBB9_7
 # %bb.8:                                # %.preheader1
 	addi r10, r0, -4
 .LBB9_9:                                # =>This Inner Loop Header: Depth=1
@@ -636,7 +646,8 @@ strncat$win:
 	bne r26, r10, .LBB9_12
 	jal r0, .LBB9_15
 .LBB9_11:
-	addi r9, r8, 0 | jal r0, .LBB9_15
+	addi r9, r8, 0
+	jal r0, .LBB9_15
 .LBB9_13:
 	addi r9, r8, 0
 .LBB9_15:
@@ -726,7 +737,8 @@ strcmp$win:
 	add r24, r24, r8 | add r25, r25, r8
 	jal r0, .LBB10_7
 .LBB10_9:
-	sub r8, r12, r8 | jal r0, .LBB10_19
+	sub r8, r12, r8
+	jal r0, .LBB10_19
 .LBB10_3:
 	sub r8, r10, r8
 .LBB10_19:
@@ -804,7 +816,8 @@ strncmp$win:
 	beq r26, r8, .LBB11_18
 .LBB11_14:                              # =>This Inner Loop Header: Depth=1
 	lbu r8, 0(r24) | addi r10, r0, 0
-	lbu r9, 0(r25) | beq r8, r10, .LBB11_17
+	lbu r9, 0(r25)
+	beq r8, r10, .LBB11_17
 # %bb.15:                               #   in Loop: Header=BB11_14 Depth=1
 	bne r8, r9, .LBB11_17
 # %bb.16:                               #   in Loop: Header=BB11_14 Depth=1
@@ -815,7 +828,8 @@ strncmp$win:
 	beq r26, r8, .LBB11_18
 	jal r0, .LBB11_14
 .LBB11_4:
-	sub r8, r12, r8 | jal r0, .LBB11_18
+	sub r8, r12, r8
+	jal r0, .LBB11_18
 .LBB11_17:
 	sub r8, r8, r9
 .LBB11_18:
@@ -905,9 +919,11 @@ strchr$win:
 	bltu r12, r13, .LBB12_11
 .LBB12_19:                              #   in Loop: Header=BB12_7 Depth=1
 	addi r8, r0, 4
-	add r24, r24, r8 | jal r0, .LBB12_7
+	add r24, r24, r8
+	jal r0, .LBB12_7
 .LBB12_3:
-	addi r8, r24, 0 | jal r0, .LBB12_11
+	addi r8, r24, 0
+	jal r0, .LBB12_11
 .LBB12_10:
 	add r8, r24, r8
 .LBB12_11:
@@ -988,7 +1004,8 @@ strrchr$win:
 	bltu r12, r13, .LBB13_3
 .LBB13_11:                              #   in Loop: Header=BB13_5 Depth=1
 	addi r12, r0, 4
-	add r9, r9, r12 | jal r0, .LBB13_5
+	add r9, r9, r12
+	jal r0, .LBB13_5
 .Lfunc_end13:
 	.size	strrchr, .Lfunc_end13-strrchr
                                         # -- End function
@@ -1001,7 +1018,8 @@ strstr:                                 # @strstr
 	.globl strstr$win
 strstr$win:
 	lbu r9, 0(r25) | addi r8, r0, 0
-	addi r14, r30, 0 | beq r9, r8, .LBB14_27
+	addi r14, r30, 0
+	beq r9, r8, .LBB14_27
 # %bb.1:
 	lui r8, 526344 | addi r12, r0, 0
 	addi r10, r8, 128 | addi r8, r0, 3
@@ -1026,14 +1044,14 @@ strstr$win:
 	addi r11, r0, -1
 	add r12, r8, r11
 .LBB14_6:                               # =>This Inner Loop Header: Depth=1
+	addi r11, r12, 0 | lw r12, 0(r8)
 	addi r13, r0, -1 | lui r16, 518120
-	addi r16, r16, -385 | addi r11, r12, 0
-	lw r12, 0(r8)
 	xor r13, r12, r13 | add r12, r10, r12
-	add r12, r12, r16 | and r13, r13, r10
+	addi r16, r16, -385 | and r13, r13, r10
+	add r12, r12, r16 | addi r16, r0, 0
 	and r13, r13, r12 | addi r12, r0, 4
-	addi r16, r0, 0 | add r8, r8, r12
-	add r12, r11, r12 | beq r13, r16, .LBB14_6
+	add r8, r8, r12 | add r12, r11, r12
+	beq r13, r16, .LBB14_6
 # %bb.7:                                # %.preheader13
 	addi r12, r0, -4
 .LBB14_8:                               # =>This Inner Loop Header: Depth=1
@@ -1118,9 +1136,11 @@ strstr$win:
 	bltu r12, r13, .LBB14_57
 .LBB14_26:                              #   in Loop: Header=BB14_16 Depth=1
 	addi r8, r0, 4
-	add r24, r24, r8 | jal r0, .LBB14_16
+	add r24, r24, r8
+	jal r0, .LBB14_16
 .LBB14_27:
-	addi r8, r24, 0 | jal r0, .LBB14_57
+	addi r8, r24, 0
+	jal r0, .LBB14_57
 .LBB14_28:
 	lui r11, 526344 | addi r12, r0, 1
 	addi r11, r11, 129 | addi r13, r0, -1
@@ -1248,7 +1268,8 @@ strstr$win:
 	beq r19, r21, .LBB14_52
 	jal r0, .LBB14_29
 .LBB14_45:                              #   in Loop: Header=BB14_29 Depth=1
-	addi r8, r24, 0 | jal r0, .LBB14_47
+	addi r8, r24, 0
+	jal r0, .LBB14_47
 .LBB14_56:
 	add r8, r24, r8
 .LBB14_57:
@@ -1280,7 +1301,8 @@ vsa_scan_set:                           # @vsa_scan_set
 	win 1
 vsa_scan_set$win:
 	lbu r8, 0(r25) | addi r9, r0, 0
-	addi r14, r30, -32 | beq r8, r9, .LBB16_65
+	addi r14, r30, -32
+	beq r8, r9, .LBB16_65
 # %bb.1:                                # %.preheader49
 	addi r9, r0, 1
 	add r10, r25, r9 | addi r9, r0, 0
@@ -1299,7 +1321,8 @@ vsa_scan_set$win:
 	jal r0, .LBB16_71
 .LBB16_5:
 	lui r9, 526344 | addi r10, r0, 0
-	addi r9, r9, 128 | beq r8, r10, .LBB16_8
+	addi r9, r9, 128
+	beq r8, r10, .LBB16_8
 # %bb.6:                                # %.preheader25
 	addi r10, r0, 1 | addi r13, r0, 0
 	add r11, r25, r10 | addi r12, r30, -32
@@ -1375,7 +1398,8 @@ vsa_scan_set$win:
 	beq r26, r16, .LBB16_28
 # %bb.19:                               #   in Loop: Header=BB16_18 Depth=1
 	addi r16, r0, 0 | addi r17, r12, 0
-	addi r18, r8, 0 | beq r10, r16, .LBB16_26
+	addi r18, r8, 0
+	beq r10, r16, .LBB16_26
 # %bb.20:                               # %.preheader20
                                         #   in Loop: Header=BB16_18 Depth=1
 	addi r18, r10, 0 | addi r27, r0, 24
@@ -1404,7 +1428,8 @@ vsa_scan_set$win:
 	and r18, r21, r18
 	or r18, r18, r17 | rot 3
 	addi r25, r17, 0 | setrot 0, 0, 0, 0, 0, 0
-	addi r16, r25, 0 | jal r0, .LBB16_25
+	addi r16, r25, 0
+	jal r0, .LBB16_25
 .LBB16_24:                              #   Parent Loop BB16_18 Depth=1
                                         # =>  This Inner Loop Header: Depth=2
 	lw r19, 0(r17) | addi r20, r0, -1
@@ -1456,12 +1481,14 @@ vsa_scan_set$win:
 	beq r16, r17, .LBB16_64
 # %bb.32:                               #   in Loop: Header=BB16_18 Depth=1
 	addi r18, r0, 0 | addi r17, r12, 0
-	addi r16, r8, 0 | beq r8, r18, .LBB16_46
+	addi r16, r8, 0
+	beq r8, r18, .LBB16_46
 .LBB16_33:                              #   Parent Loop BB16_18 Depth=1
                                         # =>  This Inner Loop Header: Depth=2
 	addi r18, r0, 255
 	and r19, r13, r18 | and r18, r16, r18
-	addi r16, r0, 0 | beq r18, r19, .LBB16_92
+	addi r16, r0, 0
+	beq r18, r19, .LBB16_92
 # %bb.34:                               #   in Loop: Header=BB16_33 Depth=2
 	addi r18, r0, 1 | lbu r16, 0(r17)
 	add r17, r17, r18 | addi r18, r0, 0
@@ -1482,7 +1509,8 @@ vsa_scan_set$win:
                                         # =>  This Inner Loop Header: Depth=2
 	addi r19, r0, 255
 	and r20, r17, r19 | and r19, r16, r19
-	addi r16, r0, 1 | beq r19, r20, .LBB16_92
+	addi r16, r0, 1
+	beq r19, r20, .LBB16_92
 # %bb.39:                               #   in Loop: Header=BB16_38 Depth=2
 	addi r19, r0, 1 | lbu r16, 0(r18)
 	add r18, r18, r19 | addi r19, r0, 0
@@ -1497,9 +1525,9 @@ vsa_scan_set$win:
 	and r20, r17, r16 | and r16, r19, r16
 	beq r16, r20, .LBB16_43
 # %bb.42:                               #   in Loop: Header=BB16_41 Depth=2
-	lbu r19, 0(r18) | addi r20, r0, 0
-	addi r16, r0, 1
-	add r18, r18, r16 | beq r19, r20, .LBB16_82
+	lbu r19, 0(r18) | addi r16, r0, 1
+	add r18, r18, r16 | addi r20, r0, 0
+	beq r19, r20, .LBB16_82
 	jal r0, .LBB16_41
 .LBB16_43:                              #   in Loop: Header=BB16_18 Depth=1
 	addi r16, r0, 16 | addi r18, r12, 0
@@ -1510,9 +1538,10 @@ vsa_scan_set$win:
 	and r20, r17, r16 | and r16, r19, r16
 	beq r16, r20, .LBB16_58
 # %bb.45:                               #   in Loop: Header=BB16_44 Depth=2
-	addi r20, r0, 0 | addi r16, r0, 1
-	lbu r19, 0(r18) | add r18, r18, r16
-	addi r16, r0, 2 | beq r19, r20, .LBB16_82
+	lbu r19, 0(r18) | addi r20, r0, 0
+	addi r16, r0, 1
+	add r18, r18, r16 | addi r16, r0, 2
+	beq r19, r20, .LBB16_82
 	jal r0, .LBB16_44
 .LBB16_46:                              #   in Loop: Header=BB16_18 Depth=1
 	addi r16, r0, 255
@@ -1536,7 +1565,8 @@ vsa_scan_set$win:
                                         # =>  This Inner Loop Header: Depth=2
 	addi r19, r0, 255
 	and r20, r17, r19 | and r19, r16, r19
-	addi r16, r0, 2 | beq r19, r20, .LBB16_92
+	addi r16, r0, 2
+	beq r19, r20, .LBB16_92
 # %bb.52:                               #   in Loop: Header=BB16_51 Depth=2
 	addi r19, r0, 1 | lbu r16, 0(r18)
 	add r18, r18, r19 | addi r19, r0, 0
@@ -1571,9 +1601,10 @@ vsa_scan_set$win:
 	and r16, r18, r16
 	beq r16, r13, .LBB16_64
 # %bb.60:                               #   in Loop: Header=BB16_59 Depth=2
-	addi r19, r0, 0 | addi r16, r0, 1
-	lbu r18, 0(r17) | add r17, r17, r16
-	addi r16, r0, 3 | bne r18, r19, .LBB16_59
+	lbu r18, 0(r17) | addi r19, r0, 0
+	addi r16, r0, 1
+	add r17, r17, r16 | addi r16, r0, 3
+	bne r18, r19, .LBB16_59
 	jal r0, .LBB16_82
 .LBB16_61:                              #   in Loop: Header=BB16_18 Depth=1
 	addi r16, r0, 255 | addi r18, r0, 0
@@ -1588,7 +1619,8 @@ vsa_scan_set$win:
 	jal r0, .LBB16_92
 .LBB16_64:                              #   in Loop: Header=BB16_18 Depth=1
 	addi r13, r0, 4
-	add r11, r11, r13 | jal r0, .LBB16_18
+	add r11, r11, r13
+	jal r0, .LBB16_18
 .LBB16_65:
 	addi r8, r0, 0
 	bne r26, r8, .LBB16_168
@@ -1643,14 +1675,14 @@ vsa_scan_set$win:
 	addi r10, r9, 128 | addi r9, r0, -1
 	add r11, r8, r9
 .LBB16_78:                              # =>This Inner Loop Header: Depth=1
+	addi r9, r11, 0 | lw r11, 0(r8)
 	addi r12, r0, -1 | lui r13, 518120
-	addi r13, r13, -385 | addi r9, r11, 0
-	lw r11, 0(r8)
 	xor r12, r11, r12 | add r11, r10, r11
-	add r11, r11, r13 | and r12, r12, r10
+	addi r13, r13, -385 | and r12, r12, r10
+	add r11, r11, r13 | addi r13, r0, 0
 	and r12, r12, r11 | addi r11, r0, 4
-	addi r13, r0, 0 | add r8, r8, r11
-	add r11, r9, r11 | beq r12, r13, .LBB16_78
+	add r8, r8, r11 | add r11, r9, r11
+	beq r12, r13, .LBB16_78
 # %bb.79:                               # %.preheader
 	addi r10, r0, -4
 .LBB16_80:                              # =>This Inner Loop Header: Depth=1
@@ -1659,12 +1691,15 @@ vsa_scan_set$win:
 	add r10, r10, r12 | addi r12, r0, 0
 	bne r11, r12, .LBB16_80
 .LBB16_81:
-	sub r8, r9, r24 | jal r0, .LBB16_168
+	sub r8, r9, r24
+	jal r0, .LBB16_168
 .LBB16_82:
 	sub r8, r11, r24
-	add r8, r16, r8 | jal r0, .LBB16_168
+	add r8, r16, r8
+	jal r0, .LBB16_168
 .LBB16_83:
-	sub r8, r11, r24 | jal r0, .LBB16_168
+	sub r8, r11, r24
+	jal r0, .LBB16_168
 .LBB16_84:
 	addi r11, r0, 0 | addi r10, r24, 0
 	beq r26, r11, .LBB16_167
@@ -1694,10 +1729,12 @@ vsa_scan_set$win:
 	jal r0, .LBB16_94
 .LBB16_91:
 	addi r9, r24, 0
-	sub r8, r9, r24 | jal r0, .LBB16_168
+	sub r8, r9, r24
+	jal r0, .LBB16_168
 .LBB16_92:
 	sub r8, r11, r24
-	add r8, r8, r16 | jal r0, .LBB16_168
+	add r8, r8, r16
+	jal r0, .LBB16_168
 .LBB16_93:
 	addi r11, r0, 0
 	beq r26, r11, .LBB16_167
@@ -2012,7 +2049,8 @@ vsa_scan_set$win:
 	add r9, r9, r11 | add r8, r8, r11
 	jal r0, .LBB16_148
 .LBB16_165:
-	add r8, r12, r8 | jal r0, .LBB16_168
+	add r8, r12, r8
+	jal r0, .LBB16_168
 .LBB16_166:
 	addi r11, r0, 0
 	beq r26, r11, .LBB16_167
@@ -2056,7 +2094,8 @@ strtok$win:
 	beq r8, r24, .LBB18_17
 # %bb.1:
 	lbu r10, 0(r8) | addi r13, r0, 0
-	addi r24, r13, 0 | beq r10, r13, .LBB18_16
+	addi r24, r13, 0
+	beq r10, r13, .LBB18_16
 # %bb.2:
 	addi r11, r0, 1 | lbu r9, 0(r25)
 	add r11, r25, r11
@@ -2064,7 +2103,8 @@ strtok$win:
                                         #     Child Loop BB18_4 Depth 2
 	addi r12, r0, 255 | addi r17, r0, 0
 	and r16, r9, r12 | addi r12, r11, 0
-	addi r13, r9, 0 | beq r16, r17, .LBB18_8
+	addi r13, r9, 0
+	beq r16, r17, .LBB18_8
 .LBB18_4:                               #   Parent Loop BB18_3 Depth=1
                                         # =>  This Inner Loop Header: Depth=2
 	addi r16, r0, 255
@@ -2092,7 +2132,8 @@ strtok$win:
                                         #     Child Loop BB18_10 Depth 2
 	addi r13, r0, 255 | addi r18, r0, 0
 	and r17, r9, r13 | addi r13, r11, 0
-	addi r16, r9, 0 | beq r17, r18, .LBB18_12
+	addi r16, r9, 0
+	beq r17, r18, .LBB18_12
 .LBB18_10:                              #   Parent Loop BB18_9 Depth=1
                                         # =>  This Inner Loop Header: Depth=2
 	addi r17, r0, 255
@@ -2107,9 +2148,11 @@ strtok$win:
 .LBB18_12:                              #   in Loop: Header=BB18_9 Depth=1
 	addi r10, r0, 1 | addi r13, r0, 0
 	add r16, r12, r10 | lbu r10, 1(r12)
-	addi r12, r16, 0 | bne r10, r13, .LBB18_9
+	addi r12, r16, 0
+	bne r10, r13, .LBB18_9
 .LBB18_14:
-	addi r24, r8, 0 | jal r0, .LBB18_16
+	addi r24, r8, 0
+	jal r0, .LBB18_16
 .LBB18_15:
 	addi r9, r0, 0 | addi r24, r8, 0
 	sb r9, 0(r12) | addi r9, r0, 1

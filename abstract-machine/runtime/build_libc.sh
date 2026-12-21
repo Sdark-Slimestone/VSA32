@@ -27,7 +27,7 @@ fi
 #   默认 slow -> 运行库与应用同用 -vsa32-prefetch-policy=slow；
 #   VSA32_TARGET_MEM=fast|off|strict 或 VSA32_PREFETCH_POLICY 可回退/切换，
 #   保证应用/运行库开关对齐。
-TARGET_MEM=${VSA32_TARGET_MEM:-slow}
+TARGET_MEM=${VSA32_TARGET_MEM:-off}
 TARGET_MEM=${VSA32_PREFETCH_POLICY:-$TARGET_MEM}
 case "$TARGET_MEM" in
   slow)   TARGET_MEM_FLAG="-vsa32-prefetch-policy=slow" ;;

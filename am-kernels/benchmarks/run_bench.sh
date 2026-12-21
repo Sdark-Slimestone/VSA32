@@ -76,7 +76,7 @@ LLC_EXTRA="${LLC_EXTRA-$LLC_EXTRA_DEF} $WIDTH_LLC $WP_LLC"
 # 编译期目标内存档（与仿真器运行期 --mem-profile 不是同一参数）：
 #   默认 slow：自动启用全部通过安全检查的异步预取候选（-vsa32-prefetch-policy=slow）。
 #   VSA32_TARGET_MEM=fast|off|strict 可回退/切换；VSA32_PREFETCH_POLICY 优先于它。
-TARGET_MEM=${VSA32_TARGET_MEM:-slow}
+TARGET_MEM=${VSA32_TARGET_MEM:-off}
 TARGET_MEM=${VSA32_PREFETCH_POLICY:-$TARGET_MEM}
 case "$TARGET_MEM" in
   slow)   TARGET_MEM_LLC="-vsa32-prefetch-policy=slow" ;;

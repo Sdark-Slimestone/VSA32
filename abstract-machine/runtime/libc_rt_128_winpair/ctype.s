@@ -154,7 +154,8 @@ ispunct:                                # @ispunct
 ispunct$win:
 	addi r8, r0, -127 | addi r10, r0, -94
 	add r9, r24, r8 | addi r14, r30, 0
-	addi r8, r0, 0 | bltu r9, r10, .LBB9_2
+	addi r8, r0, 0
+	bltu r9, r10, .LBB9_2
 # %bb.1:
 	addi r8, r0, 95 | addi r9, r0, -91
 	and r8, r24, r8 | addi r10, r0, -58

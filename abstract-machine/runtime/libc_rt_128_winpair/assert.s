@@ -31,7 +31,8 @@ __assert_fail$win:
 	jal r0, .LBB0_4
 .LBB0_14:
 	addi r8, r0, 48 | addi r9, r0, 1
-	sb r8, -12(r30) | jal r0, .LBB0_6
+	sb r8, -12(r30)
+	jal r0, .LBB0_6
 .LBB0_4:                                # %.preheader1
 	addi r8, r0, 0
 .LBB0_5:                                # =>This Inner Loop Header: Depth=1
@@ -44,7 +45,8 @@ __assert_fail$win:
 	or r11, r9, r11 | addi r9, r0, 1
 	add r9, r8, r9 | add r8, r12, r8
 	sb r11, 0(r8) | addi r11, r0, 9
-	addi r8, r9, 0 | bltu r11, r10, .LBB0_5
+	addi r8, r9, 0
+	bltu r11, r10, .LBB0_5
 .LBB0_6:
 	addi r8, r0, -1
 	add r8, r9, r8
@@ -82,12 +84,14 @@ __assert_fail$win:
 	sb r9, 0(r8)
 .LBB0_13:
 	auipc_hi r8, .L.str.2
-	addi_lo r8, r8, .L.str.2 | jalwp r15, vsa_assert_puts
+	addi_lo r8, r8, .L.str.2
+	jal r15, vsa_assert_puts | win 1
 	auipc_hi r8, .L.str | pcmp.i p1, r16, 0, eq
 	addi_lo r8, r8, .L.str
 	psel r8, r8, r16, p1 | jalwp r15, vsa_assert_puts
 	auipc_hi r8, .L.str.3
-	addi_lo r8, r8, .L.str.3 | jalwp r15, vsa_assert_puts
+	addi_lo r8, r8, .L.str.3
+	jal r15, vsa_assert_puts | win 1
 	jal r15, abort | win 1
 .Lfunc_end0:
 	.size	__assert_fail, .Lfunc_end0-__assert_fail
@@ -99,7 +103,8 @@ vsa_assert_puts:                        # @vsa_assert_puts
 	win 1
 vsa_assert_puts$win:
 	lbu r8, 0(r24) | addi r9, r0, 0
-	addi r14, r30, 0 | beq r8, r9, .LBB1_3
+	addi r14, r30, 0
+	beq r8, r9, .LBB1_3
 # %bb.1:                                # %.preheader
 	addi r9, r0, 1
 	add r9, r24, r9

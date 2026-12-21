@@ -34,7 +34,7 @@ j fatal
 sys_trap:
 srrd o0, einfo
 srwr trapvec, g0
-addi o1, g0, 0 | beq o0, g0, sys_zero
+beq o0, g0, sys_zero | addi o1, g0, 0
 sys 1
 sys_zero:
 sys 0

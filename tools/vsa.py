@@ -776,6 +776,8 @@ def pack_block(block, width=256):
             if cls == 'B':
                 if cnt['B'] >= cfg['nb']:
                     return False
+                if (pr['ctrlB'] or pr['mul']) and cnt['B'] > 0:
+                    return False
                 if pr['ctrlB'] and cnt['ctrlB']:
                     return False
                 if pr['mem'] and cnt['mem']:
@@ -874,6 +876,8 @@ def schedule_block(block, width=256):
             return False
         if cls == 'B':
             if cnt['B'] >= cfg['nb']:
+                return False
+            if (props[i]['ctrlB'] or props[i]['mul']) and cnt['B'] > 0:
                 return False
             if props[i]['ctrlB'] and cnt['ctrlB']:
                 return False
@@ -3687,6 +3691,11 @@ class VsaSim(TimingMixin):
             word = lane & MASK32
             if (word & 0x7F) == 0:
                 continue
+            if k > 0:
+                _op = word & 0x7F
+                _f7 = (word >> 25) & 0x7F
+                if _op in (5, 6, 7, 0x73) or (_op == 1 and _f7 == 1):
+                    raise Trap(3, 0xC0 + k)
             if guard:
                 pidx = guard & 7
                 inv = (guard >> 3) & 1
