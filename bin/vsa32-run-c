@@ -1,0 +1,3 @@
+#!/bin/bash
+# compile+run a C file with the all-on default VSA32-128 toolchain
+exec bash /home/sdark/vsa32/tools/run_c.sh "$@"

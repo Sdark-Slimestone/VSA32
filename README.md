@@ -1,0 +1,424 @@
+# VSA32-128 使用手册
+
+> 项目唯一性交接文档仍是 `VSA32-128-交接文档.md`（工作区 `vliw/HANDOVER.md` 的同步副本）。本手册只讲“怎么用”和“东西在哪”。
+
+## 1. 目录地图（WSL `/home/sdark`）
+
+| 路径 | 内容 |
+|---|---|
+| `~/vsa32/` | 整理后的工作入口：`README.md`、`env.sh`、`bin/` 包装命令、`build/` 默认输出、`archive/` 旧实验归档 |
+| `~/cpu_project/` | 项目仓库：`VSA32-128-交接文档.md`、`tools/vsa/`（汇编器/参考仿真器/运行库/测试脚本）、`isa-emu/vsa32/`（C 快速仿真器，`vsa32` 可执行）、其它 CPU 文档/历史 RTL |
+| `~/llvm-18-src/` | LLVM 18 源码；VSA32 后端在 `llvm/lib/Target/VSA32/` |
+| `~/llvm-build-vsa32/` | LLVM 构建目录，编译器 `bin/llc`（`ninja -C ~/llvm-build-vsa32 llc` 重建） |
+| 工作区 `vliw/` | `/mnt/c/Users/sdark01/Documents/deepseek-harness/default-workspace/vliw/`：项目主文档/bench/timing/脚本；`~/vsa32/tools` 与 `~/vsa32/docs/VSA32-128-交接文档.md` 是其同步副本 |
+| 其它目录 | `ysyx-workbench`、`verilator`、`voice-bridge`、`ppt-master`、`Templates` 等与本项目无关，保持原位 |
+
+整理后 `~/vsa32/archive/` 里保存了从 home 根目录移走的旧实验目录与散落输出（`bench_builds/`、`experiments/`、`loose_home_files/`、`tool_outputs/`、`script-backups-20261221/`，清单见 `move-manifest.txt`），没有删除数据。
+
+`~/vsa32/build/` 是默认输出根目录：`cprog*`、`bench128_*`、`tests/`、`t.s/t.ll/t.c` 等都落在这里，不再散落到 home 根目录。
+
+## 2. 默认配置：全开
+
+`~/vsa32/env.sh` 已由 `~/.bashrc` 自动 source，新开会话即生效：
+
+```bash
+source ~/vsa32/env.sh        # 手动生效
+```
+
+默认档（全 ISA 扩展开启）：
+
+- `VSA32_WIDTH=128`（VSA32-128，16B 包）
+- `VSA32_WIN_PAIR=1`：窗口调用/返回同包 ABI（配套 `libc_rt_128_winpair`、`softfloat_rt_128_winpair.s`、`crt0_128_winpair.s`）
+- `VSA32_TARGET_MEM=slow` / `VSA32_PREFETCH_POLICY=slow`：自动异步预取 slow 档（自动启用通过安全检查的候选）
+- 编译器后端默认：if-conversion（含包数成本模型）、谓词逻辑合并、布尔树降低、SWP/旋转寄存器、窗口调用保留 l0-l7 掩码，全部开启；benchmark/C 默认 `-O1` + 逐 TU 展开 flags，不做 LTO
+- 构建运行库（`runtime/build_libc.sh`、`build_softfloat.sh`）默认 `VSA32_DISABLE_IFCOV=0`
+
+工作区脚本（`vliw/bench/run_bench.sh`、`vliw/vsa/run_c.sh`、`runtime/build_libc.sh` 等）也默认同样档位；**应用和 libc/softfloat 必须同档重建/链接**，不要混用 fast/slow/off 库。
+
+### 常用回退/对照开关
+
+| 目的 | 写法 |
+|---|---|
+| 预取切 fast/off/strict | `VSA32_PREFETCH_POLICY=fast bash ...` 或 `VSA32_TARGET_MEM=off bash ...` |
+| 关 SWP/旋转 | `LLC_EXTRA=-vsa32-disable-swp` |
+| 关窗口同包 | `VSA32_WIN_PAIR=0`（同时切旧独占协议运行库；`nowin` 模式不混链） |
+| 关 if-conversion | 构建库时 `VSA32_DISABLE_IFCOV=1`；C 编译 `LLC_EXTRA=-vsa32-disable-ifconv` |
+| 输出目录 | `OUT=...`（bench）或 `VSA32_BUILD=...`（整体重定向） |
+
+注意：修改档位后 benchmark 应用与对应运行库要同档重建；`timing/*.sh` 的 `--mem-profile ysyx` 等是仿真器参数，与编译期档位独立。
+
+## 3. 快速上手（包装命令在 PATH 里）
+
+### 3.0 cpu_project 的 make 一键入口（最省事，推荐）
+
+在 WSL 里进入 `~/cpu_project`：
+
+```bash
+make help                 # 等同 make vsa32-help
+make vsa32-check          # 检查工具链路径 + 打印当前默认档（全开）
+make vsa32-c FILE=foo.c [BOTH=1] [OUT=名字]       # 编译并运行 C
+make vsa32-bench BENCH=coremark|dhrystone|microbench|all [BOTH=1] [ITER=N]
+make vsa32-test           # 汇编/单元测试（默认 C/Python 对拍）
+make vsa32-regress        # C 回归 40+19 项
+make vsa32-timing         # 三基准 ysyx 时序 C/Python 对拍（先自动构建三基准）
+make vsa32-llc            # 重建 llc
+make vsa32-libc           # 按默认全开档重建 libc/softfloat
+make vsa32-clean          # 清空 ~/vsa32/build（只删构建输出）
+```
+
+所有目标默认全开（128 位 / win-pair / slow 自动预取 / ifconv+谓词+SWP），输出落 `~/vsa32/build/`；已有 RTL 目标（genv/run-nvboard/yosys-sta/npc/emu/sta 等）不受影响。
+
+### 3.1 直接用包装命令
+
+```bash
+# 编译并运行 C（默认 128 全开；输出在 ~/vsa32/build/cprog*）
+vsa32-run-c hello.c
+vsa32-run-c hello.c ~/vsa32/build/mytest -O1 --both   # 额外跑 Python 参考仿真器对拍
+
+# 三个 benchmark（默认 128 全开；输出到 ~/vsa32/build/bench128_<name>/）
+vsa32-bench coremark
+vsa32-bench dhrystone
+vsa32-bench microbench
+vsa32-bench-all --both          # 全部构建并 C/Python 双仿真对拍
+
+# 测试/回归（输出到 ~/vsa32/build/tests/ 与 ~/vsa32/build/*_128_*）
+vsa32-test                      # 汇编测试 + raw bundle 测试（C/Python）
+vsa32-regress --both            # 40 项 -O1 + 19 项 -O0 C 回归
+
+# 时序模型 C/Python 对拍（先确保 build/bench128_* 已构建）
+vsa32-timing-check
+```
+
+`~/vsa32/bin/` 里还有：`llc`（→ 编译器）、`vsa32`（→ C 快速仿真器）、`vsa.py`（→ 汇编器/Python 参考仿真器）。
+
+## 4. 直接调用脚本与仿真器
+
+```bash
+# C → IR → llc → vsa.py asm → bin → 运行
+bash ~/vsa32/tools/run_c.sh src.c [out_prefix] [-O1|-O0] [--both]
+
+# 基准
+bash /mnt/c/Users/sdark01/Documents/deepseek-harness/default-workspace/vliw/bench/run_bench.sh \
+     coremark|-O1|1|[--both]
+bash /mnt/c/Users/sdark01/Documents/deepseek-harness/default-workspace/vliw/bench/run_all_bench.sh [--both]
+```
+
+常用仿真参数（C 仿真器 `vsa32` 与 Python `vsa.py run` 基本一致）：
+
+- `--width 128 --win-pair`
+- `--timing --stats`：开启可选时序模型并输出统计
+- `--mem-profile ysyx|sram|psram|flash`（默认 ysyx：取指1/load48/store36）
+- `--branch-model ideal|static|real|calibrated --branch-profile coremark|dhrystone|microbench|generic`
+- `--pf-port shared|separate --pf-engine pipelined|serial`
+- `--pipe 5|6 --branch-resolve ex|mem --if-latency N --load-latency N --store-latency N --pf-latency N`
+- `--max N`、`--stats`、`--trace-pc FILE`、`--input FILE`
+
+手工汇编/Python 参考仿真：
+
+```bash
+python3 ~/vsa32/tools/vsa.py asm foo.s -o foo.bin --width 128 --win-pair
+python3 ~/vsa32/tools/vsa.py run foo.bin --width 128 --win-pair --max 1000000
+```
+
+## 5. 重建工具链
+
+```bash
+# 只重建 llc（改了 ~/llvm-18-src/llvm/lib/Target/VSA32 后）
+ninja -C ~/llvm-build-vsa32 llc
+
+# 重建默认档运行库（全开：win-pair + slow + ifconv；输出覆盖 runtime/libc_rt_128_winpair 等）
+cd ~/vsa32/abstract-machine/runtime
+bash build_libc.sh
+bash build_softfloat.sh
+```
+
+工作区 `vliw/vsa` 与 `~/vsa32/tools` 里的同名工具脚本保持一致；改完记得同步。编译器源码的改法：编辑 `~/llvm-18-src/llvm/lib/Target/VSA32/`，工作区副本在 `vliw/llvm/{cpp,td}/`。
+
+## 6. 参考文档与实验记录
+
+- 交接文档：`~/vsa32/docs/VSA32-128-交接文档.md`（= 工作区 `vliw/HANDOVER.md`，完整 ISA/机制/性能结论/§7.10 手写预取实验）
+- 性能/时序评估：工作区 `vliw/timing/`；benchmark：`vliw/bench/`
+- 手写预取原型：工作区 `vliw/work/fapb_try/`（CoreMark）、`vliw/work/fapb_try2/`（Dhrystone/MicroBench，含 `summary.txt`、`results.csv`、`logs/`）
+- 归档索引：`~/vsa32/archive/move-manifest.txt`
+
+## 7. 已知限制提醒
+
+- 全部为软件仿真，无真实硬件/缓存；`--timing` 是评估模型，不是硬件规格。
+- 自动异步预取 slow 档在慢内存多笔在途模型下有收益，一包一拍简单模型下可能变慢；nowin/OS 自动关闭。
+- 窗口 ABI 与 nowin ABI 不能混链；所有应用/运行库必须同档同 ABI。
+- fapb/PFSTRM 微程序仍需手写，没有自动生成器。
+
+
+## 8. NVBoard 图形/键盘/RT-Thread/FCEUX（VSA32-128）
+
+### 8.1 C 仿真器 NVBoard 模式
+
+- 默认构建已链接 NVBoard（`make -C ~/vsa32/emu/vsa32 NVBOARD=1`；没装 SDL/NVBoard 时 `NVBOARD=0`）。
+- 运行 C 程序时加 `--nvboard`：`make vsa32-c FILE=foo.c VSA32_NVBOARD=1`，或
+  `vsa32 --width 128 --win-pair --nvboard foo.bin`。
+- `--nvboard` 未显式给 `--max` 时一直运行到窗口关闭。
+- NVBoard 扩展（源码补丁见 `vliw/os/nvboard_ext.patch`，已应用到 `~/vsa32/nvboard`，原文件备份在 `~/vsa32/archive/script-backups-20261221/nvboard/`）：
+  - UART16550 TX/RX 直连 NVBoard 终端（点击终端面板后可输入）。
+  - 输入设备 `0x10100000`：`+0` 状态（1=队列有事件），`+1` 读 SDL scancode 并弹出，`+2` 读 keydown；点击终端时按键进 UART，否则进游戏输入。
+  - GPU `0x30000000` 为 640×480 RGB32 帧缓冲；`0x30200000` 为批量 FBDRAW 寄存器区
+    （x/y/src/w/h/flags/trigger），写 `+0x18` 触发宿主拷贝并呈现到 NVBoard VGA。
+- 自测/调试环境变量：
+  - `VSA_NVBOARD_AUTOINPUT='version\n'`：自动点击终端并注入文本（走完整 SDL 事件路径）。
+  - `VSA_NVBOARD_AUTOKEYS='I' VSA_NVBOARD_AUTOKEYS_DELAY=19000 VSA_NVBOARD_AUTOKEYS_HOLD=2000`：不聚焦终端，按 tick 间隔注入游戏按键（tick 约每 8192 bundle）。
+  - `VSA_NVBOARD_FB_DUMP=/tmp/fb.ppm`：退出时写最后一帧 PPM；`VSA_NVBOARD_DEBUG=1` 打印收键/取键日志。
+- 环境变量 `NVBOARD_HOME=/home/sdark/vsa32/nvboard` 已写进 `~/vsa32/env.sh`。
+
+### 8.2 AM IOE 与平台设备
+
+- `os/am/include/amdev.h` 对齐 ysyx AM 设备号/结构；`klib-macros.h` 增加 `io_read/io_write` 等宏；`klib.h` 补齐 string/stdlib/stdio/assert 声明。
+- `os/am/src/runtime.c` 实现 `ioe_init/ioe_read/ioe_write`：
+  - `AM_TIMER_UPTIME` 读 CLINT mtime（1 cycle = 1 us）。
+  - `AM_INPUT_KEYBRD` 从 `0x10100000` 取事件并用 SDL scancode→AM 键码表映射（0=AM_KEY_NONE）。
+  - `AM_GPU_CONFIG/STATUS/FBDRAW`：640×480、RGB32，FBDRAW 用批量寄存器一次拷贝矩形；`sync` 触发 NVBoard 呈现。
+  - `AM_AUDIO_CONFIG.present=false`（FCEUX 关闭声音）。
+- **128 位 nowin OS/RT-Thread 编译 `runtime.c` 必须带 `-DVSA32_PC_INC=16`**（256 位默认 32）。它决定 ECALL 返回时 mepc += 多少字节；错的 bundle 会使 `yield()`/定时器切回后跑飞。
+- `oslink.py` 修复弱符号覆盖：丢弃重复弱定义时只重命名弱定义标签/directive，不重命名同文件内的调用点；这样 `__vsa_irq_switch`/`vsa_coop_yield`/`rt_hw_console_output` 才能被强定义真正覆盖（此前同文件调用会绑到死弱桩）。
+
+### 8.3 RT-Thread 交互
+
+- 128 位独立 shell 构建/验证：`bash ~/vsa32/abstract-machine/os/run_rtthread_128.sh`（默认用 `rtthread/shell_input.txt` 跑 version/help/ps；`BUILD_ONLY=1` 只编译）。
+- RT-Thread 128 与 256 位构建使用不同的 bundle 步长；`run_rtthread_128.sh` 已自动带 `-DVSA32_PC_INC=16`。
+- UART 空轮询用 `rt_thread_yield()`（`rtthread/uart.c`），NVBoard 键盘输入由 `event.cpp` → UART RX 回调队列送入。
+- 合并镜像（RT-Thread + FCEUX）里 tshell 与 FCEUX 线程同为优先级 20；FCEUX 时间片设为 `0x7fffffff`，靠 `vsa_coop_yield()` 在 `AM_INPUT_KEYBRD`/GPU sync 时主动 `rt_thread_yield()`，避免定时器中断抢占切换路径问题；shell 在 FCEUX 让出时运行。
+
+### 8.4 FCEUX-AM + 马里奥（Mario）
+
+- 启动流程：镜像**先进 RT-Thread**，等 `msh />` 出现后，用鼠标点击 NVBoard 右上角终端，输入 `mario`（别名 `fceux`）回车才启动 FCEUX；启动后再点左下角 VGA 画面让终端失焦，标题画面按住 `I`（Start）3~5 秒进入游戏。`help` 可看到 `mario`/`fceux` 命令。
+- **字符终端版（无 NVBoard/SDL，最接近 NEMU 的 FCEUX-AM 字符模式）**：`make vsa32-fceux-char`（或 `FCEUX_CHAR=1 bash ~/vsa32/abstract-machine/os/run_fceux_am.sh`）。
+  - FCEUX 编译去掉 `-DHAS_GUI`（只重编 `sdl-video.cpp`，其余对象复用缓存），走 `sdl-video.cpp` 的 `#else` 分支：每帧用 `putch` 打印 60 行 × 128 列 ASCII（`[0;0H` 清屏定位）。
+  - 不经 NVBoard/SDL 窗口：输出走 UART/stdout；键盘由仿真器 `--tty-input` 从当前终端读取（raw 模式，按 stdin 字节映射为 SDL scancode，自动合成按下/松开；`VSA32_TTY_HOLD` 默认 3.8M cycles，可用环境变量调）。`Q`/`ESC` 退出，`Ctrl+C` 也会恢复终端设置。
+  - 产物 `~/vsa32/build/fceux_am_char/all.bin`（约 1.28MB）；验证：20M cycles 有 ASCII 帧输出、无 RT-Thread；管道在 6s 后送 `q` 能触发 `halt`（cycles=5153819, halted=1, exit=0）。
+  - 速度仍是 VSA32 仿真器的极限（约 3M bundle/s，NES 约 1 fps），字符版也不会快很多；字符版只是不依赖 NVBoard/SDL。
+- **裸机 AM 图形版（无 RTOS，但显示/键盘经 NVBoard）**：`make vsa32-fceux-am`（或 `bash ~/vsa32/abstract-machine/os/run_fceux_am.sh`）。
+  - 开机直接进入 FCEUX，没有 `msh`；`crt0` 把 `vsa_mainargs="mario"` 传给 `fceux_am_main.c` 包装的 C++ `main(const char*)`。
+  - 按键同下面：先点一下左下 VGA 画面（让终端失焦），标题画面按住 `I` 3~5 秒；`Q`/`ESC` 退出。
+  - 输出 `~/vsa32/build/fceux_am/all.bin`（128 位 nowin，约 1.3MB），与 RTOS 版共用 `~/vsa32/build/fceux_rtos/fceux_s` 编译缓存。
+  - 实测 20M cycles 无窗口：AM 裸机约 6.04s，RT-Thread 版约 6.41s（快约 6%）；瓶颈仍是 VSA32 解释器执行 FCEUX 的 NES/PPU 模拟，不是 RTOS，所以不会像 NEMU 那样快一个量级。
+- 构建/运行 RTOS 版：`cd ~/vsa32 && make vsa32-fceux`（或 `bash ~/vsa32/abstract-machine/os/run_fceux_rtos.sh`）。
+  - `BUILD_ONLY=1` 只构建；`NVBOARD=0 MAXCYCLES=30000000 FCEUX_BUILD_ONLY=0 ...` 可无窗口冒烟测试。
+  - 脚本首次会把 FCEUX-AM 源（默认 `~/vsa32/fceux-am`）编译到
+    `~/vsa32/build/fceux_rtos/fceux_s/` 缓存，RT-Thread/支持库输出到同一构建目录，产物 `all.bin`（VSA32-128 nowin，-Os，约 1.4MB）。
+- 结构：
+  - `os/rtthread/fceux_task.c` 用 `__asm__("_Z4mainPKc")` 调用 FCEUX C++ `main("mario")`，以 RT-Thread 线程（priority 20，128KB 栈）运行；对外导出 msh 命令 `mario` / `fceux`（`MSH_CMD_EXPORT_ALIAS`），**不再开机自动启动**；通过 `vsa_coop_yield` 协作让出。
+  - ROM：`~/vsa32/fceux-am/nes/rom/mario.nes` 生成 `nes/gen/mario.c` + `roms.h`，嵌入镜像；FCEUX 日志 `ROM is mario` / `Found ROM 'mario'`。
+  - 内存划分：FCEUX libc malloc 堆 `[0x81000000, 0x83000000)`；RT-Thread 堆 `[0x83000000, 0x87E00000)`（`VSA_FCEUX_RTOS` 宏下由 `port.c` 设置）；二者不重叠。
+  - 显示：FCEUX 256×240 画面居中写到 640×480 GPU 帧缓冲的 (192,120)。
+- 按键（NVBoard 窗口里点击终端以外区域让终端失焦）：`J=A`、`K=B`、`I=Start`、`U=Select`、`W/S/A/D=上/下/左/右`；`Q`/`ESC` 触发 `halt(0)`（整个仿真器停止）。
+- 启动后 `ps` 可看到 `fceux` 线程（prio 20，栈 0x20000）；启动前只有 tshell/tidle/main。
+- 非实时性能提示（实测 VSA32 C 仿真器约 3M bundle/s）：无窗口自动跑到 Mario 标题约 150M cycles（~50s），按 Start 进 World 1-1 约 320M cycles（~110s）。建议用 `MAXCYCLES` 或耐心等；`work/fceux_try/` 留有验证脚本与截图（`fceux_shot.png`、`start.png`、`combined_mario.png`）。
+- 自动验证示例（窗口/Dummy 均可，按键注入走 SDL 事件）：
+  `VSA_NVBOARD_AUTOKEYS=I VSA_NVBOARD_AUTOKEYS_DELAY=20000 VSA_NVBOARD_AUTOKEYS_HOLD=2000 VSA_NVBOARD_FB_DUMP=/tmp/mario.ppm make vsa32-fceux`。
+
+
+## 9. 轻量解释器（--lite / VSA32_LITE=1）
+
+- 原解释器 `exec.c` 保留不动（默认）；新增 `vsa_c/src/core/lite_exec.c` + `lite_decoder.h`。
+- `vsa32 --lite`（或环境变量 `VSA32_LITE=1`）走轻量道路：
+  - 直接在当前 `CPU_State` 上执行 B/P 车道；寄存器/谓词/内存写用小型待写列表延迟提交，避免原解释器每 bundle `old=cpu; next=cpu; cpu=next` 的三次 ~5KB 全量拷贝；
+  - 取指直接 `memcpy` RAM 16/32 字节；普通 RAM load/store 直接访存，只有不在 RAM 的访问才走 `mem_read`/MMIO；
+  - 无 pipeline/时序模型、无 stats/trace（`--timing`/`--stats`/`--trace-pc` 自动回退原解释器）。
+  - **ISA 机制不丢**：任何 X 车道 bundle（WIN/WAIT/SYS/ERET/SRRD/SRWR/MOVA/PFSTRM/PFEND/ROT/BAP/EAP）、B SYSTEM/CSR(0x73)、非法编码、定时器中断/陷阱，在修改状态前整体回退到原 `isa_exec_once()`；因此谓词/窗口/ROT/APB/AAU/CSR/陷阱语义完整保留，只是不在快路径里。
+- 实测（FCEUX 字符版 `fceux_am_char/all.bin`，`--tty-input --max 20000000`，无窗口）：
+  - 原解释器 6.54s，`--lite` 1.56s → **约 4.2×**；
+  - 两者 20M cycles 的完整 stdout 逐字节相同（30,885 字节，`cycles=20000000 exit=0 halted=0 error=0`）；
+  - `rtlib_test`（128 win-pair + UART `--input`）old/lite 输出与 cycles（834）完全相同；
+  - RT-Thread 256 shell（`--input shell_input.txt --max 600000`，覆盖 X/SYS/trap 回退路径）old/lite 输出与 cycles（599987）完全相同；
+  - 字符版 160M cycles 已能到 Mario 标题 ASCII 画面（约 20 秒含构建，纯仿真约 12 秒）。
+- 用法：`VSA32_LITE=1 make vsa32-fceux-char`（或 `VSA32_LITE=1 make vsa32-fceux-am` / `VSA32_LITE=1 make vsa32-fceux`）。不带该环境变量时仍用原解释器。
+- 进一步优化方向：解码缓存（PC→B/P 解码结果）、`gpr_read/write` 内联与 nowin/无旋转快路径、更大步长主循环、UART 输出缓冲。
+
+
+### FPS 计数修正（AM_TIMER_UPTIME 实时化）
+
+- 现象：FCEUX 日志 `(System time: Ns) FPS = ...` 显示个位数甚至 0，但游戏实际能玩（VSA32 lite 下约 15 fps）。
+- 原因：FCEUX 的 `FCEUD_GetTime()` 调用 `AM_TIMER_UPTIME`；AM runtime 原实现读 CLINT `mtime`，而快速仿真器 `mtime` 按 cycle 递增（1 cycle = 1 µs 的假定），emulator 每秒执行几千万 cycle，导致“模拟器内时间”比真实时间快几倍到十几倍，FPS 被除数放大。
+- 修正：新增 host 实时设备 `0x10100020`（`CLOCK_MONOTONIC` 微秒，64-bit 锁存，从仿真器启动归零）；FCEUX 构建（`run_fceux_am.sh` / `run_fceux_rtos.sh`）给 AM runtime 加 `-DVSA_FCEUX_REALTIME`，让 `AM_TIMER_UPTIME` 读这个实时设备；CLINT `mtime` 仍按 cycle 递增，RT-Thread tick、AM/RT-Thread 确定性测试和 C/Python 双仿真不受影响。
+- 验证（GUI/AM 镜像 headless + lite，300M cycles）：`(System time: 1s) FPS=59 → 29 → 19 → 14 → 稳定 15`（前 ~4 秒是 FCEUX `ShowFPS` 的 60 帧环形窗口热身，之后为真实 FPS）；`System time` 现从 0 开始按真实秒递增。
+- 注意：字符版在构建时关闭了 `FCEUI_SetShowFPS` 以保持 ASCII 画面干净，所以字符版不打印 FPS 文本；GUI/RTOS 版会打印真实 FPS。
+
+
+## 10. Workbench 目录结构（2026-12-21 整理，仿 ysyx-workbench）
+
+```
+/home/sdark/vsa32/                  # VSA32 workbench 根
+├── README.md / env.sh / Makefile   # 手册、环境、顶层 make 目标（make vsa32-*）
+├── bin/                            # 用户快捷命令（vsa32、vsa32-c、vsa32-bench...）
+├── build/                          # 所有构建输出
+├── archive/                        # 旧备份/实验归档
+├── docs/                           # 交接文档、改进记录、补丁
+├── abstract-machine/
+│   ├── am/                         # AM 头文件 + runtime.c + crt0/trap
+│   ├── runtime/                    # klib/libc/softfloat/crt0/vsa_link/build 脚本
+│   └── os/                         # RT-Thread 移植 + OS/AM/FCEUX 运行脚本
+├── am-kernels/
+│   ├── tests/{cpu-tests,vsa32-tests}/ # ysyx cpu-tests + VSA32 汇编/C 测试
+│   ├── benchmarks/                 # CoreMark/Dhrystone/MicroBench
+│   ├── kernels/{hello,typing-game,snake,hell-game}/            # 小游戏移植示例
+├── nemu/                           # VSA32 C 仿真器（原 isa-emu/vsa32）
+├── tools/                          # vsa.py 汇编/参考仿真 + run_c/test/regress 脚本
+├── timing/                         # 时序/预取/分支评估脚本
+├── nvboard/                        # NVBoard 副本（带 VSA32 直连扩展）
+├── fceux-am/                       # FCEUX-AM 源 + 马里奥 ROM
+├── rt-thread-am/                   # RT-Thread-am 源（原 Templates 下，已迁入）
+└── llvm/{src,vsa32-backend,build}  # LLVM 源/后端/构建目录符号链接
+```
+
+- `cpu_project` 只保留原 RTL/Chisel/NVBoard 基础工程与原始 makefile；VSA32 的 `make vsa32-*` 目标已搬到 `~/vsa32/Makefile`，在 `~/vsa32` 下执行。
+- 常用：`cd ~/vsa32 && make vsa32-check`；`make vsa32-c FILE=foo.c`；`make vsa32-fceux` / `vsa32-fceux-am` / `vsa32-fceux-char`。
+
+
+## 11. ysyx cpu-tests 迁移
+
+- 已从 `~/ysyx-workbench/am-kernels/tests/cpu-tests` 拷入 `~/vsa32/am-kernels/tests/cpu-tests/`（39 个 C 测试，保留原 `Makefile`/`include/`/`tests/`）。
+- 新增 VSA32 运行器 `run_cpu_tests.sh` 与顶层目标：
+  ```bash
+  cd ~/vsa32 && make vsa32-cpu-tests            # 默认按当前 VSA32_WIDTH（默认 128）
+  cd ~/vsa32 && make vsa32-cpu-tests BOTH=1     # 同时跑 Python 参考仿真
+  ```
+- 验证：39/39 PASS（`[cpu-tests] ALL PASS`，width=128）。其余 ysyx 项目的 C/汇编测试仍放在 `am-kernels/tests/vsa32-tests/`。
+- 目录名与 ysyx 对齐：`am-kernels/benchmarks/`（原 bench）、`am-kernels/kernels/hell-game/`（原 games/hell-game）、`am-kernels/tests/cpu-tests/` + `vsa32-tests/`。
+
+
+## 12. RT-Thread 启动显示对齐 RISC-V ysyx BSP
+
+- `abstract-machine/os/rtthread/` 现在使用与 RISC-V `rt-thread-am/bsp/abstract-machine` 对齐的 rtconfig（DFS/RTC/UTEST/CPUTIME/ADT/工作队列等）和同样的启动流程：
+  - `am-apps.data.size = 0, am-apps.bss.size = 0`（VSA32 没有 am-apps 段，数值为 0）
+  - `heap: [...]`
+  - RT-Thread 5.0.1 banner
+  - `[I/utest] utest is initialize success.` / `total utest testcase num: (0)`
+  - `Hello VSA32!`（对应 RISC-V 的 `Hello RISC-V!`，由 `INIT_ENV_EXPORT` 打印）
+- UART 自动喂入与 RISC-V BSP 相同的启动命令序列：
+  `help / date / version / free / ps / pwd / ls / memtrace / memcheck / utest_list`
+  - `help` 命令列表、`date`（无 RTC，打印 1970 + UTC+8）、`ps` 线程表（含 sys workq/timer）与 RISC-V 版结构一致
+  - `memtrace`/`memcheck` 与 RISC-V 一样未启用，显示 command not found
+- RISC-V BSP 最后还会自动执行 `am_fceux_am mario`；VSA32 为保留此前“手动输入 mario 启动”的用法，默认只自动跑到 `utest_list` 并停在 `msh />`。要完全照 RISC-V 自动进入 FCEUX：
+  ```bash
+  RT_BOOT_AUTO_FCEUX=1 make vsa32-fceux
+  ```
+  合并镜像里已提供 `am_fceux_am` 命令别名（与 `mario`/`fceux` 等价）。
+- 验证（128 宽，2M cycles 内）：完整启动文本包含上述所有行，`help` 含 ls/cp/mv/cat/rm/cd/pwd/mkdir/mkfs/mount/umount/df/echo/tail/date/utest_list/utest_run，`ps` 带 sys workq/timer/tshell/tidle0/main，最后 `msh />` 正常。
+- 为控制合并镜像大小（VSA32-128 ±1MB JAL 限制），FCEUX 合并构建不编入 elmfat/romfs/cputime/misc/pipe 等不影响显示的命令组件；并将 support 对象排在 FCEUX 前避免 JAL 越界。
+
+
+## 13. ysyx AM kernels 迁移（hello / typing-game / snake）
+
+- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 用 VSA32-128 nowin 编译运行。
+- 顶层目标：
+  ```bash
+  cd ~/vsa32
+  make vsa32-kernel NAME=hello
+  make vsa32-kernel NAME=typing-game NVBOARD=1     # NVBoard 窗口里玩打字游戏
+  make vsa32-kernel NAME=snake NVBOARD=1           # NVBoard 窗口里玩贪吃蛇
+  ```
+  - 不带 `NVBOARD=1` 时用 `--max MAXCYCLES` 无窗口冒烟运行（默认 20M cycles）。
+  - typing-game 原 VLA `uint32_t blank_line[screen_w]` 会触发 VSA32 llc 崩溃，已改为固定大小数组 `[4096]`。
+  - `am/include/klib.h` 的 stdio 声明改为 `#include <stdio.h>` 避免与 `snake.c` 的 `getc/putc` 冲突；`limits.h` 补了 `LLONG_MAX/LLONG_MIN/ULLONG_MAX`；`runtime.c` 的 `vsa_mainargs` 支持 `-DVSA32_MAINARGS` 覆盖，kernel 运行时传入自己的名字。
+- 验证：`hello` 输出 `Hello, AbstractMachine! mainargs = 'hello'.`（exit=0 halted=1）；`typing-game`/`snake` 编译成功并能在无窗口 `--max` 下运行（typing-game 输出 `Type 'ESC' to exit` 与 Hit/Miss 统计；snake 输出 `GAME OVER`/`Press Q to Exit`）。
+- 未迁移的重型 kernel：`bad-apple`（带 mp4 资源）、`litenes`（第二套 NES 模拟器）、`blockchain`（C++）等；需要时再单独适配。
+
+
+## 14. 默认编译开启寄存器窗口（window + win-pair）
+
+- 默认值：`VSA32_WIN_PAIR=1`（`env.sh`、顶层 Makefile、`run_c.sh`、bench、FCEUX-AM、AM kernels、cpu-tests 都默认开启）。
+- 具体行为（128 位）：
+  - `llc` 加 `-vsa32-winpair`（不再传 `-vsa32-nowin`）
+  - 启动代码用 `abstract-machine/os/crt0_128_winpair_am.s`（在 window crt0 基础上补了 `la r8, vsa_mainargs`，并导出 `__vsa_winpair_handler` 以便 oslink 不重命名）
+  - `vsa.py asm` 加 `--win-pair`，仿真器加 `--win-pair`
+  - 普通 C（`run_c.sh`）、benchmarks、FCEUX-AM（GUI/字符）、`vsa32-kernel`、`vsa32-cpu-tests` 均已按窗口 ABI 构建验证
+- 验证：
+  - `make vsa32-cpu-tests`（默认 128）39/39 PASS，使用 window+winpair
+  - `make vsa32-kernel NAME=hello` 输出正常；FCEUX 字符窗口版 5M cycles 冒烟 `ROM is mario, cycles=4968322 exit=0`
+  - 之前 `vsa32-cpu-tests` 39/39、FCEUX 窗口冒烟均通过
+- 回退开关：
+  ```bash
+  VSA32_WIN_PAIR=0 make vsa32-fceux-char   # 或 vsa32-cpu-tests / vsa32-kernel / vsa32-c
+  ```
+- 例外：RT-Thread 移植（`run_rtthread*.sh`、`run_fceux_rtos.sh`）当前仍用 `-vsa32-nowin`，因为它的上下文切换/异常入口还没接寄存器窗口状态的保存恢复；把 RT-Thread 的 context switch 接到窗 ABI 是后续工作。
+- FCEUX-AM 缓存：window 对象缓存在 `build/fceux_rtos/fceux_s_win`，nowin 缓存仍在 `fceux_s`，两者互不覆盖。
+
+
+## 15. 可调硬件窗口数量与 lite 的 WIN/WAIT 快路径
+
+- 仿真器新增 `--windows N` / 环境变量 `VSA32_WINDOWS=N`（范围 8..16，默认 8；用户窗口 0..N-2，N-1 为陷阱窗口）。
+  - `N=8` 保持原架构：用户窗口 0..6，窗口 7 给异常处理程序。
+  - `N=16`：用户窗口 0..14，FCEUX 峰值调用深度 11 层可完全放进硬件窗口，不再触发虚拟窗口 trap。
+  - 窗口数组关系：`locals[MAX_WINDOWS][16]`、`shared[MAX_WINDOWS+1][8]`、`pbank[MAX_WINDOWS]`，`MAX_WINDOWS=16`；`WIN/ERET/winbase` 的边界按 `vsa_nwindows` 动态计算。
+  - `VSA32_WIN_STATS=1` 会打印 `win-stats: max_vwin_depth=... inferred_call_depth=... pushes=... pops=...`。
+- lite 解释器补上 **WIN/WAIT 快路径**（仅 128 位、单 X 车道；虚拟模式/非法 WIN 组合/其它 X 操作仍回退旧解释器）。
+- 实测（FCEUX 字符 window 构建，lite，50M cycles）：
+  - `--windows 16`：13 帧 / 3.68s ≈ **3.53 fps**，`max_vwin_depth=0`，`pushes=0`
+  - nowin 对照：13 帧 / 3.70s ≈ **3.52 fps**
+  - `--windows 8`（100M cycles）：仅 8 帧 / 13.54s ≈ **0.59 fps**，`max_vwin_depth=5`（深度 11 层），`pushes=441,972`（窗口溢出 trap 44 万次）
+- 校准：`main + 10` 层递归 → `max_vwin_depth=5`；`main + 15` 层 → `max_vwin_depth=10`，即 `包含 main 的调用深度 = max_vwin_depth + 6`。
+- 注意：`N>8` 时若程序调用深度超过 N-1 触发窗口 trap，现有 guest `__vsa_winpair_handler` 仍按 8 窗口硬编码 6/7 号窗口，不匹配；因此深调用且会溢出的程序应使用 N=8 或后续把 handler 参数化。FCEUX 峰值 11 层，用 N=16 不溢出，安全。
+- 用法：
+  ```bash
+  VSA32_WINDOWS=16 VSA32_WIN_PAIR=1 make vsa32-fceux-char
+  VSA32_WINDOWS=16 VSA32_WIN_PAIR=1 make vsa32-fceux-am
+  # 或直接：vsa32 --windows 16 --win-pair ...
+  ```
+  仿真器默认仍是 8 窗口（保持架构/测试兼容）。
+
+
+## 16. 手写预取（MANUAL_FAPB）叠加基准与 timing
+
+- 已将 `work/fapb_try` / `work/fapb_try2` 的手写 FAPB 补丁合并进正式 `am-kernels/benchmarks/`，全部由 `-DMANUAL_FAPB` 保护，默认构建不变：
+  - CoreMark `core_matrix.c`：matrix_sum 的 C[] 4 字节流（area 31）
+  - Dhrystone `dry.c`：`fapb_strcmp`（area 30/31）与 `fapb_strcpy`（area 30）
+  - MicroBench `bench.c` checksum()、`bf/bf.c` BF 指令流（area 30）、`md5/md5.c` k[]/r[] 表（area 30/31）
+- 构建：`CFLAGS_EXTRA="-DMANUAL_FAPB -I/home/sdark/vsa32/abstract-machine/runtime"`，运行仿真器加 `--timing --mem-profile ysyx`；窗口对照加 `--win-pair --windows 16`。
+- 实测（ysyx 慢内存 timing cycles；CoreMark iter=1，Dhrystone runs=200，MicroBench test settings）：
+
+| 基准 | plain nowin | plain window16 | FAPB nowin | FAPB window16 |
+|---|---:|---:|---:|---:|
+| CoreMark | 3,125,377 | 2,908,827 | 3,064,787 | **2,848,645** |
+| Dhrystone | 643,117 | 641,130 | 381,527 | **381,119** |
+| MicroBench | 2,504,141 | 2,387,170 | 2,330,712 | **2,217,535** |
+
+- 叠加手写预取相对同 ABI 无 FAPB（window16）：CoreMark −2.07%，Dhrystone −40.56%，MicroBench −7.11%；window16+FAPB 相对 plain nowin：−8.85% / −40.74% / −11.45%。
+- 功能周期（window16，C 仿真 PASS）：CoreMark 314,396→313,828，Dhrystone 69,187→52,592，MicroBench 370,518→364,874。
+- 说明：CoreMark 只有 matrix_sum 一条流，Dhrystone 手写了 strcmp/strcpy（占大头），MicroBench 覆盖 bf/md5/checksum；其余子项（如 queen）仍是不规则访问，不能靠顺序 FIFO 预取。
+
+
+## 17. SETROT 单条旋转配置指令（第一次试验）
+
+- 新增 X 车道 tag 13 `SETROT`（20 位 X 槽不变）：一次写入数值旋转和谓词旋转的 base/size/cur 共 6 个 SREG；字段编码：
+  ```
+  [19:16] tag=13
+  [15:11] pred cur (5)
+  [10:9]  pred size: 0=0(disable),1=8,2=16,3=32
+  [8:7]   pred base code*8 (0/8/16/24)
+  [6:3]   num cur (4)
+  [2:1]   num size: 0=0(disable),1=8,2=16
+  [0]     num base: 0=0,1=8
+  ```
+  非法组合（size 编码越界、cur>=size、base+size 越界等）按非法 X 指令 trap。
+- 已改动并验证：
+  - `tools/vsa.py`：汇编/编码、decode/执行、timing 依赖、控制类打包；test14 通过（C/Python cycles=26 一致）。
+  - C 仿真器 `exec.c`：decode_x tag13、执行写 6 个 SREG、timing scoreboard；`--lite` 自动回退旧解释器。
+  - LLVM 后端：`VSA32InstrInfo.td` 加 `SETROT`；`VSA32AutoPasses.cpp` 的 SWP 配置/尾部复位改用它，编译通过并重建 `llc`。
+- 三基准实测（window16，ysyx timing，SWP 默认开）：
+  - SETROT 前：CoreMark 2,908,827 / Dhrystone 641,130 / MicroBench 2,387,170
+  - SETROT 后：CoreMark 2,910,040 / Dhrystone 641,130 / MicroBench 2,387,112
+  - **SETROT 单独上线没有实际收益**（+1,213 / 0 / −58 cycles，约噪声级）：SWP 的 setup/tail 在循环外，占比很小；当前真正瓶颈仍是“完整展开后 SWP 没循环可做”。
+- 第 3 步简单部分展开试验（改 `UNROLL_FLAGS` 为 unroll-count=2/4 或 partial-threshold=40）全部比默认差，未改默认；自动的“每循环在展开/SWP/部分展开间选优”成本模型还没实现。
+- 目前状态：功能与兼容性已验证，低能见度收益；不是可宣称的性能优化。
+
+## 18. 文档索引
+
+- ISA 指令集手册：`docs/VSA32-ISA.md`
+- Make/工程构建使用手册：`docs/MAKE.md`
+- 开发交接与实验记录：`docs/VSA32-128-交接文档.md`
+- 操作系统/FCEUX 说明：`abstract-machine/os/README.md`
+- ysyxSoC RTL 接入与核心交接：`docs/YSYXSOC-INTEGRATION.md`
+
+## 贡献与署名
+
+- 项目设想、需求提出：sdark
+- 当前工程实现、代码、调试、测试与文档编写：DeepSeek 与 GPT-6.3 Astra（AI 协作完成）
+- sdark 明确不将 AI 的劳动成果据为己有。

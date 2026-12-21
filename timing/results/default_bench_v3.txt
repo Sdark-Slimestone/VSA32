@@ -1,0 +1,30 @@
+===== run_all_bench.sh (128 default)
+===== coremark -O1 (arg=1) =====
+CoreMark PASS       0 Marks
+cycles=334526  exit=0  halted=1  error=0
+===== dhrystone -O1 (arg=2000) =====
+Dhrystone PASS         5 Marks
+cycles=656903  exit=0  halted=1  error=0
+===== microbench -O1 (arg=0) =====
+MicroBench PASS
+cycles=384766  exit=0  halted=1  error=0
+===== simcheck_128.sh (C/Python default)
+===== coremark =====
+CoreMark PASS       0 Marks
+cycles=334526  exit=0  halted=1  error=0
+CoreMark PASS       0 Marks
+cycles=334526  exit=0  halted=True  error=False
+--- two simulators agree: cycles=334526 ---
+===== dhrystone =====
+Dhrystone PASS         5 Marks
+cycles=656903  exit=0  halted=1  error=0
+Dhrystone PASS         5 Marks
+cycles=656903  exit=0  halted=True  error=False
+--- two simulators agree: cycles=656903 ---
+===== microbench =====
+MicroBench PASS
+cycles=384766  exit=0  halted=1  error=0
+MicroBench PASS
+cycles=384766  exit=0  halted=True  error=False
+--- two simulators agree: cycles=384766 ---
+SIMCHECK128 PASS

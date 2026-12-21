@@ -1,0 +1,51 @@
+== pipeline variants (sram profile)
+coremark --mem-profile sram --pipe 5 --branch-resolve ex cycles=584354 base=334526 fill=0 fetch=0 loaduse=45545 muldiv=185522 wb=0 serialize=339 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --mem-profile sram --pipe 5 --branch-resolve mem cycles=593565 base=334526 fill=0 fetch=0 loaduse=45545 muldiv=185522 wb=0 serialize=339 other=0 memport=0 mova=0 branch=26649 redirect=984
+coremark --mem-profile sram --pipe 6 --branch-resolve ex cycles=593565 base=334526 fill=0 fetch=0 loaduse=45545 muldiv=185522 wb=0 serialize=339 other=0 memport=0 mova=0 branch=26649 redirect=984
+coremark --mem-profile sram --pipe 6 --branch-resolve mem cycles=602776 base=334526 fill=0 fetch=0 loaduse=45545 muldiv=185522 wb=0 serialize=339 other=0 memport=0 mova=0 branch=35532 redirect=1312
+dhrystone --mem-profile sram --pipe 5 --branch-resolve ex cycles=778047 base=656903 fill=0 fetch=0 loaduse=108823 muldiv=322 wb=0 serialize=9 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --mem-profile sram --pipe 5 --branch-resolve mem cycles=784042 base=656903 fill=0 fetch=0 loaduse=108823 muldiv=322 wb=0 serialize=9 other=0 memport=0 mova=0 branch=17985 redirect=0
+dhrystone --mem-profile sram --pipe 6 --branch-resolve ex cycles=784042 base=656903 fill=0 fetch=0 loaduse=108823 muldiv=322 wb=0 serialize=9 other=0 memport=0 mova=0 branch=17985 redirect=0
+dhrystone --mem-profile sram --pipe 6 --branch-resolve mem cycles=790037 base=656903 fill=0 fetch=0 loaduse=108823 muldiv=322 wb=0 serialize=9 other=0 memport=0 mova=0 branch=23980 redirect=0
+microbench --mem-profile sram --pipe 5 --branch-resolve ex cycles=509855 base=384766 fill=0 fetch=0 loaduse=38232 muldiv=71806 wb=0 serialize=297 other=0 memport=0 mova=0 branch=14406 redirect=348
+microbench --mem-profile sram --pipe 5 --branch-resolve mem cycles=517099 base=384741 fill=0 fetch=0 loaduse=38232 muldiv=71698 wb=0 serialize=297 other=0 memport=0 mova=0 branch=21609 redirect=522
+microbench --mem-profile sram --pipe 6 --branch-resolve ex cycles=517099 base=384741 fill=0 fetch=0 loaduse=38232 muldiv=71698 wb=0 serialize=297 other=0 memport=0 mova=0 branch=21609 redirect=522
+microbench --mem-profile sram --pipe 6 --branch-resolve mem cycles=524476 base=384741 fill=0 fetch=0 loaduse=38232 muldiv=71698 wb=0 serialize=297 other=0 memport=0 mova=0 branch=28812 redirect=696
+== optional pipe-fill / wb-ports (ysyx default, calibrated)
+coremark --mem-profile ysyx cycles=3199184 base=334568 fill=0 fetch=0 loaduse=2614898 muldiv=185594 wb=0 serialize=45702 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --mem-profile ysyx --pipe-fill cycles=3199189 base=334568 fill=5 fetch=0 loaduse=2614898 muldiv=185594 wb=0 serialize=45702 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --mem-profile ysyx --wb-ports 2 cycles=3199517 base=334568 fill=0 fetch=0 loaduse=2614321 muldiv=185594 wb=1074 serialize=45538 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --mem-profile ysyx --wb-ports 2 --pipe-fill cycles=3199522 base=334568 fill=5 fetch=0 loaduse=2614321 muldiv=185594 wb=1074 serialize=45538 other=0 memport=0 mova=0 branch=17766 redirect=656
+dhrystone --mem-profile ysyx cycles=5967163 base=656905 fill=0 fetch=0 loaduse=5296963 muldiv=358 wb=0 serialize=947 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --mem-profile ysyx --pipe-fill cycles=5967168 base=656905 fill=5 fetch=0 loaduse=5296963 muldiv=358 wb=0 serialize=947 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --mem-profile ysyx --wb-ports 2 cycles=5967163 base=656905 fill=0 fetch=0 loaduse=5296961 muldiv=358 wb=2 serialize=947 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --mem-profile ysyx --wb-ports 2 --pipe-fill cycles=5967168 base=656905 fill=5 fetch=0 loaduse=5296961 muldiv=358 wb=2 serialize=947 other=0 memport=0 mova=0 branch=11990 redirect=0
+microbench --mem-profile ysyx cycles=2510949 base=384912 fill=0 fetch=0 loaduse=2012959 muldiv=71878 wb=0 serialize=26444 other=0 memport=0 mova=0 branch=14408 redirect=348
+microbench --mem-profile ysyx --pipe-fill cycles=2510954 base=384912 fill=5 fetch=0 loaduse=2012959 muldiv=71878 wb=0 serialize=26444 other=0 memport=0 mova=0 branch=14408 redirect=348
+microbench --mem-profile ysyx --wb-ports 2 cycles=2511121 base=384887 fill=0 fetch=0 loaduse=2012843 muldiv=71770 wb=508 serialize=26357 other=0 memport=0 mova=0 branch=14408 redirect=348
+microbench --mem-profile ysyx --wb-ports 2 --pipe-fill cycles=2511126 base=384887 fill=5 fetch=0 loaduse=2012843 muldiv=71770 wb=508 serialize=26357 other=0 memport=0 mova=0 branch=14408 redirect=348
+== latency scan (if=1, store=max(1,L/2), pf=L, shared, pipelined; no prefetch)
+coremark --if-latency 1 --load-latency 1 --store-latency 1 --pf-latency 1 cycles=584354 base=334526 fill=0 fetch=0 loaduse=45545 muldiv=185522 wb=0 serialize=339 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --if-latency 1 --load-latency 2 --store-latency 1 --pf-latency 2 cycles=638163 base=334526 fill=0 fetch=0 loaduse=98718 muldiv=185522 wb=0 serialize=975 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --if-latency 1 --load-latency 4 --store-latency 2 --pf-latency 4 cycles=747527 base=334526 fill=0 fetch=0 loaduse=206146 muldiv=185522 wb=0 serialize=2911 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --if-latency 1 --load-latency 8 --store-latency 4 --pf-latency 8 cycles=968515 base=334526 fill=0 fetch=0 loaduse=423262 muldiv=185522 wb=0 serialize=6783 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --if-latency 1 --load-latency 16 --store-latency 8 --pf-latency 16 cycles=1412535 base=334568 fill=0 fetch=0 loaduse=859424 muldiv=185594 wb=0 serialize=14527 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --if-latency 1 --load-latency 32 --store-latency 16 --pf-latency 32 cycles=2300808 base=334568 fill=0 fetch=0 loaduse=1732138 muldiv=185594 wb=0 serialize=30086 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --if-latency 1 --load-latency 48 --store-latency 24 --pf-latency 48 cycles=3189272 base=334568 fill=0 fetch=0 loaduse=2605034 muldiv=185594 wb=0 serialize=45654 other=0 memport=0 mova=0 branch=17766 redirect=656
+coremark --if-latency 1 --load-latency 64 --store-latency 32 --pf-latency 64 cycles=4077736 base=334568 fill=0 fetch=0 loaduse=3477930 muldiv=185594 wb=0 serialize=61222 other=0 memport=0 mova=0 branch=17766 redirect=656
+dhrystone --if-latency 1 --load-latency 1 --store-latency 1 --pf-latency 1 cycles=778047 base=656903 fill=0 fetch=0 loaduse=108823 muldiv=322 wb=0 serialize=9 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --if-latency 1 --load-latency 2 --store-latency 1 --pf-latency 2 cycles=886946 base=656903 fill=0 fetch=0 loaduse=217704 muldiv=322 wb=0 serialize=27 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --if-latency 1 --load-latency 4 --store-latency 2 --pf-latency 4 cycles=1106827 base=656920 fill=0 fetch=0 loaduse=437492 muldiv=358 wb=0 serialize=67 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --if-latency 1 --load-latency 8 --store-latency 4 --pf-latency 8 cycles=1546488 base=656920 fill=0 fetch=0 loaduse=877073 muldiv=358 wb=0 serialize=147 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --if-latency 1 --load-latency 16 --store-latency 8 --pf-latency 16 cycles=2425816 base=656920 fill=0 fetch=0 loaduse=1756241 muldiv=358 wb=0 serialize=307 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --if-latency 1 --load-latency 32 --store-latency 16 --pf-latency 32 cycles=4184489 base=656905 fill=0 fetch=0 loaduse=3514609 muldiv=358 wb=0 serialize=627 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --if-latency 1 --load-latency 48 --store-latency 24 --pf-latency 48 cycles=5943163 base=656905 fill=0 fetch=0 loaduse=5272963 muldiv=358 wb=0 serialize=947 other=0 memport=0 mova=0 branch=11990 redirect=0
+dhrystone --if-latency 1 --load-latency 64 --store-latency 32 --pf-latency 64 cycles=7701851 base=656905 fill=0 fetch=0 loaduse=7031331 muldiv=358 wb=0 serialize=1267 other=0 memport=0 mova=0 branch=11990 redirect=0
+microbench --if-latency 1 --load-latency 1 --store-latency 1 --pf-latency 1 cycles=509855 base=384766 fill=0 fetch=0 loaduse=38232 muldiv=71806 wb=0 serialize=297 other=0 memport=0 mova=0 branch=14406 redirect=348
+microbench --if-latency 1 --load-latency 2 --store-latency 1 --pf-latency 2 cycles=551146 base=384777 fill=0 fetch=0 loaduse=79160 muldiv=71806 wb=0 serialize=649 other=0 memport=0 mova=0 branch=14406 redirect=348
+microbench --if-latency 1 --load-latency 4 --store-latency 2 --pf-latency 4 cycles=634786 base=384777 fill=0 fetch=0 loaduse=161679 muldiv=71806 wb=0 serialize=1770 other=0 memport=0 mova=0 branch=14406 redirect=348
+microbench --if-latency 1 --load-latency 8 --store-latency 4 --pf-latency 8 cycles=802611 base=384788 fill=0 fetch=0 loaduse=327251 muldiv=71806 wb=0 serialize=4012 other=0 memport=0 mova=0 branch=14406 redirect=348
+microbench --if-latency 1 --load-latency 16 --store-latency 8 --pf-latency 16 cycles=1138671 base=384839 fill=0 fetch=0 loaduse=658740 muldiv=71842 wb=0 serialize=8496 other=0 memport=0 mova=0 branch=14406 redirect=348
+microbench --if-latency 1 --load-latency 32 --store-latency 16 --pf-latency 32 cycles=1822765 base=384840 fill=0 fetch=0 loaduse=1334043 muldiv=71662 wb=0 serialize=17464 other=0 memport=0 mova=0 branch=14408 redirect=348
+microbench --if-latency 1 --load-latency 48 --store-latency 24 --pf-latency 48 cycles=2509976 base=384887 fill=0 fetch=0 loaduse=2012131 muldiv=71770 wb=0 serialize=26432 other=0 memport=0 mova=0 branch=14408 redirect=348
+microbench --if-latency 1 --load-latency 64 --store-latency 32 --pf-latency 64 cycles=3197047 base=384887 fill=0 fetch=0 loaduse=2690234 muldiv=71770 wb=0 serialize=35400 other=0 memport=0 mova=0 branch=14408 redirect=348

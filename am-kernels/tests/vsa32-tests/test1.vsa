@@ -1,0 +1,347 @@
+# VSA32 v0.5 smoke test (assembler + simulator)
+# exit 0 = pass; exit N = check N failed.
+
+_start:
+# ---- 1: add / addi / sub
+    li   g3, 5
+    li   g4, 7
+    add  g5, g3, g4
+    li   g6, 12
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok1 ? p1
+    X0: sys 1
+ok1:
+    sub  g5, g5, g3
+    pcmp.r p1, g5, g4, eq
+    B0: jal g0, ok2 ? p1
+    X0: sys 2
+ok2:
+# ---- 2: logic
+    li   g3, 0xf0
+    li   g4, 0x0f
+    xor  g5, g3, g4
+    li   g6, 0xff
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok3 ? p1
+    X0: sys 3
+ok3:
+    ori  g5, g4, 0xf0
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok4 ? p1
+    X0: sys 4
+ok4:
+    andi g5, g3, 0x0f
+    pcmp.r p1, g5, g0, eq
+    B0: jal g0, ok5 ? p1
+    X0: sys 5
+ok5:
+# ---- 3: slt
+    li   g3, -1
+    li   g4, 1
+    slt  g5, g3, g4
+    li   g6, 1
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok6 ? p1
+    X0: sys 6
+ok6:
+    sltu g5, g3, g4
+    pcmp.r p1, g5, g0, eq
+    B0: jal g0, ok7 ? p1
+    X0: sys 7
+ok7:
+    sltiu g5, g3, 1
+    pcmp.r p1, g5, g0, eq
+    B0: jal g0, ok8 ? p1
+    X0: sys 8
+ok8:
+# ---- 4: shifts
+    li   g3, 1
+    slli g5, g3, 5
+    li   g4, 32
+    pcmp.r p1, g5, g4, eq
+    B0: jal g0, ok9 ? p1
+    X0: sys 9
+ok9:
+    li   g3, 0x80000000
+    srli g5, g3, 31
+    li   g4, 1
+    pcmp.r p1, g5, g4, eq
+    B0: jal g0, ok10 ? p1
+    X0: sys 10
+ok10:
+    li   g3, -16
+    srai g5, g3, 2
+    li   g4, -4
+    pcmp.r p1, g5, g4, eq
+    B0: jal g0, ok11 ? p1
+    X0: sys 11
+ok11:
+    li   g4, 3
+    sll  g5, g3, g4
+    li   g6, -128
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok12 ? p1
+    X0: sys 12
+ok12:
+# ---- 5: lui / la / auipc
+    lui  g5, 0x12345
+    li   g6, 0x12345000
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok13 ? p1
+    X0: sys 13
+ok13:
+    la   g5, here14
+here14:
+    auipc g6, 0
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok14 ? p1
+    X0: sys 14
+ok14:
+# ---- 6: memory
+    li   g3, 0x80010000
+    li   g4, 0x12345678
+    sw   g4, 0(g3)
+    lw   g5, 0(g3)
+    pcmp.r p1, g5, g4, eq
+    B0: jal g0, ok15 ? p1
+    X0: sys 15
+ok15:
+    lbu  g5, 1(g3)
+    li   g6, 0x56
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok16 ? p1
+    X0: sys 16
+ok16:
+    lb   g5, 2(g3)
+    li   g6, 0x34
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok17 ? p1
+    X0: sys 17
+ok17:
+    lh   g5, 2(g3)
+    li   g6, 0x1234
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok18 ? p1
+    X0: sys 18
+ok18:
+    lhu  g5, 0(g3)
+    li   g6, 0x5678
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok19 ? p1
+    X0: sys 19
+ok19:
+    sw   g4, 5(g3)
+    lw   g5, 5(g3)
+    pcmp.r p1, g5, g4, eq
+    B0: jal g0, ok20 ? p1
+    X0: sys 20
+ok20:
+# ---- 7: branches
+    li   g3, 1
+    li   g4, 2
+    beq  g3, g3, br21
+    X0: sys 21
+br21:
+    bne  g3, g4, br22
+    X0: sys 22
+br22:
+    blt  g3, g4, br23
+    X0: sys 23
+br23:
+    bge  g4, g3, br24
+    X0: sys 24
+br24:
+    bltu g3, g4, br25
+    X0: sys 25
+br25:
+    bgeu g4, g3, br26
+    X0: sys 26
+br26:
+    bne  g3, g3, br27bad
+    j    br27ok
+br27bad:
+    X0: sys 27
+br27ok:
+    la   g5, jt28
+    jalr g6, g5, 0
+    X0: sys 28
+jt28:
+# ---- 8: M group
+    li   g3, 6
+    li   g4, 7
+    mul  g5, g3, g4
+    li   g6, 42
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok29 ? p1
+    X0: sys 29
+ok29:
+    li   g3, -7
+    li   g4, 2
+    div  g5, g3, g4
+    li   g6, -3
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok30 ? p1
+    X0: sys 30
+ok30:
+    rem  g5, g3, g4
+    li   g6, -1
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok31 ? p1
+    X0: sys 31
+ok31:
+    li   g3, 7
+    divu g5, g3, g4
+    li   g6, 3
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok32 ? p1
+    X0: sys 32
+ok32:
+    remu g5, g3, g4
+    li   g6, 1
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok33 ? p1
+    X0: sys 33
+ok33:
+    div  g5, g3, g0
+    li   g6, -1
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok34 ? p1
+    X0: sys 34
+ok34:
+    rem  g5, g3, g0
+    pcmp.r p1, g5, g3, eq
+    B0: jal g0, ok35 ? p1
+    X0: sys 35
+ok35:
+    li   g3, 0x80000000
+    li   g4, 0x80000000
+    mulh g5, g3, g4
+    li   g6, 0x40000000
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok36 ? p1
+    X0: sys 36
+ok36:
+    li   g3, -1
+    li   g4, -1
+    mulhu g5, g3, g4
+    li   g6, 0xfffffffe
+    pcmp.r p1, g5, g6, eq
+    B0: jal g0, ok37 ? p1
+    X0: sys 37
+ok37:
+# ---- 9: predicates
+    li   g3, 1
+    li   g4, 2
+    pcmp.r p1, g3, g4, lt
+    psel g5, g3, g4, p1
+    li   g6, 1
+    pcmp.r p2, g5, g6, eq
+    B0: jal g0, ok38 ? p2
+    X0: sys 38
+ok38:
+    pcmp.r p2, g3, g4, ge
+    psel g5, g3, g4, !p2
+    pcmp.r p2, g5, g6, eq
+    B0: jal g0, ok39 ? p2
+    X0: sys 39
+ok39:
+    pcmp.r p2, g4, g3, lt
+    notp p3, p2
+    andp p4, p1, p3
+    psel g5, g4, g3, p4
+    li   g7, 2
+    pcmp.r p2, g5, g7, eq
+    B0: jal g0, ok40 ? p2
+    X0: sys 40
+ok40:
+    xorp p5, p1, p3
+    psel g5, g4, g3, p5
+    li   g7, 1
+    pcmp.r p2, g5, g7, eq
+    B0: jal g0, ok41 ? p2
+    X0: sys 41
+ok41:
+    li   g5, 0
+    addi g5, g0, 77 ? p1
+    li   g6, 77
+    pcmp.r p2, g5, g6, eq
+    B0: jal g0, ok42 ? p2
+    X0: sys 42
+ok42:
+    pcmp.r p7, g3, g4, ge
+    addi g5, g0, 99 ? p7
+    pcmp.r p2, g5, g6, eq
+    B0: jal g0, ok43 ? p2
+    X0: sys 43
+ok43:
+    pcmp.i p2, g3, 1, eq
+    B0: jal g0, ok44 ? p2
+    X0: sys 44
+ok44:
+# ---- 10: window call/ret
+    li   l0, 55
+    li   o0, 10
+    jal  o7, func45
+    li   g4, 42
+    pcmp.r p1, o0, g4, eq
+    B0: jal g0, ok45 ? p1
+    X0: sys 45
+ok45:
+    li   g4, 55
+    pcmp.r p1, l0, g4, eq
+    B0: jal g0, ok46 ? p1
+    X0: sys 46
+ok46:
+# ---- 11: special regs
+    li   g3, 0x1234
+    srwr epc, g3
+    srrd g4, epc
+    pcmp.r p1, g4, g3, eq
+    B0: jal g0, ok47 ? p1
+    X0: sys 47
+ok47:
+    srrd g4, winbase
+    pcmp.r p1, g4, g0, eq
+    B0: jal g0, ok48 ? p1
+    X0: sys 48
+ok48:
+# ---- 12: APB stream
+    li   g3, 0x80010000
+    li   g4, 111
+    sw   g4, 0(g3)
+    li   g4, 222
+    sw   g4, 4(g3)
+    li   g4, 333
+    sw   g4, 8(g3)
+    li   g4, 444
+    sw   g4, 12(g3)
+    li   g5, 0x80010000
+    srwr aau_base0, g5
+    li   g5, 4
+    srwr aau_stride0, g5
+    srwr aau_count0, g5
+    li   g5, 2
+    srwr aau_ctrl0, g5
+    pfstrm 0
+    mova g6, 0
+    mova g7, 0
+    add  g6, g6, g7
+    mova g7, 0
+    add  g6, g6, g7
+    mova g7, 0
+    add  g6, g6, g7
+    li   g4, 1110
+    pcmp.r p1, g6, g4, eq
+    B0: jal g0, ok49 ? p1
+    X0: sys 49
+ok49:
+    wait 1
+    sys 0
+
+# ---- function for test 45
+func45:
+    winmove 1
+    addi i0, i0, 32
+    li   l0, 99
+    winmove -1
+    jalr g0, o7, 0

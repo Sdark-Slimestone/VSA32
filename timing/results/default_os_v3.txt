@@ -1,0 +1,68 @@
+===== yieldos 128
+[yieldos] compile C -> LLVM IR -> VSA32 asm
+[yieldos] link (concat + localize) + assemble
+assembled 1144 bundles, 116712 bytes
+[yieldos] run (C emulator, max=2200000)
+[yieldos] C emu output: ABABA
+ABABAcycles=2199995  exit=0  halted=0  error=0
+[yieldos] PASS
+===== rtthread 128
+[rtthread] compile runtime + port
+[rtthread] compile kernel
+[rtthread] compile finsh/libc/serial
+[rtthread] link + assemble
+oslink: dropped duplicate weak defs: __vsa_irq_switch rt_hw_console_output
+assembled 10638 bundles, 191364 bytes
+[rtthread] run (C emulator, max=300000)
+[rtthread] C emu log tail:
+heap: [0x81000000 - 0x87e00000]
+
+ \ | /
+- RT -     Thread Operating System
+ / | \     5.0.1 build Dec 20 2026 18:00:19
+ 2006 - 2022 Copyright by RT-Thread team
+msh />
+
+msh />cycles=299992  exit=0  halted=0  error=0
+[rtthread] PASS
+===== rtthread_shell 128
+[rtthread-shell] build (BUILD_ONLY=1 run_rtthread.sh)
+[rtthread] compile runtime + port
+[rtthread] compile kernel
+[rtthread] compile finsh/libc/serial
+[rtthread] link + assemble
+oslink: dropped duplicate weak defs: __vsa_irq_switch rt_hw_console_output
+assembled 10638 bundles, 191364 bytes
+[rtthread-shell] run (C emulator, max=600000, input=/mnt/c/Users/sdark01/Documents/deepseek-harness/default-workspace/vliw/os/rtthread/shell_input.txt)
+[rtthread-shell] C emu log tail:
+heap: [0x81000000 - 0x87e00000]
+
+ \ | /
+- RT -     Thread Operating System
+ / | \     5.0.1 build Dec 20 2026 18:00:22
+ 2006 - 2022 Copyright by RT-Thread team
+msh />version
+
+ \ | /
+- RT -     Thread Operating System
+ / | \     5.0.1 build Dec 20 2026 18:00:22
+ 2006 - 2022 Copyright by RT-Thread team
+msh />help
+RT-Thread shell commands:
+clear            - clear the terminal screen
+version          - show RT-Thread version information
+list             - list objects
+help             - RT-Thread shell help.
+ps               - List threads in the system.
+free             - Show the memory usage in the system.
+
+msh />ps
+thread           pri  status      sp     stack size max used left tick  error
+---------------- ---  ------- ---------- ----------  ------  ---------- ---
+tshell            20  running 0x0000009c 0x00002000    10%   0x00000009 OK
+tidle0            31  ready   0x00000094 0x00004000    00%   0x00000020 OK
+main              10  close   0x00000130 0x00002000    04%   0x00000014 OK
+msh />
+
+msh />cycles=599986  exit=0  halted=0  error=0
+[rtthread-shell] PASS

@@ -1,0 +1,15 @@
+# build artifacts
+build/
+**/build/
+*.o
+*.a
+*.so
+*.pyc
+__pycache__/
+*.dot
+*.pid
+# local toolchain/build links and archived data
+llvm
+archive/
+rt-thread-am/
+emu/vsa32/vsa32

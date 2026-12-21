@@ -1,0 +1,3 @@
+#!/bin/bash
+# VSA32-128 C regression suite (-O1 all + -O0 subset)
+exec bash /home/sdark/vsa32/tools/run_regress_128.sh "$@"

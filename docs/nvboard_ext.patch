@@ -1,0 +1,315 @@
+# NVBoard direct host hooks for VSA32 (apply inside cpu_project/nvboard)
+
+--- a/src/uart.cpp
+
++++ b/src/uart.cpp
+
+@@ -5,6 +5,7 @@
+
+ #define UART_TX_FPS 5
+
+ 
+
+ static UART* uart = NULL;
+
++static void (*vsa_rx_cb)(uint8_t) = nullptr;
+
+ int16_t uart_divisor_cnt = 0;
+
+ bool is_uart_rx_idle = true;
+
+ 
+
+@@ -35,6 +36,12 @@
+
+ }
+
+ 
+
+ void UART::update_gui() { // everything is done in update_state()
+
++}
+
++
+
++void UART::feed_byte(uint8_t ch) {
+
++  if (!term) return;
+
++  term->feed_ch(ch);
+
++  need_update_gui = true;
+
+ }
+
+ 
+
+ void UART::tx_receive() {
+
+@@ -136,7 +143,16 @@
+
+ }
+
+ 
+
+ void uart_rx_getchar(uint8_t ch) {
+
++  if (vsa_rx_cb) { vsa_rx_cb(ch); return; }
+
+   uart->rx_getchar(ch);
+
++}
+
++
+
++extern "C" void nvboard_uart_set_rx_callback(void (*cb)(uint8_t)) {
+
++  vsa_rx_cb = cb;
+
++}
+
++
+
++extern "C" void nvboard_uart_tx_byte(uint8_t ch) {
+
++  if (uart) uart->feed_byte(ch);
+
+ }
+
+ 
+
+ void uart_term_focus(bool v) {
+
+
+--- a/include/uart.h
+
++++ b/include/uart.h
+
+@@ -21,6 +21,7 @@
+
+ 
+
+   virtual void update_gui();
+
+   virtual void update_state();
+
++  void feed_byte(uint8_t ch);
+
+   void tx_receive();
+
+   void rx_send();
+
+   void rx_getchar(uint8_t ch);
+
+
+--- a/src/vga.cpp
+
++++ b/src/vga.cpp
+
+@@ -3,6 +3,7 @@
+
+ #include <macro.h>
+
+ 
+
+ static VGA* vga = NULL;
+
++static bool g_vsa_vga_external = false;
+
+ 
+
+ VGA_MODE vga_mod_accepted[NR_VGA_MODE] = {
+
+   [VGA_MODE_640_480] = {
+
+@@ -91,6 +92,7 @@
+
+ }
+
+ 
+
+ void VGA::update_state() {
+
++  if (g_vsa_vga_external) return;
+
+   if (unlikely(vga_clk_cycle_minus_1 > 0)) {
+
+     if (vga_clk_cnt > 0) { vga_clk_cnt --; return; }
+
+     vga_clk_cnt = vga_clk_cycle_minus_1;
+
+@@ -136,3 +138,29 @@
+
+ void vga_update() {
+
+   vga->update_state();
+
+ }
+
++
+
++void VGA::set_external(int v) {
+
++  g_vsa_vga_external = (v != 0);
+
++}
+
++
+
++void VGA::draw_rgb32(const uint32_t *src, int w, int h) {
+
++  if (!src || w <= 0 || h <= 0) return;
+
++  for (int y = 0; y < vga_screen_height; y ++) {
+
++    int sy = (int)((long long)y * h / vga_screen_height);
+
++    for (int x = 0; x < vga_screen_width; x ++) {
+
++      int sx = (int)((long long)x * w / vga_screen_width);
+
++      pixels[y * vga_screen_width + x] = src[sy * w + sx];
+
++    }
+
++  }
+
++  is_pixels_same = false;
+
++}
+
++
+
++extern "C" void nvboard_vga_set_external(int enable) {
+
++  if (vga) vga->set_external(enable);
+
++}
+
++
+
++extern "C" void nvboard_vga_set_rgb32(const uint32_t *pixels, int w, int h, int present) {
+
++  if (!vga) return;
+
++  vga->draw_rgb32(pixels, w, h);
+
++  if (present) vga->update_gui();
+
++}
+
+
+--- a/include/vga.h
+
++++ b/include/vga.h
+
+@@ -32,6 +32,8 @@
+
+ 
+
+ public:
+
+   VGA(SDL_Renderer *rend, int cnt, int init_val, int ct);
+
++  void set_external(int v);
+
++  void draw_rgb32(const uint32_t *src, int w, int h);
+
+   ~VGA();
+
+ 
+
+   virtual void update_gui();
+
+
+--- a/src/event.cpp
+
++++ b/src/event.cpp
+
+@@ -7,6 +7,11 @@
+
+ void uart_term_focus(bool v);
+
+ void kb_push_key(uint8_t scancode, bool is_keydown);
+
+ static bool uart_term_get_focus = false;
+
++static void (*vsa_key_cb)(int scancode, int keydown) = nullptr;
+
++
+
++extern "C" void nvboard_set_key_callback(void (*cb)(int, int)) {
+
++  vsa_key_cb = cb;
+
++}
+
+ 
+
+ static void mousedown_handler(const SDL_Event &ev) {
+
+   int x_pos = ev.button.x;
+
+@@ -57,9 +62,16 @@
+
+             case SDLK_RETURN: uart_rx_getchar('\n'); break;
+
+             case SDLK_BACKSPACE: uart_rx_getchar('\b'); break;
+
+           }
+
++        } else {
+
++          kb_push_key(ev.key.keysym.scancode, true);
+
++          if (vsa_key_cb) vsa_key_cb((int)ev.key.keysym.scancode, 1);
+
+         }
+
++        break;
+
+       case SDL_KEYUP:
+
+-        if (!uart_term_get_focus) kb_push_key(ev.key.keysym.scancode, ev.key.type == SDL_KEYDOWN);
+
++        if (!uart_term_get_focus) {
+
++          kb_push_key(ev.key.keysym.scancode, false);
+
++          if (vsa_key_cb) vsa_key_cb((int)ev.key.keysym.scancode, 0);
+
++        }
+
+         break;
+
+       case SDL_TEXTINPUT: if (uart_term_get_focus) uart_rx_getchar(ev.text.text[0]); break;
+
+     }
+
+
+--- /dev/null
++++ b/usr/include/nvboard_ext.h
++#ifndef __NVBOARD_EXT_H__
++#define __NVBOARD_EXT_H__
++#include <stdint.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++/* Direct host hooks used by the VSA32 C emulator (covers NVBoard's terminal,
++ * keyboard events and VGA framebuffer without pin-level bit timing). */
++void nvboard_uart_set_rx_callback(void (*cb)(uint8_t));
++void nvboard_uart_tx_byte(uint8_t ch);
++void nvboard_set_key_callback(void (*cb)(int scancode, int keydown));
++void nvboard_vga_set_external(int enable);
++void nvboard_vga_set_rgb32(const uint32_t *pixels, int w, int h, int present);
++#ifdef __cplusplus
++}
++#endif
++#endif
+
+# Rebuild archive:
+#   cd /home/sdark/cpu_project/nvboard
+#   g++ -Iinclude $(sdl2-config --cflags) -O3 -c src/uart.cpp -o build/uart.o
+#   g++ -Iinclude $(sdl2-config --cflags) -O3 -c src/vga.cpp -o build/vga.o
+#   g++ -Iinclude $(sdl2-config --cflags) -O3 -c src/event.cpp -o build/event.o
+#   ar rcs build/nvboard.a build/*.o

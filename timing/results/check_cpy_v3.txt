@@ -1,0 +1,13 @@
+===== coremark
+C cycles: 3196492
+Py cycles: 3196492
+OK coremark cycles=3196492 (C/Python timing_cycles/branch/apb/stats identical)
+===== dhrystone
+C cycles: 5987575
+Py cycles: 5987575
+OK dhrystone cycles=5987575 (C/Python timing_cycles/branch/apb/stats identical)
+===== microbench
+C cycles: 2511128
+Py cycles: 2511128
+OK microbench cycles=2511128 (C/Python timing_cycles/branch/apb/stats identical)
+CHECK_CPY_128_PASS

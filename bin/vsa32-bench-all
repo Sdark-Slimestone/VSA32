@@ -1,0 +1,4 @@
+#!/bin/bash
+# VSA32 benchmark wrapper
+V=/home/sdark/vsa32/am-kernels
+exec bash "$V/benchmarks/run_all_bench.sh" "$@"

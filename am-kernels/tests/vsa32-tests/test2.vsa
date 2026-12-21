@@ -1,0 +1,120 @@
+# VSA32 v0.6 rotation test (assembler + simulator)
+# exit 0 = pass; exit N = check N failed.
+
+_start:
+# ---- 1: numeric rotation: size=16 base=0 cur=0
+    li   g3, 16
+    srwr rot_num_size, g3
+    li   g3, 0
+    srwr rot_num_base, g3
+    srwr rot_num_cur, g3
+# cur=0 -> slot0 = 0xAA
+    li   g3, 0xAA
+    mv   l0, g3
+    rot  1                    # no branch -> num_f: cur=1
+# cur=1 -> slot1 = 0xBB
+    li   g3, 0xBB
+    mv   l0, g3
+    li   g4, 0xBB
+    pcmp.r p1, l0, g4, eq
+    B0: jal g0, ok1 ? p1
+    X0: sys 1
+ok1:
+# 15 more rots -> cur = 16 mod 16 = 0
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    rot  1
+    li   g4, 0xAA
+    pcmp.r p1, l0, g4, eq
+    B0: jal g0, ok2 ? p1
+    X0: sys 2
+ok2:
+# ---- 2: predicate rotation: size=8 base=0 cur=0
+    li   g3, 8
+    srwr rot_pred_size, g3
+    li   g3, 0
+    srwr rot_pred_base, g3
+    srwr rot_pred_cur, g3
+# p1 true at cur=0 -> phys bit0
+    li   g3, 1
+    li   g4, 1
+    pcmp.r p1, g3, g4, eq
+    rot  4                    # no branch -> pred_f: cur=1
+# at cur=1, p1 maps bit1=0 -> psel takes rs2 (g6=0)
+    li   g5, 1
+    li   g6, 0
+    psel g7, g5, g6, p1
+    pcmp.r p2, g7, g6, eq
+    B0: jal g0, ok3 ? p2
+    X0: sys 3
+ok3:
+# 7 more rots -> cur = 8 mod 8 = 0; p1 back to bit0=1
+    rot  4
+    rot  4
+    rot  4
+    rot  4
+    rot  4
+    rot  4
+    rot  4
+    psel g7, g5, g6, p1
+    pcmp.r p2, g7, g5, eq
+    B0: jal g0, ok4 ? p2
+    X0: sys 4
+ok4:
+# ---- 3: branch-conditional ROT (num_t / num_f)
+    li   g3, 8
+    srwr rot_num_size, g3
+    li   g3, 0
+    srwr rot_num_base, g3
+    srwr rot_num_cur, g3
+# cur=0: slot0=0x11 ; rot -> cur=1: slot1=0x22 ; rot -> cur=2: l1 -> slot3=0x33
+    li   g3, 0x11
+    mv   l0, g3
+    rot  1
+    li   g3, 0x22
+    mv   l0, g3
+    rot  1
+    li   g3, 0x33
+    mv   l1, g3
+# taken branch bundle + rot num_t(2): cur 2->3
+    B0: jal g0, br6 ? p1 | X0: rot 2
+    X0: sys 5
+br6:
+    li   g4, 0x33
+    pcmp.r p2, l0, g4, eq
+    B0: jal g0, ok5 ? p2
+    X0: sys 6
+ok5:
+# cur=3: write l1 -> (1+3)%8 = 4 -> slot4=0x44
+    li   g3, 0x44
+    mv   l1, g3
+# p7 = false (5 < 5 false)
+    li   g3, 5
+    li   g4, 5
+    pcmp.r p7, g3, g4, lt
+# not-taken branch bundle + rot num_f(1): cur 3->4
+    B0: jal g0, br_bad ? p7 | X0: rot 1
+    li   g4, 0x44
+    pcmp.r p2, l0, g4, eq
+    B0: jal g0, ok6 ? p2
+    X0: sys 7
+br_bad:
+    X0: sys 8
+ok6:
+# ---- reset rotation and finish
+    li   g3, 0
+    srwr rot_num_size, g3
+    srwr rot_pred_size, g3
+    sys  0

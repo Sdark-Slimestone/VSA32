@@ -1,0 +1,63 @@
+===== run_test_128.sh
+cycles=1  exit=0  halted=1  error=0
+--- Python sim (test12r128_guard_illegal_ok.bin)
+cycles=1  exit=0  halted=True  error=False
+--- C emu (test12r128_guard_sys_ok.bin)
+[INFO] Loaded 48 bytes to 0x80000000
+cycles=2  exit=0  halted=1  error=0
+--- Python sim (test12r128_guard_sys_ok.bin)
+cycles=2  exit=0  halted=True  error=False
+--- C emu (test12r128_guard_mul2_trap.bin)
+[INFO] Loaded 16 bytes to 0x80000000
+cycles=0  exit=3  halted=1  error=1
+trap cause=3 info=176
+--- Python sim (test12r128_guard_mul2_trap.bin)
+cycles=0  exit=3  halted=True  error=True
+trap cause=3 info=176
+--- C emu (test12r128_guard_ctrl2_trap.bin)
+[INFO] Loaded 16 bytes to 0x80000000
+cycles=0  exit=3  halted=1  error=1
+trap cause=3 info=184
+--- Python sim (test12r128_guard_ctrl2_trap.bin)
+cycles=0  exit=3  halted=True  error=True
+trap cause=3 info=184
+--- C emu (test12r128_mova_underrun.bin)
+[INFO] Loaded 16 bytes to 0x80000000
+cycles=0  exit=4  halted=1  error=1
+trap cause=4 info=0
+--- Python sim (test12r128_mova_underrun.bin)
+cycles=0  exit=4  halted=True  error=True
+trap cause=4 info=0
+=== run_test_128: ALL PASS ===
+===== verify_all_128.sh
+verify c_farbranch OK
+verify c_i64 OK
+verify c_switch OK
+verify c_recursion OK
+verify c_manyargs OK
+verify c_float OK
+verify c_float_varargs OK
+verify c_libc OK
+verify c_libc_str OK
+verify c_malloc OK
+verify c_printf OK
+verify c_math OK
+verify c_packfill OK
+verify c_csr_irq OK
+VERIFY_FAIL=0
+===== run_regress_128.sh
+[INFO] Loaded 15848 bytes to 0x80000000
+cycles=940  exit=0  halted=1  error=0
+=== c_pred2 (-O0, 128) ===
+assembled 463 bundles, 7440 bytes
+[INFO] Loaded 7440 bytes to 0x80000000
+cycles=385  exit=0  halted=1  error=0
+=== c_ifconv3 (-O0, 128) ===
+assembled 868 bundles, 13904 bytes
+[INFO] Loaded 13904 bytes to 0x80000000
+cycles=941  exit=0  halted=1  error=0
+=== c_ifconv4 (-O0, 128) ===
+assembled 796 bundles, 13068 bytes
+[INFO] Loaded 13068 bytes to 0x80000000
+cycles=11321  exit=0  halted=1  error=0
+REGRESS128 ALL PASS

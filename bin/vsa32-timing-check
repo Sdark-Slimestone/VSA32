@@ -1,0 +1,4 @@
+#!/bin/bash
+# C emulator vs Python reference simulator under the ysyx timing model
+V=/home/sdark/vsa32
+exec bash "$V/timing/check_c_py_128.sh" "$@"

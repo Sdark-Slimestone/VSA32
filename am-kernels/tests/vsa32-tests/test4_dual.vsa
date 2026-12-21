@@ -1,0 +1,46 @@
+# VSA32 v0.7 test: two memory ops per bundle + rotation locals 16-slot limit
+# exit 0 = pass; exit N = check N failed.
+
+_start:
+    # ---- two stores in one bundle
+    li   g3, 0x80010000
+    li   g4, 0x12345678
+    li   g5, 0x0badc0de
+    sw   g4, 0(g3) | sw g5, 4(g3)
+    # ---- two loads in one bundle
+    lw   g6, 0(g3) | lw g7, 4(g3)
+    pcmp.r p1, g6, g4, eq
+    pcmp.r p2, g7, g5, eq
+    andp p1, p1, p2
+    B0: jal g0, ok1 ? p1
+    X0: sys 1
+ok1:
+    # ---- load + ALU in same bundle (load reads old value)
+    li   g4, 5
+    sw   g4, 8(g3)
+    lw   g6, 8(g3) | addi g7, g0, 99
+    pcmp.i p1, g6, 5, eq
+    pcmp.i p2, g7, 99, eq
+    andp p1, p1, p2
+    B0: jal g0, ok2 ? p1
+    X0: sys 2
+ok2:
+    # ---- numeric rotation SIZE=16 (BASE=0) maps l_k -> slot (k+CUR)%16
+    li   r10, 0
+    srwr rot_num_base, r10
+    li   r10, 16
+    srwr rot_num_size, r10
+    li   r10, 0
+    srwr rot_num_cur, r10
+    li   r10, 111
+    mv   l0, r10
+    li   r10, 1
+    srwr rot_num_cur, r10
+    pcmp.i p1, l0, 0, eq
+    # l0 reads slot 1 (fresh 0) after setting CUR=1
+    B0: jal g0, ok3 ? p1
+    X0: sys 3
+ok3:
+    li   r10, 0
+    srwr rot_num_size, r10
+    X0: sys 0

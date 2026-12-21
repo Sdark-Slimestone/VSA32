@@ -1,0 +1,31 @@
+# v0.11 显式 bundle 模式的 .fapb 微程序测试（数据段 .fapb + 符号重定位）
+# 微程序：area0 取 arr[0..3]（4 个 int）；主流程 4 次 mova 累加=100，exit 0。
+.data
+.p2align 3
+prog:
+    .fapb set_ctrl 0, 2
+    .fapb set_stride 0, 4
+    .fapb set_count 0, 4
+    .fapb set_base 0, arr
+    .fapb pf 0
+    .fapb stop
+.p2align 2
+arr:
+    .word 10, 20, 30, 40
+.text
+_start:
+    auipc_hi g5, prog
+    addi_lo g5, g5, prog
+    bap g5
+    mova g1, 0
+    mova g2, 0
+    mova g3, 0
+    mova g4, 0
+    add g1, g1, g2
+    add g3, g3, g4
+    add g1, g1, g3
+    li g6, 100
+    beq g1, g6, ok
+    sys 1
+ok:
+    sys 0
