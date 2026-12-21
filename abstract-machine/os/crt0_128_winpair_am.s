@@ -20,9 +20,7 @@ _start:
 ok:
     sys  0
 _vwin_trap:
-srrd o0, trap_cw
-addi o1, g0, 7
-beq o0, o1, fatal
+# dynamic N: user top window is trap_cw; trap window is trap_cw+1
 srrd o0, ecause
 addi o1, g0, 6
 beq o0, o1, vwin
@@ -84,7 +82,7 @@ vpush_nopair:
     jal o7, save_frame
     j vpush_after
 setup_common:
-    addi o1, g0, 6
+    srrd o1, trap_cw
     srwr winbase, o1
     srrd o0, vwin_sp
     lw i0, 104(o0) | lw i1, 108(o0)
@@ -93,14 +91,12 @@ setup_common:
     lw i6, 128(o0) | lw i7, 132(o0) | srrd o1, epc
     addi o1, o1, 16
     srwr epc, o1
-    addi o1, g0, 6
-    srwr trap_cw, o1
     eret
 save_frame:
     srrd o0, vwin_sp
     addi o0, o0, -160
     srwr vwin_sp, o0
-    sw i0, 104(o0) | addi o1, g0, 6
+    sw i0, 104(o0) | srrd o1, trap_cw
     sw i1, 108(o0)
     sw i2, 112(o0)
     sw i3, 116(o0)
@@ -154,11 +150,12 @@ save_rot_off:
     sw l6, 24(o0)
     sw l7, 28(o0)
 save_rot_done:
-    addi o1, g0, 7
+    srrd o1, trap_cw
+    addi o1, o1, 1
     srwr winbase, o1
     jalr g0, o7, 0
 vpop:
-    addi o1, g0, 6
+    srrd o1, trap_cw
     srwr winbase, o1
     srrd o0, vwin_sp
     addi o1, i0, 0
@@ -185,7 +182,9 @@ vpop_rot_off:
     lw l4, 16(o0) | lw l5, 20(o0)
     lw l6, 24(o0) | lw l7, 28(o0)
 vpop_rot_done:
-    lw i0, 72(o0) | addi o1, g0, 7
+    srrd o1, trap_cw
+    addi o1, o1, 1
+    lw i0, 72(o0)
     lw o5, 64(o0) | lw i1, 76(o0)
     lw i2, 80(o0) | andi o2, o5, 1
     lw i3, 84(o0) | pcmp.r p1, o2, g0, ne | srli o5, o5, 1
@@ -215,11 +214,11 @@ vpop_rot_done:
     srwr vwin_sp, o1
     srrd o1, vwin_depth
     addi o1, o1, -1
-    srwr vwin_depth, o1 | addi o1, g0, 6
+    srwr vwin_depth, o1
     # Paired return: hardware latched the cancelled JALR target (old callee
     # r31) in winpair_tgt; standalone WIN -1 latches 0 and uses EPC+=16.
     csrr o2, winpair_tgt
-    beq o2, g0, vpop_old | srwr trap_cw, o1
+    beq o2, g0, vpop_old
     srwr epc, o2
     j vpop_common
 vpop_old:
