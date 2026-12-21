@@ -112,17 +112,15 @@ def default_width(value=None):
 
 
 def rot_num_valid(sreg):
-    """v0.15: valid numeric rotation config? (invalid => rotation disabled)."""
+    """v0.18: hardware implements only 8-slot numeric rotation at base 0."""
     size, base, cur = sreg[9], sreg[8], sreg[10]
-    return (size in (8, 16) and base in (0, 8) and base + size <= 16
-            and cur < size)
+    return size == 8 and base == 0 and cur < size
 
 
 def rot_pred_valid(sreg):
-    """v0.15: valid predicate rotation config? (invalid => disabled)."""
+    """v0.18: hardware implements only 8-bit predicate rotation at base 0."""
     size, base, cur = sreg[12], sreg[11], sreg[13]
-    return (size in (8, 16, 32) and base in (0, 8, 16, 24)
-            and base + size <= 32 and cur < size)
+    return size == 8 and base == 0 and cur < size
 
 # ---------------------------------------------------------------- names
 

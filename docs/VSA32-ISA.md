@@ -65,10 +65,10 @@
 
 ### 3.2 谓词寄存器
 
-- 谓词 `p0..p7`：`p0` 恒 1；每个硬件窗口有独立的 32 位 `pbank[cw]`。
+- 谓词 `p0..p7`：`p0` 恒 1；每个硬件窗口有独立的 8 位 `pbank[cw]`（v0.18 缩减）。
 - 谓词旋转通过 `sreg[11..13]`（base/size/cur）映射 `p1..p7` 到 32 位谓词 bank 的位下标：
   `bit = base + ((p - 1 + cur) mod size)`。
-- 合法谓词旋转配置：`size ∈ {8,16,32}`，`base ∈ {0,8,16,24}`，`base+size <= 32`，`cur < size`；非法配置时旋转关闭（恒等映射）且 ROT 不推进。
+- 合法旋转配置（v0.18）：数值/谓词都只支持 `base=0, size=8, cur<8`；每窗 8 个 local 槽、8-bit 谓词 bank。`SETROT` 仍可写 16/32 等旧编码，但硬件按无效配置处理（旋转关闭、恒等映射、ROT 不推进，不 trap）。
 
 ### 3.3 特殊寄存器（SREG，8 位编号）
 
@@ -178,7 +178,7 @@ X 车道：`tag[19:16]` + `f[15:0]`。
 - 合法性：当 size=0 时 cur 必须为 0；当 size>0 时 `base+size` 不得超过 16（数值）/32（谓词）且 `cur < size`；否则按非法 X 指令 trap。
 - 汇编语法：`setrot <nbase>, <nsize>, <ncur>, <pbase>, <psize>, <pcur>`，例如：
   ```text
-  setrot 0, 8, 0, 8, 16, 0
+  setrot 0, 8, 0, 0, 8, 0
   setrot 0, 0, 0, 0, 0, 0    # 全部关闭（复位）
   ```
 - `SRWR` 写 SREG 8..13 的旧方式仍合法，供旧二进制、虚拟窗口 handler 和手写测试使用；新编译器 SWP 配置用 `SETROT`。
@@ -236,7 +236,7 @@ X 车道：`tag[19:16]` + `f[15:0]`。
 - C 仿真器：`emu/vsa32/vsa32 --width 128 <bin>`；常用选项 `--lite`、`--win-pair/--no-win-pair`、`--windows N`、`--max N`、`--nvboard`、`--tty-input`、`--input FILE`、`--timing`、`--mem-profile ysyx`、`--stats`。
 - 编译器：`llc -march=vsa32 -mcpu=generic -vsa32-width=128 [-vsa32-winpair|-vsa32-nowin]`。
 - 回归：`make vsa32-test`（汇编/ISA，C+Python 双仿真）、`make vsa32-regress`（C 回归）、`make vsa32-cpu-tests`（39 个 ysyx cpu-tests）、`make vsa32-bench`、`make vsa32-timing`。
-- 变更记录：v0.15 加入旋转/APB/AAU/CSR 与 winpair；v0.16 新增 `SETROT`、可调硬件窗口数量与 `VSA32_WIN_STATS`；v0.17 固定 B 槽位角色（B0 全功能，B1.. 仅 ALU/load-store/guard，控制与 MUL/DIV 仅 B0）。
+- 变更记录：v0.15 加入旋转/APB/AAU/CSR 与 winpair；v0.16 新增 `SETROT`、可调硬件窗口数量与 `VSA32_WIN_STATS`；v0.17 固定 B 槽位角色（B0 全功能，B1.. 仅 ALU/load-store/guard，控制与 MUL/DIV 仅 B0）；v0.18 旋转区缩减为每窗 8 个 local / 8-bit 谓词 bank，仅支持 base=0,size=8。
 
 ## 贡献与署名
 

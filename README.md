@@ -347,7 +347,7 @@ bash build_softfloat.sh
 - 仿真器新增 `--windows N` / 环境变量 `VSA32_WINDOWS=N`（范围 8..16，默认 8；用户窗口 0..N-2，N-1 为陷阱窗口）。
   - `N=8` 保持原架构：用户窗口 0..6，窗口 7 给异常处理程序。
   - `N=16`：用户窗口 0..14，FCEUX 峰值调用深度 11 层可完全放进硬件窗口，不再触发虚拟窗口 trap。
-  - 窗口数组关系：`locals[MAX_WINDOWS][16]`、`shared[MAX_WINDOWS+1][8]`、`pbank[MAX_WINDOWS]`，`MAX_WINDOWS=16`；`WIN/ERET/winbase` 的边界按 `vsa_nwindows` 动态计算。
+  - 窗口数组关系：`locals[MAX_WINDOWS][8]`、`shared[MAX_WINDOWS+1][8]`、`pbank[MAX_WINDOWS]`（8-bit），`MAX_WINDOWS=16`；`WIN/ERET/winbase` 的边界按 `vsa_nwindows` 动态计算。
   - `VSA32_WIN_STATS=1` 会打印 `win-stats: max_vwin_depth=... inferred_call_depth=... pushes=... pops=...`。
 - lite 解释器补上 **WIN/WAIT 快路径**（仅 128 位、单 X 车道；虚拟模式/非法 WIN 组合/其它 X 操作仍回退旧解释器）。
 - 实测（FCEUX 字符 window 构建，lite，50M cycles）：

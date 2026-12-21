@@ -11,7 +11,7 @@
 #define MAX_WINDOWS 16
 #define MAX_SHARED (MAX_WINDOWS + 1)
 #define NR_SHARED MAX_SHARED
-#define NR_LOCALS 16
+#define NR_LOCALS 8
 #define NR_SREG 256
 #define NR_STREAMS 32
 #define APB_FIFO_DEPTH 16
@@ -67,8 +67,8 @@ typedef struct {
 typedef struct {
   uint32_t g[8];                     // 全局 g0-g7（g0 恒 0）
   uint32_t shared[MAX_SHARED][8];     // 共享组（ins/outs 重叠用）
-  uint32_t locals[MAX_WINDOWS][NR_LOCALS]; // 每窗 16 个局部槽（旋转区）
-  uint32_t pbank[MAX_WINDOWS];        // 每窗 32-bit 谓词 bank
+  uint32_t locals[MAX_WINDOWS][NR_LOCALS]; // 每窗 8 个局部槽（旋转区）
+  uint8_t pbank[MAX_WINDOWS];         // 每窗 8-bit 谓词 bank（旋转最多 8 slot）
   uint32_t sreg[NR_SREG];            // 特殊寄存器（含旋转配置）
   uint8_t cw;                        // 当前窗口号 0..7
   ApbStream stream[NR_STREAMS];      // APB 异步预取（32 areas）

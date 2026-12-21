@@ -2,8 +2,8 @@
 # exit 0 = pass; exit N = check N failed.
 
 _start:
-# ---- 1: numeric rotation: size=16 base=0 cur=0
-    li   g3, 16
+# ---- 1: numeric rotation: size=8 base=0 cur=0
+    li   g3, 8
     srwr rot_num_size, g3
     li   g3, 0
     srwr rot_num_base, g3
@@ -20,15 +20,7 @@ _start:
     B0: jal g0, ok1 ? p1
     X0: sys 1
 ok1:
-# 15 more rots -> cur = 16 mod 16 = 0
-    rot  1
-    rot  1
-    rot  1
-    rot  1
-    rot  1
-    rot  1
-    rot  1
-    rot  1
+# 7 more rots -> cur = 8 mod 8 = 0
     rot  1
     rot  1
     rot  1

@@ -25,10 +25,10 @@ ok1:
     B0: jal g0, ok2 ? p1
     X0: sys 2
 ok2:
-    # ---- numeric rotation SIZE=16 (BASE=0) maps l_k -> slot (k+CUR)%16
+    # ---- numeric rotation SIZE=8 (BASE=0) maps l_k -> slot (k+CUR)%8
     li   r10, 0
     srwr rot_num_base, r10
-    li   r10, 16
+    li   r10, 8
     srwr rot_num_size, r10
     li   r10, 0
     srwr rot_num_cur, r10

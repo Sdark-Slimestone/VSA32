@@ -554,15 +554,14 @@ int timer_pending(const CPU_State *s) {
 // rotation disabled: identity mapping and CUR frozen by ROT.
 int rot_num_valid(const CPU_State *s) {
   uint32_t size = s->sreg[9], base = s->sreg[8], cur = s->sreg[10];
-  return (size == 8 || size == 16) && (base == 0 || base == 8) &&
-         base + size <= NR_LOCALS && cur < size;
+  // v0.18: hardware implements only 8-slot rotation at base 0.
+  return size == 8 && base == 0 && cur < size;
 }
 
 int rot_pred_valid(const CPU_State *s) {
   uint32_t size = s->sreg[12], base = s->sreg[11], cur = s->sreg[13];
-  return (size == 8 || size == 16 || size == 32) &&
-         (base == 0 || base == 8 || base == 16 || base == 24) &&
-         base + size <= 32 && cur < size;
+  // v0.18: only 8-bit predicate bank at base 0.
+  return size == 8 && base == 0 && cur < size;
 }
 
 // 数值旋转：l_k -> locals[cw][BASE + ((k + CUR) mod SIZE)]
