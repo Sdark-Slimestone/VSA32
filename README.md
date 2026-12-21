@@ -690,6 +690,35 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 - 进一步优化空间：handler 自身重新排包、帧布局压缩（160B→约 96~128B）、lazy spill / 隐藏溢出缓冲。
 
 
+### 21.4 8 窗 benchmark 对比（真正触发虚拟窗口）
+
+(1) window8 下优化前/后 handler（其余配置：128 位、winpair、8×8 APB、固定 B 槽位、自动预取 off，ysyx timing）：
+
+| 基准 | 旧 handler（001657c） | 新 handler | 变化 |
+|---|---:|---:|---:|
+| CoreMark plain | 3,201,459 | **3,108,951** | **−2.89%** |
+| CoreMark 手写 FAPB | 3,138,631 | **3,046,444** | **−2.94%** |
+| Dhrystone plain | 640,463 | 640,483 | 基本持平（无窗口溢出） |
+| Dhrystone 手写 FAPB | 382,858 | 382,850 | 基本持平（无窗口溢出） |
+| MicroBench plain | 2,514,248 | **2,466,552** | **−1.90%** |
+| MicroBench 手写 FAPB | 2,339,085 | **2,290,245** | **−2.09%** |
+| Matrix N=64 plain | 19,117,199 | 19,117,199 | 0（无调用/无溢出） |
+| Matrix N=64 手写 APB | 7,365,242 | 7,365,242 | 0（无调用/无溢出） |
+
+(2) 新 handler 下 window8 vs window16（同二进制，仅改 `--windows`）：
+
+| 基准 | window8 | window16 | 8 窗相对 16 窗 |
+|---|---:|---:|---:|
+| CoreMark plain | 3,108,951 | 2,988,573 | +4.03% |
+| CoreMark 手写 FAPB | 3,046,444 | 2,926,033 | +4.11% |
+| Dhrystone plain / FAPB | 640,483 / 382,850 | 640,483 / 382,850 | 0 |
+| MicroBench plain | 2,466,552 | 2,402,795 | +2.65% |
+| MicroBench 手写 FAPB | 2,290,245 | 2,226,509 | +2.86% |
+| Matrix plain / 手写 APB | 19,117,199 / 7,365,242 | 同左 | 0 |
+
+结论：**8 窗仍保留虚拟窗口机制，但 CoreMark/MicroBench 已经因窗口溢出多花 2~4% 周期；优化后的 handler 把其中约 2~3% 拿了回来，但不如直接上 16 窗（无溢出）快。** 8 窗下手写 FAPB 仍有：CoreMark −2.01%、Dhrystone −40.22%、MicroBench −7.15%。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark
