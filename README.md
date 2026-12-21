@@ -719,6 +719,25 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 结论：**8 窗仍保留虚拟窗口机制，但 CoreMark/MicroBench 已经因窗口溢出多花 2~4% 周期；优化后的 handler 把其中约 2~3% 拿了回来，但不如直接上 16 窗（无溢出）快。** 8 窗下手写 FAPB 仍有：CoreMark −2.01%、Dhrystone −40.22%、MicroBench −7.15%。
 
 
+### 21.5 8 窗 vs 无窗（nowin ABI）
+
+同一批源码、128 位、8×8 APB、固定 B 槽位、自动预取 off、ysyx timing；nowin 用 `-vsa32-nowin` 重编 AM crt0 与 libc 后跑：
+
+| 基准 | 无窗 plain | 8 窗 plain | 8 窗相对无窗 | 16 窗 plain |
+|---|---:|---:|---:|---:|
+| CoreMark | 3,080,801 | 3,108,951 | **+0.91%** | 2,988,573 |
+| Dhrystone | 652,488 | 640,483 | **−1.84%** | 640,483 |
+| MicroBench | 2,425,613 | 2,466,552 | **+1.69%** | 2,402,795 |
+
+| 基准 | 无窗 FAPB | 8 窗 FAPB | 8 窗相对无窗 | 16 窗 FAPB |
+|---|---:|---:|---:|---:|
+| CoreMark | 3,016,936 | 3,046,444 | **+0.98%** | 2,926,033 |
+| Dhrystone | 394,874 | 382,850 | **−3.05%** | 382,850 |
+| MicroBench | 2,251,407 | 2,290,245 | **+1.72%** | 2,226,509 |
+
+结论：8 窗不是绝对优于无窗：Dhrystone 靠窗口省下调用/保存开销约 1.8~3%，但 CoreMark/MicroBench 因 8 窗溢出的虚拟窗口 trap 反而慢 0.9~1.7%；16 窗无溢出的收益更稳定（CoreMark −3.0%、MicroBench −0.9~1.1%、Dhrystone −1.8~3.1%）。无窗与 8 窗下手写 FAPB 的收益基本一致（CoreMark −2.0~2.1%、Dhrystone −39.5~40.2%、MicroBench −7.2%）。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark
