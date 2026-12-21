@@ -775,29 +775,6 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 - 本手册第 20/21 节里基于旧 timing 模型（允许多笔 demand 在途）的周期数和百分比**已被本节取代**；机理结论（AAU 适合规则大跨步数组、cache 会稀释收益、虚拟窗口 handler 优化指令数）仍成立，但绝对周期/百分比需在新模型下重测。
 - `--dcache` 命中延迟现在也按阻塞端口计入；cache 对比建议在新模型下重跑。
 
-## 23. 原子 CALL/RET（v0.19）与 benchmark
-
-已把 128 位窗口 ABI 的调用/返回改为 B0 原子指令：
-
-- `CALL target` / `CALLR rs1, imm`：一条指令写 link 到调用方 o7（切窗后即 callee i7/r31）、`cw++`、跳转；
-- `RET`（机器码 opcode `0x3B`）：读当前 `i7/r31`、`cw--`、跳回；
-- 编译器（`-vsa32-winpair` 默认路径）不再生成函数 `WIN ±1` prologue/epilogue 和 `jal+win`/`retwp` 配对；
-- 虚拟窗口 trap 仍复用既有 handler 与 `winpair_tgt`（现作为通用 win target），但不再需要配对形状检查/返回地址重建；
-- 旧 `WIN`/winpair 指令保留兼容，`-vsa32-nowin` 仍走 JAL/RET_NW。
-
-验证：`vsa32-test BOTH=0`、`vsa32-cpu-tests`（window 与 nowin 两种模式）全部 PASS。
-
-### 23.1 对比（ysyx timing，window16，8×8 APB，固定 B 槽位，自动预取 off）
-
-| 基准 | 旧（winpair）plain | 新（原子 CALL/RET）plain | 变化 | 旧 FAPB | 新 FAPB | 变化 |
-|---|---:|---:|---:|---:|---:|---:|
-| CoreMark | 2,988,573 | **2,979,696** | −0.30% | 2,926,033 | **2,916,802** | −0.32% |
-| Dhrystone | 640,483 | 640,855 | +0.06% | 382,850 | 382,655 | −0.05% |
-| MicroBench | 2,402,795 | **2,391,631** | −0.46% | 2,226,509 | **2,216,564** | −0.45% |
-| Matrix N=64 | 19,117,199 | 19,117,114 | −0.0004% | 7,365,242 | 7,365,173 | −0.001% |
-
-虚拟窗口递归测试（window8）11,935 → 11,870 cycles。收益主要是去掉函数 WIN 指令后的小幅指令数下降；寄存器保存本身仍由旧 ABI 决定，因此提升在 0.3~0.5% 量级。后续可在 RTL 中进一步简化 winpair 配对检查/CSR 路径。
-
 
 ## 贡献与署名
 

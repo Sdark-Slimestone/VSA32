@@ -5,8 +5,11 @@
 	.type	vsa_emit_float,@function
 vsa_emit_float:                         # @vsa_emit_float
 # %bb.0:
+	win 1
+	.globl vsa_emit_float$win
+vsa_emit_float$win:
 	addi r14, r30, 0
-	ret
+	jalr r0, r31, 0 | win -1
 .Lfunc_end0:
 	.size	vsa_emit_float, .Lfunc_end0-vsa_emit_float
                                         # -- End function

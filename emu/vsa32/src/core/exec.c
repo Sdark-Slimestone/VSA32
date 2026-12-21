@@ -113,17 +113,6 @@ static int decode_base(uint32_t w, BIns *d) {
     case 0x07:  // JALR
       d->imm = vsa_sext((w >> 20) & 0xFFF, 12);
       return 0;
-    case 0x0B: {  // CALL direct, J-type
-      uint32_t j = (((w >> 31) & 1u) << 20) | (((w >> 12) & 0xFFu) << 12) |
-                   (((w >> 20) & 1u) << 11) | (((w >> 21) & 0x3FFu) << 1);
-      d->imm = vsa_sext(j, 21);
-      return 0;
-    }
-    case 0x2B:  // CALLR, f3=1 I-type rs1+imm
-      if (f3 == 1 && rd == 0) { d->imm = vsa_sext((w >> 20) & 0xFFF, 12); return 0; }
-      return -1;
-    case 0x3B:  // RETW fixed word
-      return (w == 0x0000003Bu) ? 0 : -1;
     case 0x08:  // LUI
     case 0x09:  // AUIPC
       d->imm = (int32_t)(w & 0xFFFFF000u);
@@ -851,8 +840,8 @@ int isa_exec_once(void) {
     if (k > 0) {
       unsigned _op = word & 0x7Fu;
       unsigned _f7 = (word >> 25) & 0x7Fu;
-      if (_op == 5 || _op == 6 || _op == 7 || _op == 0x0B || _op == 0x2B || _op == 0x3B ||
-          _op == 0x73 || (_op == 1 && _f7 == 1)) {
+      if (_op == 5 || _op == 6 || _op == 7 || _op == 0x73 ||
+          (_op == 1 && _f7 == 1)) {
         trap_cause = 3;
         trap_info = 0xC0 + k;  // B1..B3 only ALU/load-store/guard
         goto do_trap;
@@ -875,7 +864,7 @@ int isa_exec_once(void) {
       trap_info = k;
       goto do_trap;
     }
-    if ((d.op >= 5 && d.op <= 7) || d.op == 0x0B || d.op == 0x2B || d.op == 0x3B) ctrlB++;
+    if (d.op >= 5 && d.op <= 7) ctrlB++;
     if (d.op == 3 || d.op == 4) memB++;
     if (d.op == 1 && d.f7 == 1) mulB++;
     d.lane = k;
@@ -1091,29 +1080,6 @@ int isa_exec_once(void) {
       gpr_write(&next, rd, pc + vsa_pc_inc);
       nextpc = ((a + (uint32_t)d->imm) & 0xFFFFFFFFu) & vsa_pc_mask;
       taken = 1;
-    } else if (d->op == 0x0B || d->op == 0x2B) {  // CALL / CALLR (atomic link + window switch)
-      uint32_t target = (d->op == 0x0B) ? (pc + (uint32_t)d->imm)
-                                        : (gpr_read(&old, d->rs1) + (uint32_t)d->imm);
-      target &= vsa_pc_mask;
-      if (old.sreg[7] != 0) {
-        trap_cause = 6; trap_info = 1; trap_winpair_tgt = target; goto do_trap;
-      }
-      if ((int)old.cw >= vsa_nwindows - 2) {
-        trap_cause = 1; trap_info = (uint32_t)d->lane; trap_winpair_tgt = target; goto do_trap;
-      }
-      next.shared[old.cw + 1][7] = pc + vsa_pc_inc;
-      pend_cw = (int)old.cw + 1;
-      nextpc = target; taken = 1; st_jal++;
-    } else if (d->op == 0x3B) {  // RETW: atomic return + window switch
-      uint32_t target = gpr_read(&old, 31) & vsa_pc_mask;
-      if (old.sreg[7] != 0) {
-        trap_cause = 6; trap_info = (uint32_t)-1; trap_winpair_tgt = target; goto do_trap;
-      }
-      if (old.cw == 0) {
-        trap_cause = 2; trap_info = (uint32_t)d->lane; trap_winpair_tgt = target; goto do_trap;
-      }
-      pend_cw = (int)old.cw - 1;
-      nextpc = target; taken = 1; st_jalr++;
     } else if (d->op == 0x08) {  // LUI
       gpr_write(&next, rd, (uint32_t)d->imm);
     } else if (d->op == 0x09) {  // AUIPC
