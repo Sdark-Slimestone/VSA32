@@ -124,7 +124,11 @@ save_frame:
     sb o3, 67(o0) | psel o3, o1, g0, p6
     sb o2, 68(o0) | psel o2, o1, g0, p7
     sb o3, 69(o0)
-    sb o2, 70(o0) | srrd o2, rot_num_base
+    sb o2, 70(o0)
+    # Optimized v0.18: skip rotation save/swap when rotation is off.
+    srrd o2, rot_num_size
+    beq o2, g0, save_rot_off
+    srrd o2, rot_num_base
     sw o2, 136(o0) | srrd o2, rot_num_size
     sw o2, 140(o0) | srrd o2, rot_num_cur
     addi o3, g0, 0 | addi o4, g0, 8
@@ -139,21 +143,24 @@ save_frame:
     sw l4, 16(o0)
     sw l5, 20(o0)
     sw l6, 24(o0)
-    sw l7, 28(o0) | srwr rot_num_base, o4
-    sw l0, 32(o0)
-    sw l1, 36(o0)
-    sw l2, 40(o0)
-    sw l3, 44(o0)
-    sw l4, 48(o0)
-    sw l5, 52(o0)
-    sw l6, 56(o0)
-    sw l7, 60(o0)
+    sw l7, 28(o0)
     lw o2, 136(o0)
     srwr rot_num_base, o2
     lw o2, 140(o0)
     srwr rot_num_size, o2
     lw o2, 144(o0)
     srwr rot_num_cur, o2
+    j save_rot_done
+save_rot_off:
+    sw l0, 0(o0)
+    sw l1, 4(o0)
+    sw l2, 8(o0)
+    sw l3, 12(o0)
+    sw l4, 16(o0)
+    sw l5, 20(o0)
+    sw l6, 24(o0)
+    sw l7, 28(o0)
+save_rot_done:
     addi o1, g0, 7
     srwr winbase, o1
     jalr g0, o7, 0
@@ -161,24 +168,30 @@ vpop:
     addi o1, g0, 6
     srwr winbase, o1
     srrd o0, vwin_sp
-    addi o3, g0, 0 | addi o4, g0, 8
     addi o1, i0, 0
-    sw o1, 104(o0) | srwr rot_num_base, o3
+    sw o1, 104(o0)
+    srrd o2, rot_num_size
+    beq o2, g0, vpop_rot_off
+    addi o3, g0, 0 | addi o4, g0, 8
+    srwr rot_num_base, o3
     srwr rot_num_size, o4
     srwr rot_num_cur, o3
     lw l0, 0(o0) | lw l1, 4(o0)
     lw l2, 8(o0) | lw l3, 12(o0)
     lw l4, 16(o0) | lw l5, 20(o0)
-    lw l6, 24(o0) | lw l7, 28(o0) | srwr rot_num_base, o4
-    lw o2, 136(o0) | lw l0, 32(o0)
-    lw l1, 36(o0) | lw l2, 40(o0)
-    lw l3, 44(o0) | lw l4, 48(o0)
-    lw l5, 52(o0) | lw l6, 56(o0)
-    lw l7, 60(o0) | srwr rot_num_base, o2
+    lw l6, 24(o0) | lw l7, 28(o0)
+    lw o2, 136(o0) | srwr rot_num_base, o2
     lw o2, 140(o0)
     srwr rot_num_size, o2
     lw o2, 144(o0)
     srwr rot_num_cur, o2
+    j vpop_rot_done
+vpop_rot_off:
+    lw l0, 0(o0) | lw l1, 4(o0)
+    lw l2, 8(o0) | lw l3, 12(o0)
+    lw l4, 16(o0) | lw l5, 20(o0)
+    lw l6, 24(o0) | lw l7, 28(o0)
+vpop_rot_done:
     addi o1, g0, 7 | lb o2, 64(o0)
     lw i0, 72(o0)
     lw i1, 76(o0) | lw i2, 80(o0) | pcmp.r p1, o2, g0, ne
