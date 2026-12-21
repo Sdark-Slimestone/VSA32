@@ -6,5 +6,5 @@
 _start:
     lui r14, 0x87F00
     la r8, vsa_mainargs
-    call main
+    jal r15, main
     sys 0

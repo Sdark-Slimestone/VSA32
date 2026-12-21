@@ -5,9 +5,6 @@
 	.type	__assert_fail,@function
 __assert_fail:                          # @__assert_fail
 # %bb.0:
-	win 1
-	.globl __assert_fail$win
-__assert_fail$win:
 	auipc_hi r8, .L.str | pcmp.i p1, r25, 0, eq | addi r10, r0, 0
 	addi_lo r8, r8, .L.str | addi r14, r30, -16
 	psel r9, r8, r25, p1 | addi r16, r24, 0
@@ -85,14 +82,14 @@ __assert_fail$win:
 .LBB0_13:
 	auipc_hi r8, .L.str.2
 	addi_lo r8, r8, .L.str.2
-	jal r15, vsa_assert_puts | win 1
+	call vsa_assert_puts
 	auipc_hi r8, .L.str | pcmp.i p1, r16, 0, eq
 	addi_lo r8, r8, .L.str
-	psel r8, r8, r16, p1 | jalwp r15, vsa_assert_puts
+	psel r8, r8, r16, p1 | call vsa_assert_puts
 	auipc_hi r8, .L.str.3
 	addi_lo r8, r8, .L.str.3
-	jal r15, vsa_assert_puts | win 1
-	jal r15, abort | win 1
+	call vsa_assert_puts
+	call abort
 .Lfunc_end0:
 	.size	__assert_fail, .Lfunc_end0-__assert_fail
                                         # -- End function
@@ -100,8 +97,6 @@ __assert_fail$win:
 	.type	vsa_assert_puts,@function
 vsa_assert_puts:                        # @vsa_assert_puts
 # %bb.0:
-	win 1
-vsa_assert_puts$win:
 	lbu r8, 0(r24) | addi r9, r0, 0
 	addi r14, r30, 0
 	beq r8, r9, .LBB1_3
@@ -116,7 +111,7 @@ vsa_assert_puts$win:
 	addi r10, r0, 0
 	bne r8, r10, .LBB1_2
 .LBB1_3:
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end1:
 	.size	vsa_assert_puts, .Lfunc_end1-vsa_assert_puts
                                         # -- End function

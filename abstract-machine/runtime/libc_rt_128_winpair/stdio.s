@@ -5,17 +5,14 @@
 	.type	vprintf,@function
 vprintf:                                # @vprintf
 # %bb.0:
-	win 1
-	.globl vprintf$win
-vprintf$win:
 	addi r8, r0, 0 | addi r14, r30, -16
 	sw r8, -16(r30) | sw r8, -12(r30)
 	sw r8, -8(r30) | addi r8, r0, 1
 	sw r8, -4(r30) | addi r8, r30, -16
 	addi r10, r25, 0 | addi r9, r24, 0
-	jal r15, vsa_vformat | win 1
+	call vsa_vformat
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end0:
 	.size	vprintf, .Lfunc_end0-vprintf
                                         # -- End function
@@ -23,8 +20,6 @@ vprintf$win:
 	.type	vsa_vformat,@function
 vsa_vformat:                            # @vsa_vformat
 # %bb.0:
-	win 1
-vsa_vformat$win:
 	addi r14, r30, -32
 .LBB1_1:                                # =>This Loop Header: Depth=1
                                         #     Child Loop BB1_2 Depth 2
@@ -290,7 +285,7 @@ vsa_vformat$win:
 	addi r18, r25, 0 | lw r10, 0(r8)
 	or r8, r8, r9 | addi r9, r30, -16
 	lw r11, 0(r8) | addi r8, r24, 0
-	jal r15, vsa_emit_float | win 1
+	call vsa_emit_float
 	addi r25, r18, 0 | addi r24, r17, 0
 	addi r26, r16, 0
 	jal r0, .LBB1_1
@@ -430,7 +425,7 @@ vsa_vformat$win:
 	addi r18, r25, 0 | addi r9, r30, -16
 	addi r8, r24, 0 | sw r12, -12(r19)
 	sw r17, -16(r19) | addi r17, r24, 0
-	jal r15, vsa_emit_integer | win 1
+	call vsa_emit_integer
 	addi r25, r18, 0 | addi r24, r17, 0
 	addi r14, r19, 0 | addi r26, r16, 0
 	jal r0, .LBB1_1
@@ -447,7 +442,7 @@ vsa_vformat$win:
 	addi r13, r0, 16 | addi r8, r24, 0
 	addi r12, r11, 0 | sw r16, -12(r19)
 	addi r16, r24, 0 | sw r11, -16(r19)
-	jal r15, vsa_emit_integer | win 1
+	call vsa_emit_integer
 	addi r24, r16, 0 | addi r14, r19, 0
 .LBB1_120:                              #   in Loop: Header=BB1_1 Depth=1
 	addi r16, r18, 0 | addi r25, r17, 0
@@ -458,7 +453,7 @@ vsa_vformat$win:
 	add r18, r16, r8 | addi r8, r24, 0
 	addi r9, r30, -16 | lw r10, 0(r16)
 	addi r16, r24, 0
-	jal r15, vsa_emit_str | win 1
+	call vsa_emit_str
 	addi r24, r16, 0 | addi r16, r18, 0
 	addi r26, r16, 0 | addi r25, r17, 0
 	jal r0, .LBB1_1
@@ -492,7 +487,7 @@ vsa_vformat$win:
 	addi r9, r30, -16 | addi r13, r0, 10
 	addi r8, r24, 0 | sw r18, -12(r19)
 	sw r18, -16(r19) | addi r18, r24, 0
-	jal r15, vsa_emit_integer | win 1
+	call vsa_emit_integer
 	addi r24, r18, 0 | addi r14, r19, 0
 	addi r25, r17, 0 | addi r26, r16, 0
 	jal r0, .LBB1_1
@@ -583,7 +578,7 @@ vsa_vformat$win:
 	sw r9, -24(r30) | addi r9, r0, 239
 	and r8, r8, r9 | addi r9, r30, -32
 	sb r8, -32(r30) | addi r8, r24, 0
-	jal r15, vsa_emit_str | win 1
+	call vsa_emit_str
 	addi r24, r16, 0
 	jal r0, .LBB1_120
 .LBB1_130:                              #   in Loop: Header=BB1_1 Depth=1
@@ -636,7 +631,7 @@ vsa_vformat$win:
 	jal r0, .LBB1_139
 .LBB1_141:
 	lw r24, 8(r24)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end1:
 	.size	vsa_vformat, .Lfunc_end1-vsa_vformat
 	.section	.rodata,"a",@progbits
@@ -733,18 +728,15 @@ vsa_vformat$win:
 	.type	printf,@function
 printf:                                 # @printf
 # %bb.0:
-	win 1
-	.globl printf$win
-printf$win:
 	addi r8, r0, 0 | addi r14, r30, -32
 	sw r30, -20(r30) | sw r8, -16(r30)
 	sw r8, -12(r30) | sw r8, -8(r30)
 	addi r8, r0, 1 | addi r9, r24, 0
 	sw r8, -4(r30) | addi r8, r30, -16
 	addi r10, r30, 0
-	jal r15, vsa_vformat | win 1
+	call vsa_vformat
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end2:
 	.size	printf, .Lfunc_end2-printf
                                         # -- End function
@@ -753,17 +745,14 @@ printf$win:
 	.type	vfprintf,@function
 vfprintf:                               # @vfprintf
 # %bb.0:
-	win 1
-	.globl vfprintf$win
-vfprintf$win:
 	addi r8, r0, 0 | addi r14, r30, -16
 	sw r8, -16(r30) | sw r8, -12(r30)
 	sw r8, -8(r30) | addi r8, r0, 1
 	sw r8, -4(r30) | addi r8, r30, -16
 	addi r10, r26, 0 | addi r9, r25, 0
-	jal r15, vsa_vformat | win 1
+	call vsa_vformat
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end3:
 	.size	vfprintf, .Lfunc_end3-vfprintf
                                         # -- End function
@@ -772,18 +761,15 @@ vfprintf$win:
 	.type	fprintf,@function
 fprintf:                                # @fprintf
 # %bb.0:
-	win 1
-	.globl fprintf$win
-fprintf$win:
 	addi r8, r0, 0 | addi r14, r30, -32
 	sw r30, -20(r30) | sw r8, -16(r30)
 	sw r8, -12(r30) | sw r8, -8(r30)
 	addi r8, r0, 1 | addi r9, r25, 0
 	sw r8, -4(r30) | addi r8, r30, -16
 	addi r10, r30, 0
-	jal r15, vsa_vformat | win 1
+	call vsa_vformat
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end4:
 	.size	fprintf, .Lfunc_end4-fprintf
                                         # -- End function
@@ -792,23 +778,20 @@ fprintf$win:
 	.type	vsprintf,@function
 vsprintf:                               # @vsprintf
 # %bb.0:
-	win 1
-	.globl vsprintf$win
-vsprintf$win:
 	lui r8, 524288 | addi r16, r24, 0
 	addi r8, r8, -1 | addi r17, r0, 0
 	addi r14, r30, -16 | sw r16, -16(r30)
 	sw r8, -12(r30) | sw r17, -8(r30)
 	sw r17, -4(r30) | addi r8, r30, -16
 	addi r10, r26, 0 | addi r9, r25, 0
-	jal r15, vsa_vformat | win 1
+	call vsa_vformat
 	beq r16, r17, .LBB5_2
 # %bb.1:
 	add r9, r16, r8 | addi r10, r0, 0
 	sb r10, 0(r9)
 .LBB5_2:
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end5:
 	.size	vsprintf, .Lfunc_end5-vsprintf
                                         # -- End function
@@ -817,9 +800,6 @@ vsprintf$win:
 	.type	sprintf,@function
 sprintf:                                # @sprintf
 # %bb.0:
-	win 1
-	.globl sprintf$win
-sprintf$win:
 	lui r8, 524288 | addi r16, r24, 0
 	addi r8, r8, -1 | addi r17, r0, 0
 	addi r14, r30, -32 | sw r30, -20(r30)
@@ -827,14 +807,14 @@ sprintf$win:
 	sw r17, -8(r30) | sw r17, -4(r30)
 	addi r8, r30, -16 | addi r9, r25, 0
 	addi r10, r30, 0
-	jal r15, vsa_vformat | win 1
+	call vsa_vformat
 	beq r16, r17, .LBB6_2
 # %bb.1:
 	add r9, r16, r8 | addi r10, r0, 0
 	sb r10, 0(r9)
 .LBB6_2:
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end6:
 	.size	sprintf, .Lfunc_end6-sprintf
                                         # -- End function
@@ -843,9 +823,6 @@ sprintf$win:
 	.type	vsnprintf,@function
 vsnprintf:                              # @vsnprintf
 # %bb.0:
-	win 1
-	.globl vsnprintf$win
-vsnprintf$win:
 	addi r17, r25, 0 | addi r8, r0, -1
 	add r8, r17, r8 | addi r18, r0, 0
 	sltu r9, r17, r8 | addi r16, r24, 0
@@ -853,7 +830,7 @@ vsnprintf$win:
 	psel r8, r18, r8, p1 | sw r18, -8(r30) | sw r18, -4(r30)
 	sw r8, -12(r30) | addi r8, r30, -16
 	addi r10, r27, 0 | addi r9, r26, 0
-	jal r15, vsa_vformat | win 1
+	call vsa_vformat
 	beq r16, r18, .LBB7_3
 # %bb.1:
 	addi r9, r0, 0
@@ -866,7 +843,7 @@ vsnprintf$win:
 	sb r10, 0(r9)
 .LBB7_3:
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end7:
 	.size	vsnprintf, .Lfunc_end7-vsnprintf
                                         # -- End function
@@ -875,9 +852,6 @@ vsnprintf$win:
 	.type	snprintf,@function
 snprintf:                               # @snprintf
 # %bb.0:
-	win 1
-	.globl snprintf$win
-snprintf$win:
 	addi r14, r30, -32 | addi r17, r25, 0
 	addi r16, r24, 0 | sw r30, -20(r30)
 	sw r16, -16(r30) | addi r8, r0, -1
@@ -886,7 +860,7 @@ snprintf$win:
 	pcmp.i p1, r9, 0, ne | sw r18, -4(r30) | addi r9, r26, 0
 	psel r8, r18, r8, p1 | addi r10, r30, 0
 	sw r8, -12(r30) | addi r8, r30, -16
-	jal r15, vsa_vformat | win 1
+	call vsa_vformat
 	beq r16, r18, .LBB8_3
 # %bb.1:
 	addi r9, r0, 0
@@ -899,7 +873,7 @@ snprintf$win:
 	sb r10, 0(r9)
 .LBB8_3:
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end8:
 	.size	snprintf, .Lfunc_end8-snprintf
                                         # -- End function
@@ -908,14 +882,11 @@ snprintf$win:
 	.type	putchar,@function
 putchar:                                # @putchar
 # %bb.0:
-	win 1
-	.globl putchar$win
-putchar$win:
 	lui r8, 65536 | addi r14, r30, 0
 	addi r8, r8, 0
 	sb r24, 0(r8) | addi r8, r0, 255
 	and r24, r24, r8
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end9:
 	.size	putchar, .Lfunc_end9-putchar
                                         # -- End function
@@ -924,9 +895,6 @@ putchar$win:
 	.type	puts,@function
 puts:                                   # @puts
 # %bb.0:
-	win 1
-	.globl puts$win
-puts$win:
 	lbu r8, 0(r24) | addi r9, r0, 0
 	addi r14, r30, 0
 	beq r8, r9, .LBB10_3
@@ -944,7 +912,7 @@ puts$win:
 	lui r8, 65536 | addi r9, r0, 10
 	addi r8, r8, 0 | addi r24, r0, 0
 	sb r9, 0(r8)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end10:
 	.size	puts, .Lfunc_end10-puts
                                         # -- End function
@@ -953,14 +921,11 @@ puts$win:
 	.type	fputc,@function
 fputc:                                  # @fputc
 # %bb.0:
-	win 1
-	.globl fputc$win
-fputc$win:
 	lui r8, 65536 | addi r14, r30, 0
 	addi r8, r8, 0
 	sb r24, 0(r8) | addi r8, r0, 255
 	and r24, r24, r8
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end11:
 	.size	fputc, .Lfunc_end11-fputc
                                         # -- End function
@@ -969,14 +934,11 @@ fputc$win:
 	.type	putc,@function
 putc:                                   # @putc
 # %bb.0:
-	win 1
-	.globl putc$win
-putc$win:
 	lui r8, 65536 | addi r14, r30, 0
 	addi r8, r8, 0
 	sb r24, 0(r8) | addi r8, r0, 255
 	and r24, r24, r8
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end12:
 	.size	putc, .Lfunc_end12-putc
                                         # -- End function
@@ -985,9 +947,6 @@ putc$win:
 	.type	fputs,@function
 fputs:                                  # @fputs
 # %bb.0:
-	win 1
-	.globl fputs$win
-fputs$win:
 	lbu r8, 0(r24) | addi r9, r0, 0
 	addi r14, r30, 0
 	beq r8, r9, .LBB13_3
@@ -1003,7 +962,7 @@ fputs$win:
 	bne r8, r10, .LBB13_2
 .LBB13_3:
 	addi r24, r0, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end13:
 	.size	fputs, .Lfunc_end13-fputs
                                         # -- End function
@@ -1012,9 +971,6 @@ fputs$win:
 	.type	fwrite,@function
 fwrite:                                 # @fwrite
 # %bb.0:
-	win 1
-	.globl fwrite$win
-fwrite$win:
 	mul r8, r26, r25 | addi r9, r0, 0
 	addi r14, r30, 0
 	beq r8, r9, .LBB14_6
@@ -1042,7 +998,7 @@ fwrite$win:
 	bne r8, r9, .LBB14_5
 .LBB14_6:
 	addi r24, r26, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end14:
 	.size	fwrite, .Lfunc_end14-fwrite
                                         # -- End function
@@ -1051,11 +1007,8 @@ fwrite$win:
 	.type	fflush,@function
 fflush:                                 # @fflush
 # %bb.0:
-	win 1
-	.globl fflush$win
-fflush$win:
-	addi r14, r30, 0 | addi r24, r0, 0
-	jalr r0, r31, 0 | win -1
+	addi r24, r0, 0 | addi r14, r30, 0
+	ret
 .Lfunc_end15:
 	.size	fflush, .Lfunc_end15-fflush
                                         # -- End function
@@ -1064,9 +1017,6 @@ fflush$win:
 	.type	getchar,@function
 getchar:                                # @getchar
 # %bb.0:
-	win 1
-	.globl getchar$win
-getchar$win:
 	lui r8, 65536 | addi r9, r0, 1
 	addi r8, r8, 5 | addi r14, r30, 0
 	lbu r8, 0(r8) | addi r24, r0, -1
@@ -1077,7 +1027,7 @@ getchar$win:
 	addi r8, r8, 0
 	lbu r24, 0(r8)
 .LBB16_2:
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end16:
 	.size	getchar, .Lfunc_end16-getchar
                                         # -- End function
@@ -1086,9 +1036,6 @@ getchar$win:
 	.type	fgetc,@function
 fgetc:                                  # @fgetc
 # %bb.0:
-	win 1
-	.globl fgetc$win
-fgetc$win:
 	auipc_hi r9, stdin | addi r8, r24, 0
 	addi_lo r9, r9, stdin | addi r14, r30, 0
 	lw r9, 0(r9) | addi r24, r0, -1
@@ -1104,7 +1051,7 @@ fgetc$win:
 	addi r8, r8, 0
 	lbu r24, 0(r8)
 .LBB17_3:
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end17:
 	.size	fgetc, .Lfunc_end17-fgetc
                                         # -- End function
@@ -1113,9 +1060,6 @@ fgetc$win:
 	.type	getc,@function
 getc:                                   # @getc
 # %bb.0:
-	win 1
-	.globl getc$win
-getc$win:
 	auipc_hi r9, stdin | addi r8, r24, 0
 	addi_lo r9, r9, stdin | addi r14, r30, 0
 	lw r9, 0(r9) | addi r24, r0, -1
@@ -1131,7 +1075,7 @@ getc$win:
 	addi r8, r8, 0
 	lbu r24, 0(r8)
 .LBB18_3:
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end18:
 	.size	getc, .Lfunc_end18-getc
                                         # -- End function
@@ -1139,8 +1083,6 @@ getc$win:
 	.type	vsa_emit_integer,@function
 vsa_emit_integer:                       # @vsa_emit_integer
 # %bb.0:
-	win 1
-vsa_emit_integer$win:
 	addi r16, r27, 0 | addi r17, r26, 0
 	or r8, r17, r16 | addi r9, r0, 0
 	addi r14, r30, -48 | lw r19, 4(r30)
@@ -1490,7 +1432,7 @@ vsa_emit_integer$win:
 	and r10, r10, r13
 	bne r10, r12, .LBB19_74
 .LBB19_80:
-	jalr r0, r31, 0 | win -1
+	ret
 .LBB19_81:
 	auipc_hi r8, .L.str | auipc_hi r9, .L.str.1 | pcmp.i p1, r18, 0, eq
 	addi_lo r8, r8, .L.str | addi_lo r9, r9, .L.str.1
@@ -1516,7 +1458,7 @@ vsa_emit_integer$win:
 	addi r10, r16, 0 | addi r20, r24, 0
 	addi r21, r28, 0 | addi r23, r29, 0
 	addi r8, r30, -32
-	jal r15, vsa_utoa10_64 | win 1
+	call vsa_utoa10_64
 	addi r25, r22, 0 | addi r9, r0, 8
 	lbu r12, 0(r25) | addi r10, r0, 3
 	and r9, r12, r9 | addi r29, r23, 0
@@ -1642,8 +1584,6 @@ vsa_emit_integer$win:
 	.type	vsa_emit_str,@function
 vsa_emit_str:                           # @vsa_emit_str
 # %bb.0:
-	win 1
-vsa_emit_str$win:
 	auipc_hi r8, .L.str.2 | pcmp.i p1, r26, 0, eq | addi r14, r30, 0
 	addi_lo r8, r8, .L.str.2
 	psel r9, r8, r26, p1 | addi r8, r0, 0
@@ -1771,7 +1711,7 @@ vsa_emit_str$win:
 	and r10, r10, r13
 	bne r10, r12, .LBB20_22
 .LBB20_28:
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end20:
 	.size	vsa_emit_str, .Lfunc_end20-vsa_emit_str
                                         # -- End function
@@ -1779,8 +1719,6 @@ vsa_emit_str$win:
 	.type	vsa_utoa10_64,@function
 vsa_utoa10_64:                          # @vsa_utoa10_64
 # %bb.0:
-	win 1
-vsa_utoa10_64$win:
 	addi r8, r0, 4 | addi r14, r30, -32
 	srl r9, r26, r8 | lui r8, 16
 	addi r8, r8, 0 | addi r10, r0, 0
@@ -2054,7 +1992,7 @@ vsa_utoa10_64$win:
 	bne r18, r9, .LBB21_30
 .LBB21_36:
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end21:
 	.size	vsa_utoa10_64, .Lfunc_end21-vsa_utoa10_64
                                         # -- End function
