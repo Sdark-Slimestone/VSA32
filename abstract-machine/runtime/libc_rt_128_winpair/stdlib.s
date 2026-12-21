@@ -5,14 +5,11 @@
 	.type	abs,@function
 abs:                                    # @abs
 # %bb.0:
-	win 1
-	.globl abs$win
-abs$win:
 	addi r8, r0, 31 | addi r14, r30, 0
 	sra r8, r24, r8
 	xor r9, r24, r8
 	sub r24, r9, r8
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end0:
 	.size	abs, .Lfunc_end0-abs
                                         # -- End function
@@ -21,14 +18,11 @@ abs$win:
 	.type	labs,@function
 labs:                                   # @labs
 # %bb.0:
-	win 1
-	.globl labs$win
-labs$win:
 	addi r8, r0, 31 | addi r14, r30, 0
 	sra r8, r24, r8
 	xor r9, r24, r8
 	sub r24, r9, r8
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end1:
 	.size	labs, .Lfunc_end1-labs
                                         # -- End function
@@ -37,9 +31,6 @@ labs$win:
 	.type	llabs,@function
 llabs:                                  # @llabs
 # %bb.0:
-	win 1
-	.globl llabs$win
-llabs$win:
 	addi r8, r0, 0 | pcmp.i p1, r26, 0, lt | addi r14, r30, 0
 	sub r9, r25, r8 | pcmp.i p2, r26, 0, lt
 	sltu r9, r0, r9
@@ -48,7 +39,7 @@ llabs$win:
 	psel r9, r9, r26, p1
 	psel r8, r8, r25, p2 | sw r9, 4(r24)
 	sw r8, 0(r24)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end2:
 	.size	llabs, .Lfunc_end2-llabs
                                         # -- End function
@@ -57,9 +48,6 @@ llabs$win:
 	.type	strtol,@function
 strtol:                                 # @strtol
 # %bb.0:
-	win 1
-	.globl strtol$win
-strtol$win:
 	addi r8, r0, -37 | addi r9, r0, 0
 	addi r14, r30, -16 | add r8, r26, r8
 	beq r26, r9, .LBB3_4
@@ -72,8 +60,9 @@ strtol$win:
 	sw r9, 0(r8) | addi r8, r0, 0
 	beq r25, r8, .LBB3_12
 # %bb.3:
-	sw r24, 0(r25) | addi r8, r0, 0
-	jal r0, .LBB3_12
+	addi r8, r0, 0 | sw r24, 0(r25)
+	addi r24, r8, 0
+	ret
 .LBB3_4:
 	addi r18, r0, -16 | lui r8, 524288
 	addi r19, r14, 0 | addi r10, r25, 0
@@ -84,7 +73,7 @@ strtol$win:
 	sw r18, -16(r19) | addi r18, r0, 4
 	or r18, r8, r18 | addi r11, r26, 0
 	addi r12, r16, 0 | addi r13, r17, 0
-	jal r15, vsa_parse_uint | win 1
+	call vsa_parse_uint
 	lw r10, -8(r30) | addi r14, r19, 0
 	lw r8, 0(r18) | lw r9, -16(r30)
 	beq r10, r17, .LBB3_6
@@ -94,7 +83,9 @@ strtol$win:
 	sw r9, 0(r8) | lw r8, -4(r30)
 	lui r9, 524288 | pcmp.i p1, r8, 0, eq
 	addi r10, r9, 0 | addi r9, r9, -1
-	psel r8, r9, r10, p1 | jal r0, .LBB3_12
+	psel r8, r9, r10, p1
+	addi r24, r8, 0
+	ret
 .LBB3_6:
 	lw r10, -4(r30) | addi r11, r0, 0
 	beq r10, r11, .LBB3_9
@@ -106,7 +97,8 @@ strtol$win:
 # %bb.8:
 	addi r8, r0, 0
 	sub r8, r8, r9
-	jal r0, .LBB3_12
+	addi r24, r8, 0
+	ret
 .LBB3_9:
 	addi r10, r0, 0 | addi r12, r0, -1
 	sub r11, r16, r10 | add r12, r16, r12
@@ -118,15 +110,16 @@ strtol$win:
 	and r8, r8, r11
 	bne r8, r10, .LBB3_11
 # %bb.10:
-	auipc_hi r9, errno | lui r8, 524288
-	addi_lo r9, r9, errno | addi r10, r0, 34
-	addi r8, r8, -1 | sw r10, 0(r9)
-	jal r0, .LBB3_12
+	lui r8, 524288 | auipc_hi r9, errno
+	addi r8, r8, -1 | addi_lo r9, r9, errno
+	addi r10, r0, 34 | addi r24, r8, 0
+	sw r10, 0(r9)
+	ret
 .LBB3_11:
 	addi r8, r9, 0
 .LBB3_12:
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end3:
 	.size	strtol, .Lfunc_end3-strtol
                                         # -- End function
@@ -134,8 +127,6 @@ strtol$win:
 	.type	vsa_parse_uint,@function
 vsa_parse_uint:                         # @vsa_parse_uint
 # %bb.0:
-	win 1
-vsa_parse_uint$win:
 	addi r14, r30, -32 | sw r1, -4(r30)
 	sw r2, -8(r30) | sw r3, -12(r30)
 	sw r4, -16(r30) | sw r5, -20(r30)
@@ -299,7 +290,7 @@ vsa_parse_uint$win:
 	addi r8, r30, -32 | addi r21, r0, 0
 	or r6, r8, r11 | addi r11, r20, 0
 	addi r12, r21, 0
-	jal r15, __udivdi3 | win 1
+	call __udivdi3
 	lw r8, 0(r6) | lw r9, -32(r30)
 	sltu r10, r8, r3 | sltu r9, r9, r2 | pcmp.r p1, r3, r8, eq
 	psel r8, r9, r10, p1 | addi r9, r0, 1
@@ -332,7 +323,7 @@ vsa_parse_uint$win:
 	lw r6, -24(r30) | lw r5, -20(r30)
 	lw r4, -16(r30) | lw r3, -12(r30)
 	lw r2, -8(r30) | lw r1, -4(r30)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end4:
 	.size	vsa_parse_uint, .Lfunc_end4-vsa_parse_uint
                                         # -- End function
@@ -341,9 +332,6 @@ vsa_parse_uint$win:
 	.type	strtoul,@function
 strtoul:                                # @strtoul
 # %bb.0:
-	win 1
-	.globl strtoul$win
-strtoul$win:
 	addi r8, r0, -37 | addi r9, r0, 0
 	addi r14, r30, -16 | add r8, r26, r8
 	beq r26, r9, .LBB5_4
@@ -356,8 +344,9 @@ strtoul$win:
 	sw r9, 0(r8) | addi r8, r0, 0
 	beq r25, r8, .LBB5_7
 # %bb.3:
-	sw r24, 0(r25) | addi r8, r0, 0
-	jal r0, .LBB5_7
+	addi r8, r0, 0 | sw r24, 0(r25)
+	addi r24, r8, 0
+	ret
 .LBB5_4:
 	addi r17, r0, -16 | addi r8, r30, -16
 	addi r18, r14, 0 | addi r9, r24, 0
@@ -367,7 +356,7 @@ strtoul$win:
 	sw r17, -16(r18) | addi r17, r0, 4
 	or r17, r8, r17 | addi r10, r25, 0
 	addi r11, r26, 0 | addi r13, r16, 0
-	jal r15, vsa_parse_uint | win 1
+	call vsa_parse_uint
 	lw r8, 0(r17) | lw r9, -8(r30)
 	addi r14, r18, 0 | lw r8, -16(r30)
 	beq r9, r16, .LBB5_6
@@ -375,14 +364,15 @@ strtoul$win:
 	auipc_hi r8, errno | addi r9, r0, 34
 	addi_lo r8, r8, errno
 	sw r9, 0(r8) | addi r8, r0, -1
-	jal r0, .LBB5_7
+	addi r24, r8, 0
+	ret
 .LBB5_6:
 	lw r9, -4(r30) | addi r10, r0, 0
 	sub r10, r10, r8 | pcmp.i p1, r9, 0, eq
 	psel r8, r8, r10, p1
 .LBB5_7:
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end5:
 	.size	strtoul, .Lfunc_end5-strtoul
                                         # -- End function
@@ -391,9 +381,6 @@ strtoul$win:
 	.type	strtoll,@function
 strtoll:                                # @strtoll
 # %bb.0:
-	win 1
-	.globl strtoll$win
-strtoll$win:
 	addi r8, r0, -37 | addi r9, r0, 0
 	addi r14, r30, -16 | add r8, r27, r8
 	addi r16, r24, 0
@@ -422,7 +409,7 @@ strtoll$win:
 	sw r20, -16(r21) | addi r20, r0, 4
 	add r13, r8, r18 | addi r8, r30, -16
 	or r20, r8, r20 | addi r11, r27, 0
-	jal r15, vsa_parse_uint | win 1
+	call vsa_parse_uint
 	lw r10, -8(r30) | addi r14, r21, 0
 	lw r9, 0(r20) | lw r8, -16(r30)
 	beq r10, r19, .LBB6_7
@@ -458,7 +445,7 @@ strtoll$win:
 	addi r9, r18, 0
 .LBB6_11:
 	sw r9, 4(r16) | sw r8, 0(r16)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end6:
 	.size	strtoll, .Lfunc_end6-strtoll
                                         # -- End function
@@ -467,9 +454,6 @@ strtoll$win:
 	.type	strtoull,@function
 strtoull:                               # @strtoull
 # %bb.0:
-	win 1
-	.globl strtoull$win
-strtoull$win:
 	addi r8, r0, -37 | addi r9, r0, 0
 	addi r14, r30, -16 | add r8, r27, r8
 	addi r16, r24, 0
@@ -495,7 +479,7 @@ strtoull$win:
 	sw r17, -12(r18) | addi r17, r30, -4
 	sw r17, -16(r18) | addi r17, r0, 4
 	or r17, r8, r17
-	jal r15, vsa_parse_uint | win 1
+	call vsa_parse_uint
 	lw r10, -8(r30) | addi r11, r0, 0
 	addi r14, r18, 0 | lw r9, 0(r17)
 	lw r8, -16(r30)
@@ -517,7 +501,7 @@ strtoull$win:
 	psel r9, r9, r12, p2
 .LBB7_8:
 	sw r9, 4(r16) | sw r8, 0(r16)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end7:
 	.size	strtoull, .Lfunc_end7-strtoull
                                         # -- End function
@@ -526,9 +510,6 @@ strtoull$win:
 	.type	atoi,@function
 atoi:                                   # @atoi
 # %bb.0:
-	win 1
-	.globl atoi$win
-atoi$win:
 	addi r14, r30, 0
 .LBB8_1:                                # =>This Inner Loop Header: Depth=1
 	addi r10, r0, 1 | lbu r8, 0(r24)
@@ -572,7 +553,7 @@ atoi$win:
 	and r9, r9, r11 | sub r8, r8, r10
 	pcmp.i p1, r9, 0, ne
 	psel r24, r10, r8, p1
-	jalr r0, r31, 0 | win -1
+	ret
 .LBB8_5:                                # %._crit_edge
 	addi r9, r0, 1 | addi r24, r10, 0
 	jal r0, .LBB8_7
@@ -584,9 +565,6 @@ atoi$win:
 	.type	atol,@function
 atol:                                   # @atol
 # %bb.0:
-	win 1
-	.globl atol$win
-atol$win:
 	addi r14, r30, 0
 .LBB9_1:                                # =>This Inner Loop Header: Depth=1
 	addi r10, r0, 1 | lbu r8, 0(r24)
@@ -630,7 +608,7 @@ atol$win:
 	and r9, r9, r11 | sub r8, r8, r10
 	pcmp.i p1, r9, 0, ne
 	psel r24, r10, r8, p1
-	jalr r0, r31, 0 | win -1
+	ret
 .LBB9_5:                                # %._crit_edge
 	addi r9, r0, 1 | addi r24, r10, 0
 	jal r0, .LBB9_7
@@ -642,9 +620,6 @@ atol$win:
 	.type	atoll,@function
 atoll:                                  # @atoll
 # %bb.0:
-	win 1
-	.globl atoll$win
-atoll$win:
 	addi r14, r30, 0
 .LBB10_1:                               # =>This Inner Loop Header: Depth=1
 	addi r10, r0, 1 | lbu r8, 0(r25)
@@ -690,7 +665,7 @@ atoll$win:
 	psel r8, r10, r8, p1
 	sra r9, r8, r9 | sw r8, 0(r24)
 	sw r9, 4(r24)
-	jalr r0, r31, 0 | win -1
+	ret
 .LBB10_5:                               # %._crit_edge
 	addi r9, r0, 1 | addi r25, r10, 0
 	jal r0, .LBB10_7
@@ -702,14 +677,11 @@ atoll$win:
 	.type	srand,@function
 srand:                                  # @srand
 # %bb.0:
-	win 1
-	.globl srand$win
-srand$win:
 	auipc_hi r8, vsa_rng_state | addi r9, r0, 0
 	addi_lo r8, r8, vsa_rng_state | addi r14, r30, 0
 	sw r24, 0(r8) | addi r8, r8, 4
 	sw r9, 0(r8)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end11:
 	.size	srand, .Lfunc_end11-srand
                                         # -- End function
@@ -718,14 +690,11 @@ srand$win:
 	.type	srandom,@function
 srandom:                                # @srandom
 # %bb.0:
-	win 1
-	.globl srandom$win
-srandom$win:
 	auipc_hi r8, vsa_rng_state | addi r9, r0, 0
 	addi_lo r8, r8, vsa_rng_state | addi r14, r30, 0
 	sw r24, 0(r8) | addi r8, r8, 4
 	sw r9, 0(r8)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end12:
 	.size	srandom, .Lfunc_end12-srandom
                                         # -- End function
@@ -734,9 +703,6 @@ srandom$win:
 	.type	rand,@function
 rand:                                   # @rand
 # %bb.0:
-	win 1
-	.globl rand$win
-rand$win:
 	lui r13, 1013368 | lui r12, 348896
 	addi r13, r13, 335 | addi r12, r12, -546
 	lui r17, 82008 | add r12, r13, r12
@@ -753,7 +719,7 @@ rand$win:
 	add r10, r10, r11 | sw r12, 0(r8)
 	addi r8, r0, 1 | add r10, r10, r17
 	srl r24, r10, r8 | sw r10, 0(r9)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end13:
 	.size	rand, .Lfunc_end13-rand
                                         # -- End function
@@ -762,9 +728,6 @@ rand$win:
 	.type	random,@function
 random:                                 # @random
 # %bb.0:
-	win 1
-	.globl random$win
-random$win:
 	lui r13, 1013368 | lui r12, 348896
 	addi r13, r13, 335 | addi r12, r12, -546
 	lui r17, 82008 | add r12, r13, r12
@@ -781,7 +744,7 @@ random$win:
 	add r10, r10, r11 | sw r12, 0(r8)
 	addi r8, r0, 1 | add r10, r10, r17
 	srl r24, r10, r8 | sw r10, 0(r9)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end14:
 	.size	random, .Lfunc_end14-random
                                         # -- End function
@@ -790,9 +753,6 @@ random$win:
 	.type	qsort,@function
 qsort:                                  # @qsort
 # %bb.0:
-	win 1
-	.globl qsort$win
-qsort$win:
 	addi r8, r0, 2 | addi r18, r25, 0
 	addi r14, r30, 0 | addi r16, r27, 0
 	addi r17, r26, 0 | addi r19, r24, 0
@@ -827,7 +787,7 @@ qsort$win:
 	add r8, r19, r8
 	mul r9, r23, r17
 	add r9, r19, r9
-	jalr r15, r16, 0
+	callr r16, 0
 	pcmp.i p1, r8, 0, lt
 	psel r23, r23, r20, p1
 .LBB15_7:                               #   in Loop: Header=BB15_5 Depth=2
@@ -836,7 +796,7 @@ qsort$win:
 	mul r8, r23, r17
 	add r21, r19, r8 | addi r8, r20, 0
 	addi r9, r21, 0
-	jalr r15, r16, 0
+	callr r16, 0
 	addi r9, r0, -1
 	blt r9, r8, .LBB15_15
 # %bb.8:                                # %.preheader3
@@ -954,7 +914,7 @@ qsort$win:
 	add r8, r19, r8
 	mul r9, r23, r17
 	add r9, r19, r9
-	jalr r15, r16, 0
+	callr r16, 0
 	pcmp.i p1, r8, 0, lt
 	psel r23, r23, r20, p1
 .LBB15_27:                              #   in Loop: Header=BB15_25 Depth=2
@@ -963,7 +923,7 @@ qsort$win:
 	mul r8, r23, r17
 	add r21, r19, r8 | addi r8, r20, 0
 	addi r9, r21, 0
-	jalr r15, r16, 0
+	callr r16, 0
 	addi r9, r0, -1
 	blt r9, r8, .LBB15_35
 # %bb.28:                               # %.preheader
@@ -1016,7 +976,7 @@ qsort$win:
 	addi r8, r0, 1 | sub r22, r22, r17
 	bltu r8, r18, .LBB15_18
 .LBB15_36:
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end15:
 	.size	qsort, .Lfunc_end15-qsort
                                         # -- End function
@@ -1025,9 +985,6 @@ qsort$win:
 	.type	bsearch,@function
 bsearch:                                # @bsearch
 # %bb.0:
-	win 1
-	.globl bsearch$win
-bsearch$win:
 	addi r14, r30, -16 | sw r1, -4(r30)
 	addi r16, r28, 0 | addi r17, r27, 0
 	addi r18, r26, 0 | addi r19, r25, 0
@@ -1042,14 +999,14 @@ bsearch$win:
 	mul r8, r1, r17
 	add r21, r19, r8 | addi r8, r20, 0
 	addi r9, r21, 0
-	jalr r15, r16, 0
+	callr r16, 0
 	add r9, r1, r23 | pcmp.i p2, r8, 0, lt
 	pcmp.i p1, r8, 0, lt
 	psel r22, r22, r9, p2 | addi r9, r0, 0
 	psel r18, r1, r18, p1 | bne r8, r9, .LBB16_1
 .LBB16_3:
 	addi r24, r21, 0 | lw r1, -4(r30)
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end16:
 	.size	bsearch, .Lfunc_end16-bsearch
                                         # -- End function
@@ -1058,9 +1015,6 @@ bsearch$win:
 	.type	atexit,@function
 atexit:                                 # @atexit
 # %bb.0:
-	win 1
-	.globl atexit$win
-atexit$win:
 	auipc_hi r8, vsa_atexit_count | addi r10, r0, 0
 	addi_lo r8, r8, vsa_atexit_count | addi r14, r30, 0
 	lw r9, 0(r8) | addi r8, r0, -1
@@ -1078,7 +1032,7 @@ atexit$win:
 	sw r24, 0(r8) | addi r8, r0, 0
 .LBB17_3:
 	addi r24, r8, 0
-	jalr r0, r31, 0 | win -1
+	ret
 .Lfunc_end17:
 	.size	atexit, .Lfunc_end17-atexit
                                         # -- End function
@@ -1087,9 +1041,6 @@ atexit$win:
 	.type	exit,@function
 exit:                                   # @exit
 # %bb.0:
-	win 1
-	.globl exit$win
-exit$win:
 	auipc_hi r8, vsa_atexit_count | addi r9, r0, 1
 	addi_lo r8, r8, vsa_atexit_count | addi r14, r30, 0
 	lw r8, 0(r8) | addi r16, r24, 0
@@ -1106,7 +1057,7 @@ exit$win:
 .LBB18_7:                               # =>This Inner Loop Header: Depth=1
 	jal r0, .LBB18_7
 .LBB18_2:                               #   in Loop: Header=BB18_1 Depth=1
-	jalr r15, r9, 0
+	callr r9, 0
 	auipc_hi r8, vsa_atexit_count
 	addi_lo r8, r8, vsa_atexit_count
 	lw r8, 0(r8)
@@ -1137,9 +1088,6 @@ exit$win:
 	.type	_Exit,@function
 _Exit:                                  # @_Exit
 # %bb.0:
-	win 1
-	.globl _Exit$win
-_Exit$win:
 	addi r8, r0, 0 | addi r14, r30, 0
 	bne r24, r8, .LBB19_2
 	jal r0, .LBB19_1
@@ -1162,9 +1110,6 @@ _Exit$win:
 	.type	abort,@function
 abort:                                  # @abort
 # %bb.0:
-	win 1
-	.globl abort$win
-abort$win:
 	addi r14, r30, 0
 	#APP
 	sys 1
@@ -1179,11 +1124,8 @@ abort$win:
 	.type	getenv,@function
 getenv:                                 # @getenv
 # %bb.0:
-	win 1
-	.globl getenv$win
-getenv$win:
-	addi r14, r30, 0 | addi r24, r0, 0
-	jalr r0, r31, 0 | win -1
+	addi r24, r0, 0 | addi r14, r30, 0
+	ret
 .Lfunc_end21:
 	.size	getenv, .Lfunc_end21-getenv
                                         # -- End function

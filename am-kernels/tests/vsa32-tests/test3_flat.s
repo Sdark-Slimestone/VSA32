@@ -67,6 +67,5 @@ ok8:
     sys  0
 
 func:
-    winmove 1
     addi i0, i0, 32
     ret
