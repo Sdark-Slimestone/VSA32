@@ -620,6 +620,40 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 
 **B 车道固定分工（v0.17）**：128 位包中 B0 为全功能槽（ALU/访存/MUL/DIV/控制流/SYSTEM），B1 只做 ALU/load-store/guard（禁止 MUL/DIV、branch/JAL/JALR 和 SYSTEM）；256 位包的 B2/B3 同 B1 轻量规则。非法槽位角色触发 ILLEGAL trap 3，EINFO=0xC0+lane。
 
+## 20. AAU/数组加速与 D-cache 稀释实验结论
+
+默认 APB 已定为 **8 区 × 8 深**（FIFO 2,048 bit + 8 区配置 1,024 bit + AAU 状态约 400 bit，合计约 3.5k bit）；自动预取默认关闭，预取只开放给手写 FAPB/APB。
+
+### 20.1 N=64 矩阵乘法（手写 APB 固定流）
+
+`am-kernels/benchmarks/matrix_mul/matrix_mul.c`，`-DMANUAL_PF` 开手写预取；area0 流 A 行（stride 4），area1 流 B 列（stride 256），k 循环两个 `MOVA`。window16、ysyx timing（load 48/store 36）、2-way/64B/命中2周期的**仅时序 D-cache**模型（APB 预取绕过 cache）：
+
+| D-cache | Plain cycles | 手写 APB 预取 cycles | 预取变化 |
+|---|---:|---:|---:|
+| 无 cache | 19,117,199 | 7,365,242 | **−61.47%** |
+| 8KB | 18,854,218 | 7,252,298 | −61.53% |
+| 16KB | 7,767,167 | 7,248,742 | −6.67% |
+| 32KB | 7,388,969 | 7,245,085 | −1.95% |
+| 64KB | 7,052,374 | 7,245,057 | **+2.73%** |
+
+### 20.2 三个基准（无 FAPB vs 手写 FAPB，同一 D-cache 模型）
+
+| D-cache | CoreMark | Dhrystone | MicroBench |
+|---|---:|---:|---:|
+| 无 cache | −2.10% | −40.22% | −7.29% |
+| 4KB | −0.54% | −8.13% | +2.84% |
+| 8KB | −0.54% | −8.13% | +2.82% |
+| 16KB | −0.54% | −8.13% | +2.92% |
+| 64KB | −0.54% | −8.13% | +2.89% |
+
+### 20.3 结论
+
+- **AAU 是“数组加速单元”**：最擅长规则、可预测、长跨度（大 stride）数组流（矩阵列访问、结构体数组等）。无 cache 或 4~8KB 小 cache 下，矩阵 N=64 提升约 **61.5%**；工作集 48KB 装不下 cache，cache 按行取还会浪费带宽。
+- **cache 够大后预取收益被稀释**：16KB cache 时矩阵只剩 −6.7%，64KB 时反而 +2.7% 略亏；CoreMark 4KB cache 后只剩 −0.54%，MicroBench 手写 FAPB 甚至 +2.8% 倒挂；Dhrystone 因手写 strcmp/strcpy 仍有 −8.13%。
+- **面积对比**：8×8 预取单元约 3.5k bit；8KB D-cache 约 70k bit（20 倍）、16KB 约 140k bit（40 倍）、64KB 约 550k bit（150 倍）。无 SRAM macro 的流片目标下，小 cache + 预取比大 cache 更现实；有 SRAM IP 时再评估大 cache。
+- **模型边界**：以上 cache 为仅时序 D-cache（2-way、64B line、hit 2 cycles、写分配，APB 预取绕过 D-cache；未建 I-cache/MSHR/真实内存带宽），趋势可信但绝对值需在有实际 cache/总线的 RTL 或更细模型上复核。开启实验：`vsa32 --timing --mem-profile ysyx --dcache --dcache-size 16 --dcache-ways 2 --dcache-line 64 --dcache-hit 2 ...`。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark
