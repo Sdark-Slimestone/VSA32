@@ -603,17 +603,15 @@ static void timing_analyze(VsaPlan *p, BIns *bops, int nbops, PIns *pops,
   }
   // ---- memory port (demand ops; shared with the prefetch engine)
   {
+    // ysyx-style single-outstanding memory port: one demand load/store
+    // transaction at a time; it occupies the port until completion.
     uint64_t port_t = t;
-    int first = 1;
+    int had_mem = 0;
     for (int i = 0; i < nbops; i++) {
       BIns *d = &bops[i];
       if (d->op != 3 && d->op != 4) continue;
-      uint64_t t2 = vsa_timing_demand_inflight(port_t);
-      if (t2 > port_t) {
-        if (first) { p->w_memport += t2 - t; t = t2; }
-        port_t = t2;
-      }
-      first = 0;
+      had_mem = 1;
+      if (tm->port_free > port_t) port_t = tm->port_free;
       uint64_t dly = (uint64_t)((d->op == 3) ? vsa_tcfg.load_lat : vsa_tcfg.store_lat);
       if (vsa_dcache_enable) {
         uint32_t da = gpr_read(old, d->rs1) + (uint32_t)d->imm;
@@ -628,6 +626,10 @@ static void timing_analyze(VsaPlan *p, BIns *bops, int nbops, PIns *pops,
         p->nload_writes++;
       }
       port_t = end;
+    }
+    if (had_mem && port_t > t) {
+      p->w_memport += port_t - t;
+      t = port_t;
     }
   }
   // ---- MOVA availability

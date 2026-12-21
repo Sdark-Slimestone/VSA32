@@ -738,6 +738,44 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 结论：8 窗不是绝对优于无窗：Dhrystone 靠窗口省下调用/保存开销约 1.8~3%，但 CoreMark/MicroBench 因 8 窗溢出的虚拟窗口 trap 反而慢 0.9~1.7%；16 窗无溢出的收益更稳定（CoreMark −3.0%、MicroBench −0.9~1.1%、Dhrystone −1.8~3.1%）。无窗与 8 窗下手写 FAPB 的收益基本一致（CoreMark −2.0~2.1%、Dhrystone −39.5~40.2%、MicroBench −7.2%）。
 
 
+## 22. ysyx 单 outstanding 访存时序模型修正（重要）
+
+之前 C 仿真器的 timing 模型把 demand load/store 当成可多笔在途（`vsa_timing_demand_inflight` 直接返回，store 不阻塞主流水，load 只有 load-use 才计 48 周期）。这与 ysyx 参考核/ysyxSoC 的**单 AXI master、单 outstanding、阻塞式访存**不符：ysyx 的一次 load 要等 RVALID，store 要等完成，期间不能发下一笔访存。
+
+已修改 `timing_analyze`：维护 `port_free`，demand load/store 依次占用端口，前一笔完成后下一笔才能发出；当前 bundle 等待端口释放及本笔事务完成；预取引擎与 demand 共享端口仲裁。快速功能模型不受影响。
+
+### 22.1 窗口 vs 无窗（新模型，window16/nowin，8×8 APB，固定 B 槽位，自动预取 off，ysyx timing）
+
+| 基准 | nowin plain | win16 plain | 窗口变化 | nowin FAPB | win16 FAPB | 窗口变化 |
+|---|---:|---:|---:|---:|---:|---:|
+| CoreMark | 4,207,930 | **3,886,622** | **−7.64%** | 4,144,081 | **3,824,030** | **−7.72%** |
+| Dhrystone | 1,015,542 | **972,747** | **−4.21%** | 752,650 | **709,758** | **−5.70%** |
+| MicroBench | 4,244,673 | **3,991,244** | **−5.97%** | 4,053,737 | **3,798,445** | **−6.30%** |
+
+修正前（可多笔在途的乐观模型）窗口只有 1~3% 收益；修正后无溢出的 16 窗收益变成 **4~8%**，与“窗口省掉每调用实际 callee-save 的 48/36 周期访存”直觉一致。
+
+8 窗（有 CoreMark/MicroBench 溢出）vs nowin：
+- CoreMark plain +2.67%、FAPB +2.74%（溢出 trap 抵消并超过窗口收益）；
+- Dhrystone −4.21% / FAPB −5.70%（无溢出）；
+- MicroBench −0.55% / FAPB −0.63%。
+
+### 22.2 手写 APB 预取收益（新模型，window16）
+
+| 基准 | plain | 手写 FAPB | 变化 |
+|---|---:|---:|---:|
+| CoreMark | 3,886,622 | 3,824,030 | −1.61% |
+| Dhrystone | 972,747 | 709,758 | **−27.03%** |
+| MicroBench | 3,991,244 | 3,798,445 | **−4.83%** |
+| Matrix N=64 | 32,294,981 | **7,846,082** | **−75.70%** |
+
+单 outstanding 阻塞访存下，矩阵 plain 的 load 全部串行暴露 48 周期，APB 预取的收益从乐观模型的 −61.5% 提高到 **−75.7%**；Dhrystone 手写流收益从 −40.2% 调整为 −27.0%（plain 现在也受阻塞影响，基数变化）。
+
+### 22.3 说明
+
+- 本手册第 20/21 节里基于旧 timing 模型（允许多笔 demand 在途）的周期数和百分比**已被本节取代**；机理结论（AAU 适合规则大跨步数组、cache 会稀释收益、虚拟窗口 handler 优化指令数）仍成立，但绝对周期/百分比需在新模型下重测。
+- `--dcache` 命中延迟现在也按阻塞端口计入；cache 对比建议在新模型下重跑。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark
