@@ -109,24 +109,17 @@ save_frame:
     sw i6, 128(o0)
     sw i7, 132(o0) | srwr winbase, o1
     srrd o0, vwin_sp
-    sw i0, 72(o0) | addi o1, g0, 1
-    sw i1, 76(o0) | psel o2, o1, g0, p1
-    psel o3, o1, g0, p2
-    sw i2, 80(o0)
-    sw i3, 84(o0)
-    sw i4, 88(o0)
-    sw i5, 92(o0)
-    sw i6, 96(o0)
-    sw i7, 100(o0)
-    sb o2, 64(o0) | psel o2, o1, g0, p3
-    sb o3, 65(o0) | psel o3, o1, g0, p4
-    sb o2, 66(o0) | psel o2, o1, g0, p5
-    sb o3, 67(o0) | psel o3, o1, g0, p6
-    sb o2, 68(o0) | psel o2, o1, g0, p7
-    sb o3, 69(o0)
-    sb o2, 70(o0)
-    # Optimized v0.18: skip rotation save/swap when rotation is off.
-    srrd o2, rot_num_size
+    # predicates packed: bit0=p1 ... bit6=p7 in one word at 64(o0)
+    sw i0, 72(o0) | addi o1, g0, 1 | psel o5, o1, g0, p7
+    sw i1, 76(o0) | slli o5, o5, 1 | psel o2, o1, g0, p6
+    sw i2, 80(o0) | or o5, o5, o2 | psel o3, o1, g0, p5
+    sw i3, 84(o0) | slli o5, o5, 1 | psel o2, o1, g0, p4
+    sw i4, 88(o0) | or o5, o5, o2 | psel o3, o1, g0, p3
+    sw i5, 92(o0) | slli o5, o5, 1 | psel o2, o1, g0, p2
+    sw i6, 96(o0) | or o5, o5, o2 | psel o3, o1, g0, p1
+    sw i7, 100(o0) | slli o5, o5, 1
+    or o5, o5, o3 | srrd o2, rot_num_size
+    sw o5, 64(o0)
     beq o2, g0, save_rot_off
     srrd o2, rot_num_base
     sw o2, 136(o0) | srrd o2, rot_num_size
@@ -192,16 +185,22 @@ vpop_rot_off:
     lw l4, 16(o0) | lw l5, 20(o0)
     lw l6, 24(o0) | lw l7, 28(o0)
 vpop_rot_done:
-    addi o1, g0, 7 | lb o2, 64(o0)
-    lw i0, 72(o0)
-    lw i1, 76(o0) | lw i2, 80(o0) | pcmp.r p1, o2, g0, ne
-    lb o2, 65(o0) | lw i3, 84(o0)
-    lw i4, 88(o0) | lw i5, 92(o0) | pcmp.r p2, o2, g0, ne
-    lb o2, 66(o0) | lw i6, 96(o0)
-    lw i7, 100(o0) | pcmp.r p3, o2, g0, ne | lb o2, 67(o0)
-    pcmp.r p4, o2, g0, ne | lb o2, 68(o0)
-    pcmp.r p5, o2, g0, ne | lb o2, 69(o0)
-    pcmp.r p6, o2, g0, ne | lb o2, 70(o0)
+    lw i0, 72(o0) | addi o1, g0, 7
+    lw o5, 64(o0) | lw i1, 76(o0)
+    lw i2, 80(o0) | andi o2, o5, 1
+    lw i3, 84(o0) | pcmp.r p1, o2, g0, ne | srli o5, o5, 1
+    lw i4, 88(o0) | andi o2, o5, 1
+    lw i5, 92(o0) | lw i6, 96(o0) | pcmp.r p2, o2, g0, ne
+    lw i7, 100(o0) | srli o5, o5, 1
+    andi o2, o5, 1
+    pcmp.r p3, o2, g0, ne | srli o5, o5, 1
+    andi o2, o5, 1
+    pcmp.r p4, o2, g0, ne | srli o5, o5, 1
+    andi o2, o5, 1
+    pcmp.r p5, o2, g0, ne | srli o5, o5, 1
+    andi o2, o5, 1
+    pcmp.r p6, o2, g0, ne | srli o5, o5, 1
+    andi o2, o5, 1
     pcmp.r p7, o2, g0, ne | srwr winbase, o1
     srrd o0, vwin_sp
     lw o1, 104(o0)
