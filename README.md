@@ -933,6 +933,19 @@ un_bench.sh 支持 VSA32_IFCONV_PGO=1，会自动编训练版（ifconv off）→
 profile 版在三个基准×三个惩罚下都拿到了 `默认/关闭` 中的更优者：CoreMark/MicroBench 保持默认最优，Dhrystone 保持关闭最优。相对 ifconv 关闭的收益随惩罚增大：CoreMark −0.18%（4）/−0.35%（8）/−0.69%（16），MicroBench −0.08%/−0.16%/−0.31%；Dhrystone 相对默认少 1,372/2,944/6,088 cycles。
 
 
+## 24. 256 位对齐 128 机制（2026-12-22）
+
+256 位现在按“128×2”对齐主要机制：
+
+- 窗口 ABI、win-pair 已在 256 打开（编译器 `-vsa32-width=256 -vsa32-winpair`，汇编器/仿真器允许 256 `--win-pair`）；
+- 新增 256 专用 `crt0_256_winpair.s` / `crt0_256_winpair_am.s`（虚拟窗口 handler 用 `trap_cw` 动态窗口号、EPC 增量 32、谓词打包、每窗 8 local/8-bit 谓词 bank）；
+- `build_libc.sh` / `build_softfloat.sh` 增加 256 分支：默认生成 `libc_rt_256_winpair` / `softfloat_rt_256_winpair.s`，`VSA32_WIN_PAIR=0` 生成 flat 256 `libc_rt` / `softfloat_rt.s`；
+- `run_bench.sh` 256 默认走 window ABI + winpair，CPU tests 256 同样默认 window+winpair；
+- 256 已实测：CoreMark 324,006、Dhrystone 65,347、MicroBench 382,649（C 仿真器）；256 CPU tests 39 PASS / 0 FAIL。
+
+限制：FCEUX AM 256 仍链接失败于 `jal offset out of range`（约 1.49MB，超出 ±1MB，和之前 nowin 大镜像同一个长调用限制）；需要先补长调用/veneer，暂时 FCEUX 仍保持 128 位。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark

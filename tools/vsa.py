@@ -1695,12 +1695,12 @@ def assemble(text, base=BASE, pack=False, width=256, win_pair=None,
              win_pair_no_calls=False):
     text = _expand_asm_aliases(text)
     if win_pair is None:
-        win_pair = (int(width) == 128 and not pack and
+        win_pair = (int(width) in (128, 256) and not pack and
                     os.environ.get('VSA32_WIN_PAIR') != '0')
     cfg = width_cfg(width)
     bsz = cfg['bsz']
-    if win_pair and (width != 128 or pack):
-        raise AsmError('win-pair requires --width 128 explicit bundles')
+    if win_pair and (width not in (128, 256) or pack):
+        raise AsmError('win-pair requires explicit 128/256 bundles')
     if win_pair_no_calls and not win_pair:
         raise AsmError('win-pair-no-calls requires --win-pair')
     # Long conditional branch relaxation: B-type offset is +-4096 bytes.
@@ -3122,7 +3122,7 @@ class VsaSim(TimingMixin):
         self.width = int(width)
         if win_pair is None:
             win_pair = os.environ.get('VSA32_WIN_PAIR') != '0'
-        self.win_pair = bool(win_pair) and self.width == 128
+        self.win_pair = bool(win_pair) and self.width in (128, 256)
         self.cfg = width_cfg(self.width)
         self.bsz = self.cfg['bsz']
         self.align_mask = self.cfg['align_mask']
@@ -4347,14 +4347,14 @@ def main():
         ap.error(str(ex))
     win_pair = args.win_pair
     if win_pair is None:
-        win_pair = (width == 128 and not getattr(args, 'pack', False)
+        win_pair = (width in (128, 256) and not getattr(args, 'pack', False)
                     and os.environ.get('VSA32_WIN_PAIR') != '0')
     no_calls_env = os.environ.get('VSA32_WIN_PAIR_NO_CALLS', '')
     win_pair_no_calls = bool(
         (getattr(args, 'win_pair_no_calls', False)) or
         (no_calls_env not in ('', '0')))
-    if win_pair and width != 128:
-        ap.error('--win-pair requires --width 128')
+    if win_pair and width not in (128, 256):
+        ap.error('--win-pair requires --width 128/256')
     if win_pair_no_calls and not win_pair:
         ap.error('--win-pair-no-calls requires --win-pair')
     if args.cmd == 'asm':

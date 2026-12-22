@@ -15,6 +15,14 @@ if [ "$WIDTH" = "128" ]; then
     OUTFILE="$R/softfloat_rt_128_winpair.s"
     LLC_WIDTH="-vsa32-width=128 -vsa32-winpair"
   fi
+elif [ "$WIDTH" = "256" ]; then
+  if [ "${VSA32_WIN_PAIR:-1}" = 0 ]; then
+    OUTFILE="$R/softfloat_rt.s"
+    LLC_WIDTH="-vsa32-width=256 -vsa32-nowin"
+  else
+    OUTFILE="$R/softfloat_rt_256_winpair.s"
+    LLC_WIDTH="-vsa32-width=256 -vsa32-winpair"
+  fi
 else
   OUTFILE="$R/softfloat_rt.s"
   LLC_WIDTH=""

@@ -350,10 +350,10 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     if (win_pair_env && win_pair_env[0] && !win_pair_explicit)
-        win_pair = (width == 128) ? (strcmp(win_pair_env, "0") != 0) : -1;
-    if (win_pair < 0) win_pair = (width == 128);
-    if (win_pair && width != 128) {
-        fprintf(stderr, "--win-pair / VSA32_WIN_PAIR 仅支持 --width 128\n");
+        win_pair = (width == 128 || width == 256) ? (strcmp(win_pair_env, "0") != 0) : -1;
+    if (win_pair < 0) win_pair = (width == 128 || width == 256);
+    if (win_pair && width != 128 && width != 256) {
+        fprintf(stderr, "--win-pair 仅支持 --width 128/256\n");
         return 1;
     }
     vsa_win_pair = win_pair;

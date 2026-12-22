@@ -27,26 +27,46 @@ FCEUX_SRC=${FCEUX_SRC:-/home/sdark/vsa32/fceux-am}
 BASE_BUILD=${VSA32_BUILD:-/home/sdark/vsa32/build}
 CHAR=${FCEUX_CHAR:-0}
 GAME=${GAME:-mario}
-if [ "$CHAR" = "1" ]; then BUILD=$BASE_BUILD/fceux_am_char; else BUILD=$BASE_BUILD/fceux_am; fi
+WIDTH=${VSA32_WIDTH:-128}
+if [ "$WIDTH" = "256" ]; then
+  if [ "$CHAR" = "1" ]; then BUILD=$BASE_BUILD/fceux_am256_char; else BUILD=$BASE_BUILD/fceux_am256; fi
+else
+  if [ "$CHAR" = "1" ]; then BUILD=$BASE_BUILD/fceux_am_char; else BUILD=$BASE_BUILD/fceux_am; fi
+fi
 RDIR=${VSA32_RUNTIME:-$HERE/../runtime}
 SDIR=$BUILD/s
-WIDTH=128
 WIN_PAIR=${VSA32_WIN_PAIR:-1}
-if [ "$WIN_PAIR" != "0" ]; then
+if [ "$WIDTH" = "256" ]; then
+  if [ "$WIN_PAIR" != "0" ]; then
+    LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=$WIDTH -vsa32-winpair"
+    CRT0="$HERE/crt0_256_winpair_am.s"
+    WIN_ASM="--win-pair"; WIN_EMU="--win-pair"
+    FDIR=${FCEUX_S_DIR:-$BASE_BUILD/fceux_rtos/fceux_s_256_win}
+    PCINC=32
+  else
+    LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=$WIDTH -vsa32-nowin"
+    CRT0="$HERE/../am/src/crt0.s"
+    WIN_ASM="--no-win-pair"; WIN_EMU="--no-win-pair"
+    FDIR=${FCEUX_S_DIR:-$BASE_BUILD/fceux_rtos/fceux_s_256}
+    PCINC=32
+  fi
+elif [ "$WIN_PAIR" != "0" ]; then
   LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=$WIDTH -vsa32-winpair"
   CRT0="$HERE/crt0_128_winpair_am.s"
   WIN_ASM="--win-pair"; WIN_EMU="--win-pair"
   FDIR=${FCEUX_S_DIR:-$BASE_BUILD/fceux_rtos/fceux_s_win}
+  PCINC=16
 else
   LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=$WIDTH -vsa32-nowin"
   CRT0="$HERE/../am/src/crt0.s"
   WIN_ASM=""; WIN_EMU=""
   FDIR=${FCEUX_S_DIR:-$BASE_BUILD/fceux_rtos/fceux_s}
+  PCINC=16
 fi
 mkdir -p "$SDIR" "$FDIR" "$BUILD"
 AM_INC="-I$HERE/../am/include"
 SUP_CFLAGS="-Os $AM_INC -S -emit-llvm -target riscv32-unknown-elf -march=rv32im -mabi=ilp32 \
- -ffreestanding -fno-builtin -fno-common -Wno-everything -DVSA32_PC_INC=16 -DVSA_FCEUX_REALTIME"
+ -ffreestanding -fno-builtin -fno-common -Wno-everything -DVSA32_PC_INC=$PCINC -DVSA_FCEUX_REALTIME"
 FCEUX_INC="-I$HERE/../am/include -I$FCEUX_SRC/nes/gen -I$FCEUX_SRC/src \
  -I$FCEUX_SRC/src/drivers/sdl -I$FCEUX_SRC/src/boards"
 FCEUX_DEFS="-DPSS_STYLE=1 -DFRAMESKIP -D__NO_FILE_SYSTEM__"
@@ -57,7 +77,7 @@ FCEUX_CFLAGS="-Os $FCEUX_INC $FCEUX_DEFS -target riscv32-unknown-elf -march=rv32
 FCEUX_VIDEO_CHAR=0
 emit_s() { "$LLC" $LLCFLAGS "$1" -o "$2"; }
 
-echo "[fceux-am] compile FCEUX-AM -> VSA32-128 $( [ "$WIN_PAIR" = "0" ] && echo nowin || echo window+winpair ) (char=$CHAR, cached in $FDIR)"
+echo "[fceux-am] compile FCEUX-AM -> VSA32-$WIDTH $( [ "$WIN_PAIR" = "0" ] && echo nowin || echo window+winpair ) (char=$CHAR, cached in $FDIR)"
 fceux_s=""; n_new=0; n_old=0
 for src in $(find "$FCEUX_SRC/src" -name '*.cpp' -o -name '*.c'); do
   rel=${src#"$FCEUX_SRC"/}; tag=$(echo "$rel" | tr '/' '_')

@@ -71,6 +71,19 @@ elif [ "$WIDTH" = 128 ]; then
   WP_LLC="-vsa32-winpair=false"
   WP_ASM="--no-win-pair"
   WP_EMU="--no-win-pair"
+elif [ "$WIDTH" = "256" ]; then
+  if [ "$WIN_PAIR" != 0 ]; then
+    WP_LLC="-vsa32-winpair"
+    WP_ASM="--win-pair"
+    WP_EMU="--win-pair"
+    CRT0="/home/sdark/vsa32/abstract-machine/runtime/crt0_256_winpair.s"
+    LIBC_DEF="/home/sdark/vsa32/abstract-machine/runtime/libc_rt_256_winpair"
+    SF_DEF="/home/sdark/vsa32/abstract-machine/runtime/softfloat_rt_256_winpair.s"
+  else
+    WP_LLC="-vsa32-nowin"
+    WP_ASM="--no-win-pair"
+    WP_EMU="--no-win-pair"
+  fi
 fi
 LLC_EXTRA="${LLC_EXTRA-$LLC_EXTRA_DEF} $WIDTH_LLC $WP_LLC"
 # 编译期目标内存档（与仿真器运行期 --mem-profile 不是同一参数）：

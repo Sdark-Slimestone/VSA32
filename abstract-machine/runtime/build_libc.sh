@@ -15,6 +15,14 @@ if [ "$WIDTH" = "128" ]; then
     OUTDIR="$R/libc_rt_128_winpair"
     LLC_WIDTH="-vsa32-width=128 -vsa32-winpair"
   fi
+elif [ "$WIDTH" = "256" ]; then
+  if [ "${VSA32_WIN_PAIR:-1}" = 0 ]; then
+    OUTDIR="$R/libc_rt"
+    LLC_WIDTH="-vsa32-width=256 -vsa32-nowin"
+  else
+    OUTDIR="$R/libc_rt_256_winpair"
+    LLC_WIDTH="-vsa32-width=256 -vsa32-winpair"
+  fi
 else
   OUTDIR="$R/libc_rt"
   LLC_WIDTH=""

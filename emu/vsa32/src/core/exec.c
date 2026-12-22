@@ -973,7 +973,7 @@ int isa_exec_once(void) {
     for (int i = 0; i < nxops; i++) {
       if (xops[i].tag == 1) {
         int ok = 0;
-        if (vsa_win_pair && vsa_width == 128 && raw_slots == 2 &&
+        if (vsa_win_pair && raw_slots == 2 &&
             nbops == 1 && npops == 0 && nxops == 1 &&
             xops[0].tag == 1 && bops[0].lane == 0) {
           uint32_t guard = (uint32_t)(bits64(b, 32, 4) & 0xFu);

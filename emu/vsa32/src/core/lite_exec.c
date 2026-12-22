@@ -122,7 +122,7 @@ int lite_exec_once(void) {
     if (cpu.sreg[7] != 0) return isa_exec_once(); /* virtual mode -> reference */
     if (raw_slots > 1) {
       int ok = 0;
-      if (vsa_win_pair && vsa_width == 128 && raw_slots == 2 &&
+      if (vsa_win_pair && raw_slots == 2 &&
           nbops == 1 && npops == 0 && bops[0].lane == 0) {
         uint32_t guard = (uint32_t)(bits64(b, 32, 4) & 0xFu);
         uint32_t guard_b1 = (uint32_t)(bits64(b, 68, 4) & 0xFu);

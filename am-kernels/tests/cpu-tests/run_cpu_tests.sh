@@ -33,6 +33,10 @@ if [ "$WIDTH" = "128" ] && [ "$WIN_PAIR" != "0" ]; then
   LLCFLAGS="$LLCFLAGS -vsa32-winpair"
   CRT0="$H/abstract-machine/os/crt0_128_winpair_am.s"
   WIN_ASM="--win-pair"; WIN_EMU="--win-pair"
+elif [ "$WIDTH" = "256" ] && [ "$WIN_PAIR" != "0" ]; then
+  LLCFLAGS="$LLCFLAGS -vsa32-winpair"
+  CRT0="$H/abstract-machine/os/crt0_256_winpair_am.s"
+  WIN_ASM="--win-pair"; WIN_EMU="--win-pair"
 else
   LLCFLAGS="$LLCFLAGS -vsa32-nowin"
   WIN_ASM=""; WIN_EMU=""
