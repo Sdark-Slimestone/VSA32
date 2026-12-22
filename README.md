@@ -910,6 +910,25 @@ A/B 实测（ysyx timing、window16、8×8 APB、固定 B 槽位、自动预取 
 profile 版在 CoreMark/MicroBench 保持默认/最优，在 Dhrystone 拿到关闭 ifconv 的最优值（比默认少 586 cycles）；代价是需要对每个程序/基准做一次训练 profile。工作区脚本：`tools/ifconv_profile.py`；仿真器选项 `--pc-profile`。
 
 
+### 23.7 profile if-conversion 在大分支惩罚下的表现
+
+同一组二进制，改变 `--branch-penalty`：
+
+| penalty | 基准 | 默认 ifconv | profile ifconv | ifconv 关 |
+|---:|---|---:|---:|---:|
+| 4 | CoreMark | 3,901,164 | **3,901,164** | 3,908,114 |
+| 4 | Dhrystone | 976,367 | **974,995** | 974,995 |
+| 4 | MicroBench | 4,004,904 | **4,004,904** | 4,008,097 |
+| 8 | CoreMark | 3,931,488 | **3,931,488** | 3,945,354 |
+| 8 | Dhrystone | 981,991 | **979,047** | 979,047 |
+| 8 | MicroBench | 4,036,224 | **4,036,224** | 4,042,690 |
+| 16 | CoreMark | 3,992,136 | **3,992,136** | 4,019,834 |
+| 16 | Dhrystone | 993,239 | **987,151** | 987,151 |
+| 16 | MicroBench | 4,098,864 | **4,098,864** | 4,111,530 |
+
+profile 版在三个基准×三个惩罚下都拿到了 `默认/关闭` 中的更优者：CoreMark/MicroBench 保持默认最优，Dhrystone 保持关闭最优。相对 ifconv 关闭的收益随惩罚增大：CoreMark −0.18%（4）/−0.35%（8）/−0.69%（16），MicroBench −0.08%/−0.16%/−0.31%；Dhrystone 相对默认少 1,372/2,944/6,088 cycles。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark
