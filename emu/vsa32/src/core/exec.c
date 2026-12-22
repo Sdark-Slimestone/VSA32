@@ -375,7 +375,7 @@ static int aau_pump(CPU_State *s, int *tinfo) {
 
 // ------------------------------------------------------- 执行一个 bundle
 // Lightweight per-PC conditional-branch profile (--branch-profile FILE).
-typedef struct { uint32_t pc, total, taken, mispred; } BranchProf;
+typedef struct { uint32_t pc, total, taken, mispred, tmispred, ntmispred; } BranchProf;
 #define BRANCH_PROF_ENTRIES 65536
 static BranchProf branch_prof[BRANCH_PROF_ENTRIES];
 static int branch_prof_used = 0;
@@ -385,7 +385,9 @@ static void vsa_branch_profile_note(uint32_t pc, int taken, int mispred) {
   for (int n = 0; n < BRANCH_PROF_ENTRIES; n++) {
     BranchProf *e = &branch_prof[(h + n) & (BRANCH_PROF_ENTRIES - 1)];
     if (e->total == 0 || e->pc == pc) {
-      e->pc = pc; e->total++; if (taken) e->taken++; if (mispred) e->mispred++;
+      e->pc = pc; e->total++; if (taken) { e->taken++; if (mispred) e->tmispred++; }
+      else if (mispred) e->ntmispred++;
+      if (mispred) e->mispred++;
       branch_prof_used++;
       return;
     }
@@ -397,7 +399,7 @@ void vsa_branch_profile_dump(const char *path) {
   if (!f) return;
   for (int i = 0; i < BRANCH_PROF_ENTRIES; i++) {
     BranchProf *e = &branch_prof[i];
-    if (e->total) fprintf(f, "%08x %u %u %u\n", e->pc, e->taken, e->total, e->mispred);
+    if (e->total) fprintf(f, "%08x %u %u %u %u %u\n", e->pc, e->taken, e->total, e->mispred, e->tmispred, e->ntmispred);
   }
   fclose(f);
 }

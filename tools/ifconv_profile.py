@@ -45,13 +45,19 @@ def main():
     prof = {}
     for line in pfile.read_text().splitlines():
         p = line.split()
-        if len(p) != 4: continue
+        if len(p) not in (4, 6): continue
         pc = int(p[0], 16)
         if pc in ordmap:
-            prof[ordmap[pc]] = tuple(int(x) for x in p[1:4])
+            vals = tuple(int(x) for x in p[1:4])
+            if len(p) == 6:
+                vals = (vals[0], vals[1], vals[2], int(p[4]), int(p[5]))
+            else:
+                vals = (vals[0], vals[1], vals[2], 0, 0)
+            prof[ordmap[pc]] = vals
     with ofile.open('w') as f:
-        for (fn, idx), (taken, total, mispred) in sorted(prof.items()):
-            f.write(f'{fn} {idx} {taken} {total} {mispred}\n')
+        for (fn, idx), vals in sorted(prof.items()):
+            taken, total, mispred, tmispred, ntmispred = vals
+            f.write(f'{fn} {idx} {taken} {total} {mispred} {tmispred} {ntmispred}\n')
     print(f'{sfile}: branches={len(branches)}, profiled={len(prof)} -> {ofile}')
 if __name__ == '__main__':
     main()
