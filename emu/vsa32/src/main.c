@@ -111,6 +111,7 @@ int main(int argc, char *argv[]) {
     const char *input_env = getenv("VSA32_INPUT");
     int width = 256;
     int win_pair = -1;
+    int win_pair_explicit = 0;
     int t_enable = 0, t_pipe = 5, t_resolve_mem = 0, t_profile = 1;
     int t_branch_penalty = -1;
     const char *pc_profile_path = NULL;
@@ -122,8 +123,6 @@ int main(int argc, char *argv[]) {
     const char *win_pair_env = getenv("VSA32_WIN_PAIR");
     if (timing_env && timing_env[0] && strcmp(timing_env, "0") != 0)
         t_enable = 1;
-    if (win_pair_env && win_pair_env[0])
-        win_pair = strcmp(win_pair_env, "0") != 0;
     if (width_env && width_env[0]) {
         char *wend = NULL;
         long wv = strtol(width_env, &wend, 0);
@@ -185,9 +184,9 @@ int main(int argc, char *argv[]) {
         } else if (strcmp(argv[i], "--stats") == 0) {
             stats = 1;
         } else if (strcmp(argv[i], "--win-pair") == 0) {
-            win_pair = 1;
+            win_pair = 1; win_pair_explicit = 1;
         } else if (strcmp(argv[i], "--no-win-pair") == 0) {
-            win_pair = 0;
+            win_pair = 0; win_pair_explicit = 1;
         } else if (strcmp(argv[i], "--nvboard") == 0) {
             nvboard = 1;
         } else if (strcmp(argv[i], "--tty-input") == 0) {
@@ -350,6 +349,8 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "不支持的包宽: %d（支持 128 / 256）\n", width);
         return 1;
     }
+    if (win_pair_env && win_pair_env[0] && !win_pair_explicit)
+        win_pair = (width == 128) ? (strcmp(win_pair_env, "0") != 0) : -1;
     if (win_pair < 0) win_pair = (width == 128);
     if (win_pair && width != 128) {
         fprintf(stderr, "--win-pair / VSA32_WIN_PAIR 仅支持 --width 128\n");
