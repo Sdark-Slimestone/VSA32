@@ -910,6 +910,10 @@ A/B 实测（ysyx timing、window16、8×8 APB、固定 B 槽位、自动预取 
 profile 版在 CoreMark/MicroBench 保持默认/最优，在 Dhrystone 拿到关闭 ifconv 的最优值（比默认少 586 cycles）；代价是需要对每个程序/基准做一次训练 profile。工作区脚本：`tools/ifconv_profile.py`；仿真器选项 `--pc-profile`。
 
 
+
+自动集成：
+un_bench.sh 支持 VSA32_IFCONV_PGO=1，会自动编训练版（ifconv off）→ 跑 --pc-profile → 映射 → 再编带 profile 的正式版；输出目录下生成 pgo_train/、ifconv.prof、pgo_profile.log。
+
 ### 23.7 profile if-conversion 在大分支惩罚下的表现
 
 同一组二进制，改变 `--branch-penalty`：

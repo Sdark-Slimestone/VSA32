@@ -104,6 +104,32 @@ if [ "$WANTSIM" = "--both" ] || [ "$WANTSIM" = "--sim" ] || [ "$BOTH" = "1" ]; t
 fi
 OUT=${OUT:-$OUT_DEF}
 mkdir -p "$OUT"
+
+# Optional two-pass profile-guided if-conversion (PGO):
+#   VSA32_IFCONV_PGO=1 bash run_bench.sh <bench> ...
+#   1) build a training binary with -vsa32-disable-ifconv;
+#   2) run it with --timing and --pc-profile to collect per-PC branch stats;
+#   3) map PCs to (function, branch ordinal) with tools/ifconv_profile.py;
+#   4) rebuild the real binary with -vsa32-ifconv-profile.
+if [ "${VSA32_IFCONV_PGO:-0}" = "1" ] && [ "${VSA32_IFCONV_PGO_STAGE:-}" != "train" ]; then
+  case " $LLC_EXTRA " in
+    *" -vsa32-ifconv-profile="*) ;;
+    *)
+      TRAIN_OUT="$OUT/pgo_train"
+      VSA32_IFCONV_PGO_STAGE=train OUT="$TRAIN_OUT" \
+        LLC_EXTRA="$LLC_EXTRA -vsa32-disable-ifconv" \
+        bash "$0" "$NAME" "$OPT" "$ITER" > "$OUT/pgo_train.log" 2>&1
+      PROFILE_RAW="$OUT/ifconv.prof.raw"
+      PROFILE="$OUT/ifconv.prof"
+      "$EMU" $WIDTH_EMU $WP_EMU --windows "${VSA32_WINDOWS:-16}" --timing \
+        --mem-profile "${VSA32_PGO_MEM:=ysyx}" --pc-profile "$PROFILE_RAW" \
+        --max "${VSA32_PGO_MAX:-100000000}" "$TRAIN_OUT/all.bin" \
+        > "$OUT/pgo_profile.log" 2>&1
+      python3 "$VSA/ifconv_profile.py" "$TRAIN_OUT/all.s" "$PROFILE_RAW" "$PROFILE"
+      LLC_EXTRA="$LLC_EXTRA -vsa32-ifconv-profile=$PROFILE"
+      ;;
+  esac
+fi
 INC="-I/home/sdark/vsa32/abstract-machine/runtime/include -I$BENCH/include -I$BENCH/coremark/include -I$BENCH/coremark/src -I$BENCH/microbench/include -I$BENCH/microbench/src"
 COMMON="-ffreestanding -fno-builtin -w $INC"
 LLVMFLAGS="-S -emit-llvm -target riscv32-unknown-elf -march=rv32im -mabi=ilp32"
