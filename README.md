@@ -870,6 +870,15 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 8 周期下 ifconv 开/关差：CoreMark −0.35%（开好 13,866 cycles）、MicroBench −0.16%（开好 6,466）、Dhrystone +0.30%（关好 2,944）。惩罚越高，CoreMark/MicroBench 的 ifconv 相对收益继续扩大；Dhrystone 在当前阻塞模型下反而继续是关闭略好。
 
 
+### 23.5 轻量静态站点过滤尝试（未改默认）
+
+尝试在 if-conversion 中按站点增加静态过滤（均做成 A/B 参数，默认关闭）：拒绝含访存的臂（no-mem/no-load/no-store）、只保留 B 形态单臂（one-mode=a/b）、只保留布局 fallthrough 单臂（one-fallthrough）、单臂 bundle 成本门限（onearm-cost）、单臂长度阈值（onearm-max=1/2）。
+
+结果：这些过滤都不能同时赢三个 benchmark——no-mem/nostore 让 MicroBench 略好（约 −485 cycles）但丢 Dhrystone/CoreMark 收益；one-mode=a 同样；onearm-max=1 退回到 ifconv 关闭；one-fallthrough 无变化；onearm-cost 等价于关闭单臂转换。默认保持 if-conversion 原策略，仅把布尔树降级默认关闭（`VSA32DisableBoolLower=true`）和 `removeFallthroughJumps` 后处理留下。
+
+结论：要做到“按站点挑难预测短臂”，静态规则不够，需要站点级 profile（分支 taken/mispred）或 PGO 分支权重；否则只能在 Dhrystone 类与 CoreMark/MicroBench 类之间折中。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark
