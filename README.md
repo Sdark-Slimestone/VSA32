@@ -879,6 +879,37 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 结论：要做到“按站点挑难预测短臂”，静态规则不够，需要站点级 profile（分支 taken/mispred）或 PGO 分支权重；否则只能在 Dhrystone 类与 CoreMark/MicroBench 类之间折中。
 
 
+### 23.6 站点级 profile 引导 if-conversion（已实现）
+
+工具链现在支持轻量 profile 流程：
+
+1. 用 `-vsa32-disable-ifconv` 编译训练二进制；
+2. 仿真器运行：
+   ```bash
+   vsa32 --timing --mem-profile ysyx --windows 16 --pc-profile /tmp/prof.txt app.bin
+   ```
+   `--pc-profile` 输出每 PC 条件分支的 `taken total mispred`；
+3. 映射到编译器站点（函数名 + 函数内条件分支序号）：
+   ```bash
+   python3 tools/ifconv_profile.py train/all.s /tmp/prof.txt /tmp/ifprof.txt
+   ```
+4. 编译目标程序时传入：
+   ```bash
+   LLC_EXTRA="-vsa32-ifconv-profile=/tmp/ifprof.txt"
+   ```
+   编译器按站点 profile 检查 `mispred/total`（默认门槛 0.03）与 guard 假率成本，只转换预计划算的短臂；无 profile 时保持原策略。
+
+A/B 实测（ysyx timing、window16、8×8 APB、固定 B 槽位、自动预取 off）：
+
+| 基准 | 默认 ifconv | profile ifconv | ifconv 关 |
+|---|---:|---:|---:|
+| CoreMark | 3,886,002 | **3,886,002** | 3,889,494 |
+| Dhrystone | 973,555 | **972,969** | 972,969 |
+| MicroBench | 3,989,244 | **3,989,244** | 3,991,060 |
+
+profile 版在 CoreMark/MicroBench 保持默认/最优，在 Dhrystone 拿到关闭 ifconv 的最优值（比默认少 586 cycles）；代价是需要对每个程序/基准做一次训练 profile。工作区脚本：`tools/ifconv_profile.py`；仿真器选项 `--pc-profile`。
+
+
 ## 贡献与署名
 
 - 项目设想、需求提出：sdark

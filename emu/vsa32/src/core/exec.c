@@ -374,6 +374,34 @@ static int aau_pump(CPU_State *s, int *tinfo) {
 }
 
 // ------------------------------------------------------- 执行一个 bundle
+// Lightweight per-PC conditional-branch profile (--branch-profile FILE).
+typedef struct { uint32_t pc, total, taken, mispred; } BranchProf;
+#define BRANCH_PROF_ENTRIES 65536
+static BranchProf branch_prof[BRANCH_PROF_ENTRIES];
+static int branch_prof_used = 0;
+
+static void vsa_branch_profile_note(uint32_t pc, int taken, int mispred) {
+  uint32_t h = (pc * 2654435761u) & (BRANCH_PROF_ENTRIES - 1);
+  for (int n = 0; n < BRANCH_PROF_ENTRIES; n++) {
+    BranchProf *e = &branch_prof[(h + n) & (BRANCH_PROF_ENTRIES - 1)];
+    if (e->total == 0 || e->pc == pc) {
+      e->pc = pc; e->total++; if (taken) e->taken++; if (mispred) e->mispred++;
+      branch_prof_used++;
+      return;
+    }
+  }
+}
+
+void vsa_branch_profile_dump(const char *path) {
+  FILE *f = fopen(path, "w");
+  if (!f) return;
+  for (int i = 0; i < BRANCH_PROF_ENTRIES; i++) {
+    BranchProf *e = &branch_prof[i];
+    if (e->total) fprintf(f, "%08x %u %u %u\n", e->pc, e->taken, e->total, e->mispred);
+  }
+  fclose(f);
+}
+
 // ---------------- timing model: per-bundle analysis / commit ---------------
 typedef struct {
   int ctrl_kind;   // 0 none, 1 bcc, 2 jal, 3 jalr, 4 redirect (mret/eret)
@@ -393,6 +421,7 @@ typedef struct {
   uint64_t w_lat[16];
   uint64_t t0, issue;
   uint64_t w_loaduse, w_muldiv, w_serialize, w_other, w_memport, w_mova;
+  uint32_t pc;
 } VsaPlan;
 
 static void plan_write(VsaPlan *p, int kind, int idx, int type, uint64_t lat) {
@@ -455,6 +484,7 @@ static void timing_analyze(VsaPlan *p, BIns *bops, int nbops, PIns *pops,
   p->wb_occ = 1;
   p->paired_ret = paired_ret ? 1 : 0;
   uint64_t t = old->cycle;
+  p->pc = pc;
   p->t0 = t;
   p->pred_next = pc + (uint32_t)bsz;
   int r_kind[64], r_idx[64], nr = 0;
@@ -745,6 +775,8 @@ static uint64_t timing_commit(VsaPlan *p, uint32_t nextpc, int taken,
       tm->gpr_type[rd] = 1;
     }
   }
+  if (p->ctrl_kind == 1)
+    vsa_branch_profile_note(p->pc, taken, mispred);
   (void)old;
   (void)next;
   vsa_last_commit = 1;

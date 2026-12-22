@@ -47,6 +47,7 @@ static void usage(const char *argv0) {
             "  --pipe 5|6     流水线级数（默认 5）\n"
             "  --branch-resolve ex|mem  分支解析级（默认 ex）\n"
             "  --branch-penalty N  覆盖分支误预测清空周期（默认按流水级/解析级）\n"
+            "  --pc-profile FILE  输出每 PC 条件分支统计（--timing 时含误预测）\n"
             "  --mem-profile sram|ysyx|psram|flash  内存延时档（默认 ysyx）\n"
             "  --if-latency/--load-latency/--store-latency/--mul-latency/--div-latency/--pf-latency N\n"
             "  --pf-port shared|separate  预取引擎与主流水共享/独立数据端口（默认 shared）\n"
@@ -112,6 +113,7 @@ int main(int argc, char *argv[]) {
     int win_pair = -1;
     int t_enable = 0, t_pipe = 5, t_resolve_mem = 0, t_profile = 1;
     int t_branch_penalty = -1;
+    const char *pc_profile_path = NULL;
     int t_if = -1, t_load = -1, t_store = -1, t_mul = -1, t_div = -1, t_pf = -1;
     int t_pf_sep = 0, t_pf_serial = 0, t_pipe_fill = 0, t_wb_ports = 0;
     int t_branch = 2, t_bprofile = 0, t_lc = 4;
@@ -232,6 +234,8 @@ int main(int argc, char *argv[]) {
             t_resolve_mem = (strcmp(v, "mem") == 0);
         } else if ((v = opt_value(argc, argv, &i, "--branch-penalty"))) {
             t_branch_penalty = atoi(v);
+        } else if ((v = opt_value(argc, argv, &i, "--pc-profile"))) {
+            pc_profile_path = v;
         } else if ((v = opt_value(argc, argv, &i, "--mem-profile"))) {
             if (strcmp(v, "sram") == 0) t_profile = 0;
             else if (strcmp(v, "ysyx") == 0) t_profile = 1;
@@ -416,6 +420,7 @@ int main(int argc, char *argv[]) {
             vsa_tty_input_poll((unsigned long long)cpu.cycle);
     }
     if (trace_fp) fclose(trace_fp);
+    if (pc_profile_path) vsa_branch_profile_dump(pc_profile_path);
     if (vsa_tty_input_enabled) {
         vsa_tty_input_shutdown();
         vsa_tty_input_enabled = 0;

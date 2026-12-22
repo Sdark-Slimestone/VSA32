@@ -116,7 +116,8 @@ extern int vsa_dcache_line_bits;
 extern int vsa_dcache_set_bits;
 extern int vsa_dcache_ways;
 extern int vsa_dcache_hit_lat;
-int vsa_set_width(int width);   // 0 ok, -1 unsupported
+int vsa_set_width(int width);
+void vsa_branch_profile_dump(const char *path);   // 0 ok, -1 unsupported
 // Opt-in 128 window ABI: exact `jal r15,target | win 1` and
 // `jalr r0,r31,0 | win -1` bundles are accepted atomically (default off).
 extern int vsa_win_pair;
