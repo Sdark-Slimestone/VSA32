@@ -28,13 +28,19 @@ else
 endif
 
 ALL_SRCS = $(shell find src -name "*.c")
-SOURCES = $(filter-out $(MAIN_SRC), $(ALL_SRCS))
+SOURCES = $(filter-out $(MAIN_SRC) src/main_simple.c, $(ALL_SRCS))
 OBJECTS = $(patsubst src/%.c, build/%.o, $(SOURCES))
 
 TARGET = build/$(TARGET_LIB)
 SO_TARGET = build/$(SO_TARGET_LIB)
 
 all: $(TARGET) $(SO_TARGET) $(EXECUTABLE)
+
+SIMPLE_EXECUTABLE = vsa32-simple
+.PHONY: simple
+simple: $(SIMPLE_EXECUTABLE)
+$(SIMPLE_EXECUTABLE): src/main_simple.c $(TARGET)
+	$(CC) $(CFLAGS) $< -o $@ $(TARGET) $(LIBS)
 
 dev: CFLAGS = -g -Wall -Isrc -Wall -Wextra $(OPTFLAGS)
 dev: all
