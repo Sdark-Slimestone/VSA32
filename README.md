@@ -176,13 +176,13 @@ bash build_softfloat.sh
   - `AM_INPUT_KEYBRD` 从 `0x10100000` 取事件并用 SDL scancode→AM 键码表映射（0=AM_KEY_NONE）。
   - `AM_GPU_CONFIG/STATUS/FBDRAW`：640×480、RGB32，FBDRAW 用批量寄存器一次拷贝矩形；`sync` 触发 NVBoard 呈现。
   - `AM_AUDIO_CONFIG.present=false`（FCEUX 关闭声音）。
-- **128 位 nowin OS/RT-Thread 编译 `runtime.c` 必须带 `-DVSA32_PC_INC=16`**（256 位默认 32）。它决定 ECALL 返回时 mepc += 多少字节；错的 bundle 会使 `yield()`/定时器切回后跑飞。
+- **nowin OS/RT-Thread 编译 `runtime.c` 必须带 `-DVSA32_PC_INC=16`**。它决定 ECALL 返回时 mepc += 16 字节；错的 bundle 会使 `yield()`/定时器切回后跑飞。
 - `oslink.py` 修复弱符号覆盖：丢弃重复弱定义时只重命名弱定义标签/directive，不重命名同文件内的调用点；这样 `__vsa_irq_switch`/`vsa_coop_yield`/`rt_hw_console_output` 才能被强定义真正覆盖（此前同文件调用会绑到死弱桩）。
 
 ### 8.3 RT-Thread 交互
 
 - 128 位独立 shell 构建/验证：`bash ~/vsa32/abstract-machine/os/run_rtthread_128.sh`（默认用 `rtthread/shell_input.txt` 跑 version/help/ps；`BUILD_ONLY=1` 只编译）。
-- RT-Thread 128 与 256 位构建使用不同的 bundle 步长；`run_rtthread_128.sh` 已自动带 `-DVSA32_PC_INC=16`。
+- RT-Thread 构建固定使用 128 位包步长；`run_rtthread_128.sh` 已自动带 `-DVSA32_PC_INC=16`。
 - UART 空轮询用 `rt_thread_yield()`（`rtthread/uart.c`），NVBoard 键盘输入由 `event.cpp` → UART RX 回调队列送入。
 - 合并镜像（RT-Thread + FCEUX）里 tshell 与 FCEUX 线程同为优先级 20；FCEUX 时间片设为 `0x7fffffff`，靠 `vsa_coop_yield()` 在 `AM_INPUT_KEYBRD`/GPU sync 时主动 `rt_thread_yield()`，避免定时器中断抢占切换路径问题；shell 在 FCEUX 让出时运行。
 
@@ -227,7 +227,7 @@ bash build_softfloat.sh
   - 原解释器 6.54s，`--lite` 1.56s → **约 4.2×**；
   - 两者 20M cycles 的完整 stdout 逐字节相同（30,885 字节，`cycles=20000000 exit=0 halted=0 error=0`）；
   - `rtlib_test`（128 win-pair + UART `--input`）old/lite 输出与 cycles（834）完全相同；
-  - RT-Thread 256 shell（`--input shell_input.txt --max 600000`，覆盖 X/SYS/trap 回退路径）old/lite 输出与 cycles（599987）完全相同；
+  
   - 字符版 160M cycles 已能到 Mario 标题 ASCII 画面（约 20 秒含构建，纯仿真约 12 秒）。
 - 用法：`VSA32_LITE=1 make vsa32-fceux-char`（或 `VSA32_LITE=1 make vsa32-fceux-am` / `VSA32_LITE=1 make vsa32-fceux`）。不带该环境变量时仍用原解释器。
 - 进一步优化方向：解码缓存（PC→B/P 解码结果）、`gpr_read/write` 内联与 nowin/无旋转快路径、更大步长主循环、UART 输出缓冲。
@@ -618,7 +618,7 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 ```
 
 
-**B 车道固定分工（v0.17）**：128 位包中 B0 为全功能槽（ALU/访存/MUL/DIV/控制流/SYSTEM），B1 只做 ALU/load-store/guard（禁止 MUL/DIV、branch/JAL/JALR 和 SYSTEM）；256 位包的 B2/B3 同 B1 轻量规则。非法槽位角色触发 ILLEGAL trap 3，EINFO=0xC0+lane。
+**B 车道固定分工（v0.17）**：B0 为全功能槽（ALU/访存/MUL/DIV/控制流/SYSTEM），B1 只做 ALU/load-store/guard（禁止 MUL/DIV、branch/JAL/JALR 和 SYSTEM）。非法槽位角色触发 ILLEGAL trap 3，EINFO=0xC0+lane。
 
 ## 20. AAU/数组加速与 D-cache 稀释实验结论
 
@@ -932,18 +932,6 @@ un_bench.sh 支持 VSA32_IFCONV_PGO=1，会自动编训练版（ifconv off）→
 
 profile 版在三个基准×三个惩罚下都拿到了 `默认/关闭` 中的更优者：CoreMark/MicroBench 保持默认最优，Dhrystone 保持关闭最优。相对 ifconv 关闭的收益随惩罚增大：CoreMark −0.18%（4）/−0.35%（8）/−0.69%（16），MicroBench −0.08%/−0.16%/−0.31%；Dhrystone 相对默认少 1,372/2,944/6,088 cycles。
 
-
-## 24. 256 位对齐 128 机制（2026-12-22）
-
-256 位现在按“128×2”对齐主要机制：
-
-- 窗口 ABI、win-pair 已在 256 打开（编译器 `-vsa32-width=256 -vsa32-winpair`，汇编器/仿真器允许 256 `--win-pair`）；
-- 新增 256 专用 `crt0_256_winpair.s` / `crt0_256_winpair_am.s`（虚拟窗口 handler 用 `trap_cw` 动态窗口号、EPC 增量 32、谓词打包、每窗 8 local/8-bit 谓词 bank）；
-- `build_libc.sh` / `build_softfloat.sh` 增加 256 分支：默认生成 `libc_rt_256_winpair` / `softfloat_rt_256_winpair.s`，`VSA32_WIN_PAIR=0` 生成 flat 256 `libc_rt` / `softfloat_rt.s`；
-- `run_bench.sh` 256 默认走 window ABI + winpair，CPU tests 256 同样默认 window+winpair；
-- 256 已实测：CoreMark 324,006、Dhrystone 65,347、MicroBench 382,649（C 仿真器）；256 CPU tests 39 PASS / 0 FAIL。
-
-限制：FCEUX AM 256 仍链接失败于 `jal offset out of range`（约 1.49MB，超出 ±1MB，和之前 nowin 大镜像同一个长调用限制）；需要先补长调用/veneer，暂时 FCEUX 仍保持 128 位。
 
 
 ## 贡献与署名

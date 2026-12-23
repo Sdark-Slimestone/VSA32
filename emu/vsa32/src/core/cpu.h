@@ -102,9 +102,8 @@ extern int vsa_trap_cause;
 extern int vsa_trap_info;
 extern int vsa_mem_stall;   // --mem-stall N (default 0 = baseline timing)
 
-// VSA32-128 width mode (--width 128 / env VSA32_WIDTH; default 256).
-// Layout globals let one binary emulate both widths; 256 is unchanged.
-extern int vsa_width;           // 256 (default) or 128
+// VSA32-128 fixed 16B package layout.
+extern int vsa_width;           // always 128
 extern int vsa_bsz;             // 32 or 16 bytes per package
 extern int vsa_nb, vsa_np, vsa_nx;
 extern int vsa_p_off, vsa_x_off, vsa_l_off, vsa_l_bits;
@@ -258,6 +257,7 @@ extern uint64_t vsa_last_issue;
 void vsa_timing_reset(void);
 void vsa_timing_plan_new(int area, const ApbStream *s);
 void vsa_timing_reset_stream(int area);
+uint64_t vsa_timing_pf_inflight_end(uint64_t t);
 uint64_t vsa_timing_demand_inflight(uint64_t t);
 void vsa_timing_shift_pf(uint64_t t, uint64_t d);
 int vsa_bp_predict(int kind, uint32_t pc, uint32_t ipc, int32_t imm, int rd,

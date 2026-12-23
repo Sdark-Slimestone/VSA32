@@ -6,10 +6,8 @@
 ## 1. 概述
 
 - 32 位通用寄存器、32 位地址空间、32 位定长指令字。
-- 指令以 **bundle（包）** 为单位执行，支持 **128 位**和 **256 位**两种包宽。
-  - 128 位：16 字节/包，2 个 B 车道 + 1 个 P 车道 + 1 个 X 车道。
-  - 256 位：32 字节/包，4 个 B 车道 + 2 个 P 车道 + 2 个 X 车道。
-- 字节序：小端。PC 以包对齐（128 位 16 字节，256 位 32 字节）；`JAL`/分支目标按 `vsa_pc_mask` 对齐。
+- 指令以 **bundle（包）** 为单位执行，固定 **128 位**包宽：16 字节/包，2 个 B 车道 + 1 个 P 车道 + 1 个 X 车道。
+- 字节序：小端。PC 以 16 字节包对齐；`JAL`/分支目标按 `vsa_pc_mask` 对齐。
 - 包内所有车道按 **先把结果写到 next 状态、包末统一提交** 的语义执行；同步异常取消整包；中断在包边界采样。
 - 版本号：v0.16 在 v0.15 基础上新增 X 车道 `SETROT`（tag 13）；`SRWR/SRRD` 访问旋转 SREG 的旧路径继续保留以兼容运行库/虚拟窗口 handler/旧二进制。
 
@@ -25,18 +23,9 @@
 | [119:100] | X0：20 位 X 车道 |
 | [127:120] | L 字段（8 位，必须为 0） |
 
-### 2.2 256 位包（32 字节）
+### 2.2 规则与限制
 
-| 位域 | 内容 |
-|---|---|
-| B0..B3 | 各 36 位：低 32 位指令 + 4 guard 位 |
-| P0..P1 | 从 bit 144、172 开始，各 28 位 |
-| X0..X1 | 从 bit 200、220 开始，各 20 位 |
-| L[255:240] | 16 位，必须为 0 |
-
-### 2.3 规则与限制
-
-- B 车道固定分工（v0.17）：**B0 全功能**（ALU、load/store、MUL/DIV、branch/JAL/JALR、0x73 SYSTEM/CSR）；**B1（以及 256 位的 B2/B3）只允许 ALU、load/store、guard**，禁止 MUL/DIV、控制转移和 0x73 SYSTEM/CSR。违反槽位角色触发 ILLEGAL trap 3，EINFO=0xC0+lane（lane 1..3）。
+- B 车道固定分工（v0.17）：**B0 全功能**（ALU、load/store、MUL/DIV、branch/JAL/JALR、0x73 SYSTEM/CSR）；**B1 只允许 ALU、load/store、guard**，禁止 MUL/DIV、控制转移和 0x73 SYSTEM/CSR。违反槽位角色触发 ILLEGAL trap 3，EINFO=0xC0+lane（lane 1）。
 - B 车道资源：每个包最多 1 条控制转移，最多 2 条访存，最多 1 条乘法/除法类指令；这些资源限制与槽位角色限制同时生效。
 - X 车道：每个包最多 1 条控制类 X 指令（含 `WIN/WAIT/SYS/ERET/SRRD/SRWR/ROT/SETROT/BAP/EAP`）；APB 类（`MOVA/PFSTRM/PFEND`）最多 2 条。
 - `WIN` 默认独占包；win-pair 模式下只允许精确的 `jal r15,target | win 1` 和 `jalr r0,r31,0 | win -1` 两种组合（均无 guard、其余槽为空）。`BAP/EAP` 必须独占包。
@@ -103,7 +92,7 @@
 
 ### 4.1 B 车道（32 位）
 
-**槽位角色（v0.17）**：B0 为全功能槽；B1（256 位的 B2/B3）为轻量槽，只允许 ALU（含移位/逻辑/立即数，不含 M 组乘除）、load/store 和 guard；控制转移（BRANCH/JAL/JALR）与 MUL/DIV 只能出现在 B0。`0x73` SYSTEM/CSR 仍须独占整个包，且只能放在 B0。非法槽位角色触发 trap cause 3，EINFO = 0xC0 + lane。
+**槽位角色（v0.17）**：B0 为全功能槽；B1 为轻量槽，只允许 ALU（含移位/逻辑/立即数，不含 M 组乘除）、load/store 和 guard；控制转移（BRANCH/JAL/JALR）与 MUL/DIV 只能出现在 B0。`0x73` SYSTEM/CSR 仍须独占整个包，且只能放在 B0。非法槽位角色触发 trap cause 3，EINFO = 0xC0 + lane。
 - B0：ALU-R/I、LOAD/STORE、BRANCH/JAL/JALR、MUL/DIV、SYSTEM(独占)
 - B1..：ALU-R/I（不含 M 组）、LOAD/STORE、guard
 
@@ -200,8 +189,8 @@ X 车道：`tag[19:16]` + `f[15:0]`。
 
 ## 5. 执行模型
 
-- 每个 bundle 先读取旧状态 `old`，在 `next` 上按 **B 车道（B0..B3）→ P 车道（P0..P1）→ X 车道（X0..X1）** 顺序执行；同包内读操作一律读 `old`，写操作写 `next`，包末原子提交。
-- 控制流：顺序 `nextpc = pc + pc_inc`（128 位 16，256 位 32）；分支/JAL/JALR 目标按 `vsa_pc_mask` 对齐。
+- 每个 bundle 先读取旧状态 `old`，在 `next` 上按 **B 车道（B0..B1）→ P 车道（P0）→ X 车道（X0）** 顺序执行；同包内读操作一律读 `old`，写操作写 `next`，包末原子提交。
+- 控制流：顺序 `nextpc = pc + 16`；分支/JAL/JALR 目标按 `vsa_pc_mask` 对齐。
 - 同步异常在包末精确提交：任一车道出错则整包取消（普通内存写延迟到包末提交，故不会被取消的包写出；MMIO 写也延迟）。中断在 bundle 边界采样，优先于该包的同步异常。
 - 旧式 trap（`TRAPVEC`）用于 `SYS` 退出、虚拟窗口 handler、APB 错误/数据缺失等；RISC-V 风格异常（`mtvec`）用于 `0x73` CSR/ECALL/EBREAK/MRET、非法指令等；两者共享部分 cause 编码。
 - 主要旧式 trap：cause 1=窗口上溢，2=窗口下溢，3=非法编码/结构（EINFO 见测试），4=预取数据缺失（EINFO=area），5=预取/AAU 错误（area），6=虚拟窗口推进（EINFO=±1）。
@@ -217,11 +206,11 @@ X 车道：`tag[19:16]` + `f[15:0]`。
 
 ## 6. ABI 与编译约定
 
-- **窗口 ABI**（`-vsa32-winpair` 默认，仅 128 位）：函数入口执行 `WIN +1`，出口执行 `WIN -1`；调用者参数放 `o0..o5`（r8..r13），被调方在 `i0..i5`（r24..r29）读参数；返回值在 `r8`（被调方 `i0`）；`r30 (i6)` 帧指针、`r14 (o6)` 栈指针；`g1..g7` 被调方保存；局部/谓词按窗口私有；超过 6 个固定参数走栈；16 字节栈对齐；i64/f64 占两个 4 字节片段；变参走栈。
+- **窗口 ABI**（`-vsa32-winpair` 默认）：函数入口执行 `WIN +1`，出口执行 `WIN -1`；调用者参数放 `o0..o5`（r8..r13），被调方在 `i0..i5`（r24..r29）读参数；返回值在 `r8`（被调方 `i0`）；`r30 (i6)` 帧指针、`r14 (o6)` 栈指针；`g1..g7` 被调方保存；局部/谓词按窗口私有；超过 6 个固定参数走栈；16 字节栈对齐；i64/f64 占两个 4 字节片段；变参走栈。
 - **无窗口 ABI**（`-vsa32-nowin`，用于 RT-Thread/旧 OS 构建）：不执行 `WIN`，无窗口深度限制；参数/返回寄存器同上；函数按需保存寄存器；与窗口 ABI 不能混链。
 - **win-pair**：128 位窗口模式下直接调用/返回可合并为 `jal r15,target | win 1` / `jalr r0,r31,0 | win -1`；配套启动代码 `crt0_128_winpair.s`（或 AM 版 `crt0_128_winpair_am.s`）提供 `__vsa_winpair_handler`；间接调用不配对，仍用普通 `WIN +1/-1`。
 - **旋转/SWP**：编译器 SWP 用 ROT + 旋转局部寄存器做软件流水；当前 128 位下默认 `VSA32_WIN_PAIR=1`、`VSA32_TARGET_MEM=off`（自动预取默认关闭）、自动 if-conversion/谓词/SWP；`SETROT` 用于配置/复位旋转，`ROT` 用于推进。
-- **软件栈/运行库**：`abstract-machine/runtime` 提供 crt0、虚拟窗口 handler、按需链接的 libc/softfloat；库有 256/128/winpair 变体，必须与编译选项同档。
+- **软件栈/运行库**：`abstract-machine/runtime` 提供 crt0、虚拟窗口 handler、按需链接的 libc/softfloat；库有独占/winpair 两种窗口变体，必须与编译选项同档。
 
 ## 7. 仿真器实现说明（非 ISA 语义）
 
@@ -232,7 +221,7 @@ X 车道：`tag[19:16]` + `f[15:0]`。
 
 ## 8. 参考实现与测试入口
 
-- 汇编/参考仿真：`python3 tools/vsa.py asm <in.s> -o <out.bin> [--width 128|256]`；`python3 tools/vsa.py run <bin> [--width ...] [--max N] [--input FILE]`。
+- 汇编/参考仿真：`python3 tools/vsa.py asm <in.s> -o <out.bin> [--width 128]`；`python3 tools/vsa.py run <bin> [--max N] [--input FILE]`。
 - C 仿真器：`emu/vsa32/vsa32 --width 128 <bin>`；常用选项 `--lite`、`--win-pair/--no-win-pair`、`--windows N`、`--max N`、`--nvboard`、`--tty-input`、`--input FILE`、`--timing`、`--mem-profile ysyx`、`--stats`。
 - 编译器：`llc -march=vsa32 -mcpu=generic -vsa32-width=128 [-vsa32-winpair|-vsa32-nowin]`。
 - 回归：`make vsa32-test`（汇编/ISA，C+Python 双仿真）、`make vsa32-regress`（C 回归）、`make vsa32-cpu-tests`（39 个 ysyx cpu-tests）、`make vsa32-bench`、`make vsa32-timing`。

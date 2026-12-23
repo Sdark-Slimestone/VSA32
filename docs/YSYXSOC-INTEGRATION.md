@@ -108,13 +108,12 @@ Makefile 已包含 2407 讲义要求：
 
 ## 5. VSA32 RTL 实现要点（给写核心的人）
 
-- **取指宽度**：VSA32-128 包 16 字节，VSA32-256 包 32 字节；ysyxSoC CPU 侧 AXI 数据 32 位：
+- **取指宽度**：VSA32-128 包 16 字节；ysyxSoC CPU 侧 AXI 数据 32 位：
   - 128 位包 = 4 个 32-bit beat（或 ARLEN=3 突发）；
-  - 256 位包 = 8 个 32-bit beat；
   - 需要 fetch buffer、跨包边界、4KB 拆分；分支/PC 按 16/32 字节对齐。
 - **数据访问**：1/2/4 字节、非对齐拆分、`WSTRB`。
 - **核心内部 ISA 机制**：B/P/X 车道、寄存器窗口（`WIN/WAIT`、`winpair`）、谓词、`ROT/SETROT`、SREG、APB/AAU 预取、trap/CSR；SoC 不感知这些。
-- **性能**：32 位 AXI 取 128/256 位包且无缓存会很慢，至少需要取指 buffer/burst，后续需 ICache/DCache。
+- **性能**：32 位 AXI 取 16B 包且无缓存会很慢，至少需要取指 buffer/burst，后续需 ICache/DCache。
 - **定时器**：ysyxSoC 无 RTIME；硬件上可用核心内 CLINT mtime（按主频换算）实现真实时间；现有 VSA32 软件平台的 `RTIME 0x10100020` 在 SoC 上不存在。
 
 ## 6. 软件平台适配现状（下一步）

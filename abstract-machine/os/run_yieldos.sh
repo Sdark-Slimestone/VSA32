@@ -12,15 +12,12 @@ LLC=${LLC:-/home/sdark/llvm-build-vsa32/bin/llc}
 VSA_SRC=${VSA_SRC:-/home/sdark/vsa32/tools}
 EMU=${EMU:-/home/sdark/vsa32/emu/vsa32/vsa32}
 YOS_SRC=${YOS_SRC:-/home/sdark/ysyx-workbench/am-kernels/kernels/yield-os/yield-os.c}
-# VSA32_WIDTH=128 builds/runs the narrow-width variant in build128/yieldos
-# (default 256 keeps build/yieldos and all behavior unchanged).
-WIDTH=${VSA32_WIDTH:-256}
-case "$WIDTH" in
-  256) WIDTH_LLC=""; WIDTH_ASM=""; WIDTH_EMU=""; BUILD=$HERE/build/yieldos;;
-  128) WIDTH_LLC="-vsa32-width=128"; WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128";
-       BUILD=$HERE/build128/yieldos;;
-  *) echo "[yieldos] unsupported VSA32_WIDTH=$WIDTH (use 128 or 256)"; exit 1;;
-esac
+WIDTH=${VSA32_WIDTH:-128}
+if [ "$WIDTH" != "128" ]; then
+  echo "[yieldos] unsupported VSA32_WIDTH=$WIDTH (only 128)"; exit 1
+fi
+WIDTH_LLC="-vsa32-width=128"; WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128"
+BUILD=$HERE/build128/yieldos
 mkdir -p "$BUILD"
 BOTH=${BOTH:-0}
 INPUT=""

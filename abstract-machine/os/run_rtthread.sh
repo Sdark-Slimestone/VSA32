@@ -16,15 +16,12 @@ VSA_SRC=${VSA_SRC:-/home/sdark/vsa32/tools}
 EMU=${EMU:-/home/sdark/vsa32/emu/vsa32/vsa32}
 R=${RTT_ROOT:-/home/sdark/vsa32/rt-thread-am}
 PORT=$HERE/rtthread
-# VSA32_WIDTH=128 builds/runs the narrow-width variant in build128/rtthread
-# (default 256 keeps build/rtthread and all behavior unchanged).
-WIDTH=${VSA32_WIDTH:-256}
-case "$WIDTH" in
-  256) WIDTH_LLC=""; WIDTH_ASM=""; WIDTH_EMU=""; BUILD=$HERE/build/rtthread;;
-  128) WIDTH_LLC="-vsa32-width=128"; WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128";
-       BUILD=$HERE/build128/rtthread;;
-  *) echo "[rtthread] unsupported VSA32_WIDTH=$WIDTH (use 128 or 256)"; exit 1;;
-esac
+WIDTH=${VSA32_WIDTH:-128}
+if [ "$WIDTH" != "128" ]; then
+  echo "[rtthread] unsupported VSA32_WIDTH=$WIDTH (only 128)"; exit 1
+fi
+WIDTH_LLC="-vsa32-width=128"; WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128"
+BUILD=$HERE/build128/rtthread
 SDIR=$BUILD/s
 mkdir -p "$SDIR"
 BOTH=${BOTH:-0}
@@ -105,7 +102,6 @@ head -1 "$BUILD/all.lst"
 if [ "${BUILD_ONLY:-0}" = "1" ]; then exit 0; fi
 
 MAXC=${MAXCYCLES:-2000000}
-if [ "$WIDTH" = "256" ]; then unset VSA32_WIN_PAIR; fi
 EMU_ARGS=(--max "$MAXC")
 if [ -n "$INPUT" ]; then EMU_ARGS+=(--input "$INPUT"); fi
 echo "[rtthread] run (C emulator, max=$MAXC${INPUT:+, input=$INPUT})"

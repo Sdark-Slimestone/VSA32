@@ -96,7 +96,7 @@ make vsa32-bench BENCH=all BOTH=1
 
 ```bash
 make vsa32-llc     # ninja -C /home/sdark/llvm-build-vsa32 llc
-make vsa32-libc    # 重编 AM runtime 的 libc/softfloat（256/128/winpair 各档）
+make vsa32-libc    # 重编 AM runtime 的 libc/softfloat（独占/winpair 两档）
 ```
 
 - 改了 LLVM 后端或指令定义：先 `make vsa32-llc`，再按需 `make vsa32-libc` 和重编 FCEUX/测试/基准。
@@ -181,7 +181,7 @@ make vsa32-clean     # 删除并重建 VSA32_BUILD 指向的目录（默认 /hom
 | `VSA32_BUILD` | `/home/sdark/vsa32/build` | 所有构建输出 |
 | `VSA32_BENCH` | `$(VSA32_HOME)/am-kernels/benchmarks` | 基准脚本目录 |
 | `VSA32_TIMING` | `$(VSA32_HOME)/timing` | 时序对拍目录 |
-| `VSA32_WIDTH` | `128` | 包宽：128 或 256 |
+| `VSA32_WIDTH` | `128` | 包宽：固定 128 |
 | `VSA32_WIN_PAIR` | `1` | 128 位窗口同包 ABI；`0` 回退独占 WIN |
 | `VSA32_TARGET_MEM` | `off` | 编译期自动预取档：slow/fast/off/strict（默认 off，手动 FAPB 不受影响） |
 | `VSA32_PREFETCH_POLICY` | `off` | 覆盖自动预取档（优先于 TARGET_MEM） |
@@ -218,7 +218,7 @@ bash tools/run_regress_128.sh [--both]
 
 - `run_c.sh` 用 `VSA32_WIDTH`、`VSA32_WIN_PAIR`、`VSA32_TARGET_MEM`、`VSA32_PREFETCH_POLICY`、`VSA32_DISABLE_IFCOV`、`VSA32_NVBOARD`、`VSA32_BUILD`。
 - `run_test_128.sh` 同时跑 C 仿真器与 Python 仿真器，要求 cycles/exit/halted/error 一致；`--c-only` 只跑 C。
-- `run_test.sh`/`run_test_128.sh` 分别对应 256 / 128 汇编测试；`run_regress_128.sh` 是 C 回归。
+- `run_test_128.sh` 是汇编测试；`run_regress_128.sh` 是 C 回归。
 
 ### 5.2 `abstract-machine/runtime`
 
@@ -234,7 +234,7 @@ bash build_softfloat.sh   # 生成 softfloat_rt 各档
 
 | 脚本 | 用途 |
 |---|---|
-| `run_rtthread.sh` | 256 位 RT-Thread |
+| `run_rtthread.sh` | 128 位 RT-Thread |
 | `run_rtthread_128.sh` | 128 位 RT-Thread（可调窗口/nowin） |
 | `run_rtthread_shell.sh` | RT-Thread shell 版本 |
 | `run_fceux_am.sh` | 裸机 AM FCEUX（GUI 或 `FCEUX_CHAR=1` 字符） |

@@ -23,29 +23,21 @@ int vsa_trap_cause;
 int vsa_trap_info;
 int vsa_mem_stall;
 int vsa_win_pair = 0;
-int vsa_width = 256;
-int vsa_bsz = 32;
-int vsa_nb = 4, vsa_np = 2, vsa_nx = 2;
-int vsa_p_off = 144, vsa_x_off = 200, vsa_l_off = 240, vsa_l_bits = 16;
-uint32_t vsa_pc_inc = 32u, vsa_pc_mask = ~31u;
+int vsa_width = 128;
+int vsa_bsz = 16;
+int vsa_nb = 2, vsa_np = 1, vsa_nx = 1;
+int vsa_p_off = 72, vsa_x_off = 100, vsa_l_off = 120, vsa_l_bits = 8;
+uint32_t vsa_pc_inc = 16u, vsa_pc_mask = ~15u;
 VsaStats vsa_stats;
 
 int vsa_set_width(int width) {
-  if (width == 256) {
-    vsa_width = 256; vsa_bsz = 32;
-    vsa_nb = 4; vsa_np = 2; vsa_nx = 2;
-    vsa_p_off = 144; vsa_x_off = 200; vsa_l_off = 240; vsa_l_bits = 16;
-    vsa_pc_inc = 32u; vsa_pc_mask = ~31u;
-    return 0;
-  }
-  if (width == 128) {
-    vsa_width = 128; vsa_bsz = 16;
-    vsa_nb = 2; vsa_np = 1; vsa_nx = 1;
-    vsa_p_off = 72; vsa_x_off = 100; vsa_l_off = 120; vsa_l_bits = 8;
-    vsa_pc_inc = 16u; vsa_pc_mask = ~15u;
-    return 0;
-  }
-  return -1;
+  if (width != 128)
+    return -1;
+  vsa_width = 128; vsa_bsz = 16;
+  vsa_nb = 2; vsa_np = 1; vsa_nx = 1;
+  vsa_p_off = 72; vsa_x_off = 100; vsa_l_off = 120; vsa_l_bits = 8;
+  vsa_pc_inc = 16u; vsa_pc_mask = ~15u;
+  return 0;
 }
 
 // ------------------------------------------------------- v0.14 UART RX input
@@ -1041,6 +1033,7 @@ void vsa_timing_plan_new(int area, const ApbStream *s) {
       end = start + (uint64_t)vsa_tcfg.pf_lat;
       vsa_tm.pf_last_end[area] = end;
       if (end > vsa_tm.eng_plan_end) vsa_tm.eng_plan_end = end;
+      if (!vsa_tcfg.pf_port_sep && end > vsa_tm.port_free) vsa_tm.port_free = end;
     } else {
       start = vsa_tm.pf_last_end[area] + 1;
       if (vsa_tm.eng_issue_end > start) start = vsa_tm.eng_issue_end;
@@ -1049,11 +1042,31 @@ void vsa_timing_plan_new(int area, const ApbStream *s) {
       end = start + (uint64_t)vsa_tcfg.pf_lat;
       vsa_tm.pf_last_end[area] = start;
       if (start + 1 > vsa_tm.eng_issue_end) vsa_tm.eng_issue_end = start + 1;
+      if (!vsa_tcfg.pf_port_sep && end > vsa_tm.port_free) vsa_tm.port_free = end;
     }
     vsa_tm.pf_start[area][j & 15] = start;
     vsa_tm.pf_end[area][j & 15] = end;
     vsa_tm.pf_planned[area] = j + 1;
   }
+}
+
+uint64_t vsa_timing_pf_inflight_end(uint64_t t) {
+  // A real shared memory port cannot preempt an already-issued APB
+  // read.  If a serial prefetch transaction is in flight at t, demand
+  // waits for that transaction to finish; queued (not yet issued)
+  // prefetches are pushed later by vsa_timing_shift_pf().
+  uint64_t r = t;
+  for (int area = 0; area < 32; area++) {
+    int lo = vsa_tm.pf_consumed[area];
+    int hi = vsa_tm.pf_planned[area];
+    for (int j = lo; j < hi; j++) {
+      int slot = j & 15;
+      if (vsa_tm.pf_start[area][slot] <= t &&
+          vsa_tm.pf_end[area][slot] > r)
+        r = vsa_tm.pf_end[area][slot];
+    }
+  }
+  return r;
 }
 
 uint64_t vsa_timing_demand_inflight(uint64_t t) {
@@ -1076,11 +1089,6 @@ void vsa_timing_shift_pf(uint64_t t, uint64_t d) {
       int slot = j & 15;
       if (vsa_tm.pf_start[area][slot] >= t) {
         vsa_tm.pf_start[area][slot] += d;
-        vsa_tm.pf_end[area][slot] += d;
-        changed = 1;
-      } else if (vsa_tcfg.pf_serial && vsa_tm.pf_end[area][slot] > t) {
-        // Serial engine: the single in-flight transaction is preempted by
-        // demand; its completion slides by the demand's port occupancy.
         vsa_tm.pf_end[area][slot] += d;
         changed = 1;
       }

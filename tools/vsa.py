@@ -12,9 +12,8 @@ Usage:
 
 v1.0-128: fixed 128-bit (16B) narrow package variant, 2B + 1P + 1X + 8-bit L:
        B0[35:0] B1[71:36] P0[99:72] X0[119:100] L[127:120] (L must be 0).
-       Instruction encodings/semantics are reused from the 256-bit ISA v0.15;
-       PC += 16, branch/jump/ERET/MTVEC targets are 16B aligned.  The 256-bit
-       version stays the default and is unchanged.
+       Instruction encodings/semantics follow the VSA32 ISA;
+       PC += 16, branch/jump/ERET/MTVEC targets are 16B aligned.
 
 v0.10: APB 32 areas (0..31), SREG 8-bit (0..255), compact AAU config
        64+4*area+k, MOVA/PFSTRM/PFEND 5-bit area.
@@ -76,38 +75,33 @@ BASE = 0x80000000
 MEM_SIZE = 128 * 1024 * 1024   # platform RAM: [BASE, BASE+MEM_SIZE)
 BSZ = 32
 MASK32 = 0xFFFFFFFF
-# VSA32-128 (128-bit / 16B fixed narrow package).  The 256-bit layout is the
-# default and completely unchanged.  width_cfg() is the single source of truth
-# for package layout; all layout-dependent code derives offsets from it.
-VALID_WIDTHS = (256, 128)
+# VSA32-128 (128-bit / 16B fixed package).  width_cfg() is the single source of
+# truth for package layout; all layout-dependent code derives offsets from it.
+VALID_WIDTHS = (128,)
 APB_AREAS = 8
 APB_DEPTH = 8
 
 
-def width_cfg(width=256):
+def width_cfg(width=128):
     width = int(width)
-    if width == 256:
-        return {'width': 256, 'bsz': 32, 'nb': 4, 'np': 2, 'nx': 2,
-                'p_off': 144, 'x_off': 200, 'l_off': 240, 'l_bits': 16,
-                'pmask': 3, 'shift': 5, 'align_mask': ~31 & MASK32}
-    if width == 128:
-        # B0[35:0] B1[71:36] P0[99:72] X0[119:100] L[127:120] (8-bit, zero)
-        return {'width': 128, 'bsz': 16, 'nb': 2, 'np': 1, 'nx': 1,
-                'p_off': 72, 'x_off': 100, 'l_off': 120, 'l_bits': 8,
-                'pmask': 1, 'shift': 4, 'align_mask': ~15 & MASK32}
-    raise ValueError('unsupported VSA32 width: %r (supported: 128, 256)' % width)
+    if width != 128:
+        raise ValueError('unsupported VSA32 width: %r (only 128)' % width)
+    # B0[35:0] B1[71:36] P0[99:72] X0[119:100] L[127:120] (8-bit, zero)
+    return {'width': 128, 'bsz': 16, 'nb': 2, 'np': 1, 'nx': 1,
+            'p_off': 72, 'x_off': 100, 'l_off': 120, 'l_bits': 8,
+            'pmask': 1, 'shift': 4, 'align_mask': ~15 & MASK32}
 
 
 def default_width(value=None):
-    """Resolve --width / env VSA32_WIDTH; default 256 (unchanged baseline)."""
+    """Resolve --width / env VSA32_WIDTH; fixed 128."""
     if value is None:
-        value = os.environ.get('VSA32_WIDTH', '') or 256
+        value = os.environ.get('VSA32_WIDTH', '') or 128
     try:
         w = int(value)
     except (TypeError, ValueError):
         raise ValueError('unsupported VSA32 width: %r' % (value,))
     if w not in VALID_WIDTHS:
-        raise ValueError('unsupported VSA32 width: %r (supported: 128, 256)' % (w,))
+        raise ValueError('unsupported VSA32 width: %r (only 128)' % (w,))
     return w
 
 
@@ -745,7 +739,7 @@ def entry_props(e):
     return p
 
 
-def pack_block(block, width=256):
+def pack_block(block, width=128):
     """一个基本块内按顺序贪心装箱成 bundles。"""
     cfg = width_cfg(width)
     out = []
@@ -813,7 +807,7 @@ def pack_block(block, width=256):
     return out
 
 
-def schedule_block(block, width=256):
+def schedule_block(block, width=128):
     """基本块列表调度：严格 RAW/WAW/内存/屏障/尾指令 + 松散 WAR，尽量少包。"""
     cfg = width_cfg(width)
     n = len(block)
@@ -1185,7 +1179,7 @@ def _fapb_directive(arg, data, relocs):
     return True
 
 
-def pack_source(text, width=256, win_pair=False):
+def pack_source(text, width=128, win_pair=False):
     """平铺源码（一行一条指令）-> 自动打包成 bundles（含数据段）。"""
     if win_pair:
         raise AsmError('win-pair requires explicit bundle mode (not --pack)')
@@ -1405,7 +1399,7 @@ def _legalize_win_pair(bundles, labels, no_calls=False):
     return bundles, labels
 
 
-def _parse_explicit(text, width=256, win_pair=False, win_pair_no_calls=False):
+def _parse_explicit(text, width=128, win_pair=False, win_pair_no_calls=False):
     """显式 bundle 源码：一行一个 bundle（'|' 分隔车道），支持数据段与重定位。"""
     cfg = width_cfg(width)
     def _lane_ok(s):
@@ -1691,16 +1685,16 @@ def _expand_asm_aliases(text):
     return text
 
 
-def assemble(text, base=BASE, pack=False, width=256, win_pair=None,
+def assemble(text, base=BASE, pack=False, width=128, win_pair=None,
              win_pair_no_calls=False):
     text = _expand_asm_aliases(text)
     if win_pair is None:
-        win_pair = (int(width) in (128, 256) and not pack and
+        win_pair = (width == 128 and not pack and
                     os.environ.get('VSA32_WIN_PAIR') != '0')
     cfg = width_cfg(width)
     bsz = cfg['bsz']
-    if win_pair and (width not in (128, 256) or pack):
-        raise AsmError('win-pair requires explicit 128/256 bundles')
+    if win_pair and (width != 128 or pack):
+        raise AsmError('win-pair requires explicit 128 bundles')
     if win_pair_no_calls and not win_pair:
         raise AsmError('win-pair-no-calls requires --win-pair')
     # Long conditional branch relaxation: B-type offset is +-4096 bytes.
@@ -2251,7 +2245,7 @@ def default_timing_cfg():
         'enabled': False, 'pipe': 5, 'resolve': 'ex', 'profile': 'ysyx',
         'if_lat': 1, 'load_lat': 48, 'store_lat': 36,
         'mul_lat': 19, 'div_lat': 35, 'pf_lat': 48,
-        'pf_port': 'shared', 'pf_serial': 0, 'pipe_fill': 0, 'wb_ports': 0,
+        'pf_port': 'shared', 'pf_serial': 1, 'pipe_fill': 0, 'wb_ports': 0,
         'branch_model': 'real', 'branch_profile': 'generic', 'lc_entries': 4,
     }
 
@@ -2683,6 +2677,8 @@ class TimingMixin:
                 tm.pf_last_end[area] = end
                 if end > tm.eng_plan_end:
                     tm.eng_plan_end = end
+                if tm.pf_port != 'separate' and end > tm.port_free:
+                    tm.port_free = end
             else:
                 # pipelined engine: one request per cycle, latency pf_lat
                 start = tm.pf_last_end[area] + 1
@@ -2696,9 +2692,28 @@ class TimingMixin:
                 tm.pf_last_end[area] = start
                 if start + 1 > tm.eng_issue_end:
                     tm.eng_issue_end = start + 1
+                if tm.pf_port != 'separate' and end > tm.port_free:
+                    tm.port_free = end
             tm.pf_start[area][j % 16] = start
             tm.pf_end[area][j % 16] = end
             tm.pf_planned[area] = j + 1
+
+    def timing_pf_inflight_end(self, t):
+        # Real shared port: demand cannot preempt an APB transaction that has
+        # already been issued; wait for it.  Queued prefetches are shifted
+        # later by timing_shift_pf(), never stretched in flight.
+        tm = self.tm
+        r = t
+        if tm is None:
+            return r
+        for area in range(32):
+            lo = tm.pf_consumed[area]
+            hi = tm.pf_planned[area]
+            for j in range(lo, hi):
+                slot = j % 16
+                if tm.pf_start[area][slot] <= t and tm.pf_end[area][slot] > r:
+                    r = tm.pf_end[area][slot]
+        return r
 
     def timing_demand_inflight(self, t):
         # Elbrus-style arbitration: main pipeline has priority on the shared
@@ -2721,11 +2736,6 @@ class TimingMixin:
                 slot = j % 16
                 if tm.pf_start[area][slot] >= t:
                     tm.pf_start[area][slot] += d
-                    tm.pf_end[area][slot] += d
-                    changed = True
-                elif tm.pf_serial and tm.pf_end[area][slot] > t:
-                    # Serial engine: in-flight prefetch is preempted by the
-                    # demand transaction, pushing its completion out by d.
                     tm.pf_end[area][slot] += d
                     changed = True
             if changed:
@@ -2947,7 +2957,7 @@ class TimingMixin:
         port_t = t
         first = True
         for op in memops:
-            t2 = self.timing_demand_inflight(port_t)
+            t2 = self.timing_pf_inflight_end(port_t)
             if t2 > port_t:
                 if first:
                     plan['wait']['memport'] += t2 - t
@@ -3117,12 +3127,12 @@ class TimingMixin:
 
 
 class VsaSim(TimingMixin):
-    def __init__(self, image, base=BASE, mem_stall=0, uart_input=b'', width=256,
+    def __init__(self, image, base=BASE, mem_stall=0, uart_input=b'', width=128,
                  timing=None, win_pair=None):
         self.width = int(width)
         if win_pair is None:
             win_pair = os.environ.get('VSA32_WIN_PAIR') != '0'
-        self.win_pair = bool(win_pair) and self.width in (128, 256)
+        self.win_pair = bool(win_pair) and self.width == 128
         self.cfg = width_cfg(self.width)
         self.bsz = self.cfg['bsz']
         self.align_mask = self.cfg['align_mask']
@@ -4273,8 +4283,7 @@ def main():
     a.add_argument('-p', '--pack', action='store_true',
                    help='flat source: pack independent instructions into bundles')
     a.add_argument('--width', type=int, choices=VALID_WIDTHS, default=None,
-                   help='package width in bits: 256 (default) or 128 '
-                        '(VSA32-128, 2B+1P+1X, 16B packages; env VSA32_WIDTH)')
+                   help='package width in bits: 128 (2B+1P+1X, 16B packages; env VSA32_WIDTH)')
     a.add_argument('--win-pair-no-calls', action='store_true',
                    help='experiment only: keep paired returns but fall back '
                         'every call candidate to the old entry')
@@ -4297,8 +4306,7 @@ def main():
                    help='v0.15: write one line per committed bundle '
                         '("pc=XXXXXXXX cycle=N", cycle = bundle start cycle)')
     r.add_argument('--width', type=int, choices=VALID_WIDTHS, default=None,
-                   help='package width in bits: 256 (default) or 128 '
-                        '(VSA32-128; env VSA32_WIDTH)')
+                   help='package width in bits: 128 (2B+1P+1X, 16B packages; env VSA32_WIDTH)')
     r.add_argument('--timing', action='store_true',
                    help='enable the optional 5/6-stage pipeline timing model '
                         '(default: off; env VSA32_TIMING=1)')
@@ -4318,9 +4326,8 @@ def main():
     r.add_argument('--pf-latency', type=int, default=None)
     r.add_argument('--pf-port', choices=('shared', 'separate'), default=None)
     r.add_argument('--pf-engine', choices=('pipelined', 'serial'), default=None,
-                   help='prefetch engine memory model (default pipelined: '
-                        '1 request/cycle, latency pf_lat; serial = one '
-                        'transaction at a time)')
+                   help='prefetch engine memory model (default serial: one '
+                        'transaction at a time; pipelined only when port is separate)')
     r.add_argument('--pipe-fill', action='store_true',
                    help='include initial pipeline fill (pipe depth cycles) in --timing')
     r.add_argument('--wb-ports', type=int, default=None,
@@ -4347,14 +4354,14 @@ def main():
         ap.error(str(ex))
     win_pair = args.win_pair
     if win_pair is None:
-        win_pair = (width in (128, 256) and not getattr(args, 'pack', False)
+        win_pair = (width == 128 and not getattr(args, 'pack', False)
                     and os.environ.get('VSA32_WIN_PAIR') != '0')
     no_calls_env = os.environ.get('VSA32_WIN_PAIR_NO_CALLS', '')
     win_pair_no_calls = bool(
         (getattr(args, 'win_pair_no_calls', False)) or
         (no_calls_env not in ('', '0')))
-    if win_pair and width not in (128, 256):
-        ap.error('--win-pair requires --width 128/256')
+    if win_pair and width != 128:
+        ap.error('--win-pair requires --width 128')
     if win_pair_no_calls and not win_pair:
         ap.error('--win-pair-no-calls requires --win-pair')
     if args.cmd == 'asm':

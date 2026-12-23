@@ -2,11 +2,8 @@
 """Generate raw-bundle test binaries for VSA32-128 (16B packages).
 
 Layout: B0[35:0] B1[71:36] P0[99:72] X0[119:100] L[127:120] (L must be 0).
-The 128-bit variant keeps the v0.15 decode/trap priorities but only has
-B lanes 0..1, P lane 0 and X lane 0.  In particular the 256-bit cases that
-need two X lanes or a third B lane (X1 priority, 3 mem ops) are not
-constructible here; 128-specific cases (B1 EINFO, 8-bit L, 2-mul/2-branch
-resource traps, simplified X0 APB cases) replace them.
+Only B lanes 0..1, P lane 0 and X lane 0 exist; 128-specific cases (B1 EINFO,
+8-bit L, 2-mul/2-branch resource traps, simplified X0 APB cases) are covered.
 
 Usage: python3 tests/gen_test12_raw_128.py [OUT_DIR] [MANIFEST_FILE]
 Manifest lines: <bin> <cycles> <exit> <halted> <error> <trap_cause|-> <trap_info|->

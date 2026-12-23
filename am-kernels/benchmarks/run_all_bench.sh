@@ -1,17 +1,16 @@
 #!/bin/bash
 # Run all three benchmark ports with the VSA32 toolchain (C emulator default).
 # Usage: run_all_bench.sh [--both]
-# VSA32_WIDTH=128 uses $VSA32_BUILD/bench128_<name> (default 256: bench_<name>).
+# Uses $VSA32_BUILD/bench128_<name>.
 set -e
 B=$(cd "$(dirname "$0")" && pwd)
 WIDTH=${VSA32_WIDTH:-128}
 VSA32_BUILD=${VSA32_BUILD:-/home/sdark/vsa32/build}
+if [ "$WIDTH" != "128" ]; then
+  echo "run_all_bench.sh: unsupported VSA32_WIDTH=$WIDTH (only 128)" >&2; exit 1
+fi
 export VSA32_WIDTH="$WIDTH"
-case "$WIDTH" in
-  256) PREFIX=bench_; OPT_DEF=-O1;;
-  128) PREFIX=bench128_; OPT_DEF=-O1;;
-  *) echo "run_all_bench.sh: unsupported VSA32_WIDTH=$WIDTH (use 128 or 256)" >&2; exit 1;;
-esac
+PREFIX=bench128_; OPT_DEF=-O1
 OPT=${OPT:-$OPT_DEF}
 EXTRA=""
 if [ "${1:-}" = "--both" ] || [ "${1:-}" = "--sim" ] || [ "${BOTH:-0}" = "1" ]; then

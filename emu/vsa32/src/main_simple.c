@@ -20,7 +20,7 @@ static const char *opt_value(int argc, char **argv, int *i, const char *name) {
 static void usage(const char *a0) {
     fprintf(stderr,
         "usage: %s <program.bin> [options]\n"
-        "  --width 128|256       package width (default 256)\n"
+        "  --width 128           package width (fixed 128)\n"
         "  --win-pair            enable window-pair ABI (default)\n"
         "  --no-win-pair         disable window-pair ABI\n"
         "  --windows N           hardware windows 8..16 (default 8)\n"
@@ -34,14 +34,15 @@ static void usage(const char *a0) {
 
 int main(int argc, char **argv) {
     const char *prog = NULL, *input_path = NULL, *trace_path = NULL;
-    int width = 256, win_pair = -1, win_pair_explicit = 0;
+    int width = 128, win_pair = -1, win_pair_explicit = 0;
     int windows = 8, apb_areas = 8, apb_depth = 8, stats = 0;
     unsigned long long max_steps = 5000000ULL;
     int max_explicit = 0;
 
     const char *wenv = getenv("VSA32_WIDTH");
-    if (wenv && wenv[0] == '1' && strcmp(wenv, "128") == 0) width = 128;
-    else if (wenv && wenv[0] == '2' && strcmp(wenv, "256") == 0) width = 256;
+    if (wenv && wenv[0] && strcmp(wenv, "128") != 0) {
+        fprintf(stderr, "only VSA32_WIDTH=128 is supported\n"); return 1;
+    }
     const char *wp = getenv("VSA32_WIN_PAIR");
     if (wp && wp[0]) win_pair = strcmp(wp, "0") != 0;
     const char *ienv = getenv("VSA32_INPUT");
@@ -81,21 +82,21 @@ int main(int argc, char **argv) {
         }
     }
     if (!prog) { usage(argv[0]); return 1; }
-    if (width != 128 && width != 256) { fprintf(stderr, "bad width %d\n", width); return 1; }
+    if (width != 128) { fprintf(stderr, "only width 128 is supported\n"); return 1; }
     if (windows < 8 || windows > 16) { fprintf(stderr, "bad --windows\n"); return 1; }
     if (apb_areas < 1 || apb_areas > 32 || apb_depth < 1 || apb_depth > 16) {
         fprintf(stderr, "bad APB configuration\n"); return 1;
     }
     if (win_pair_explicit) { /* CLI wins over env */ }
-    else if (win_pair < 0) win_pair = (width == 128);
+    else if (win_pair < 0) win_pair = 1;
 
     memset(&vsa_tcfg, 0, sizeof(vsa_tcfg)); // timing model permanently off
     vsa_nwindows = windows;
     vsa_apb_areas = apb_areas;
     vsa_apb_depth = apb_depth;
     if (vsa_set_width(width) != 0) { fprintf(stderr, "bad width\n"); return 1; }
-    if (win_pair && width != 128 && width != 256) {
-        fprintf(stderr, "win-pair requires width 128/256\n"); return 1;
+    if (win_pair && width != 128) {
+        fprintf(stderr, "win-pair requires width 128\n"); return 1;
     }
     vsa_win_pair = win_pair;
     cpu_reset();

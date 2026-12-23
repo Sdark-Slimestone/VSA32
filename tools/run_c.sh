@@ -12,27 +12,24 @@ VSA32_TOOLS=${VSA32_TOOLS:-/home/sdark/vsa32/tools}
 EMU=${VSA32_EMU:-/home/sdark/vsa32/emu/vsa32/vsa32}
 # 默认使用当前目标及同包启动代码，VSA32_WIN_PAIR=0 切回独占包。
 WIDTH=${VSA32_WIDTH:-128}
-case "$WIDTH" in
-  256) LLC_WIDTH=""; VSA_WIDTH=""; EMU_WIDTH=""; CRT0="$VSA32_RUNTIME/crt0.s";
-       LIBC_DEF="$VSA32_RUNTIME/libc_rt"; SF_DEF="$VSA32_RUNTIME/softfloat_rt.s";;
-  128) LLC_WIDTH="-vsa32-width=128"; VSA_WIDTH="--width 128"; EMU_WIDTH="--width 128";
-       CRT0="$VSA32_RUNTIME/crt0_128.s";
-       LIBC_DEF="$VSA32_RUNTIME/libc_rt_128"; SF_DEF="$VSA32_RUNTIME/softfloat_rt_128.s";;
-  *) echo "run_c.sh: unsupported VSA32_WIDTH=$WIDTH (use 128 or 256)" >&2; exit 1;;
-esac
-if [ "$WIDTH" = 128 ]; then
-  if [ "${VSA32_WIN_PAIR:-1}" = 0 ]; then
-    LLC_WIDTH="$LLC_WIDTH -vsa32-winpair=false"
-    VSA_WIDTH="$VSA_WIDTH --no-win-pair"
-    EMU_WIDTH="$EMU_WIDTH --no-win-pair"
-  else
-    CRT0="$VSA32_RUNTIME/crt0_128_winpair.s"
-    LIBC_DEF="$VSA32_RUNTIME/libc_rt_128_winpair"
-    SF_DEF="$VSA32_RUNTIME/softfloat_rt_128_winpair.s"
-    LLC_WIDTH="$LLC_WIDTH -vsa32-winpair"
-    VSA_WIDTH="$VSA_WIDTH --win-pair"
-    EMU_WIDTH="$EMU_WIDTH --win-pair"
-  fi
+if [ "$WIDTH" != "128" ]; then
+  echo "run_c.sh: unsupported VSA32_WIDTH=$WIDTH (only 128)" >&2
+  exit 1
+fi
+LLC_WIDTH="-vsa32-width=128"; VSA_WIDTH="--width 128"; EMU_WIDTH="--width 128"
+CRT0="$VSA32_RUNTIME/crt0_128.s"
+LIBC_DEF="$VSA32_RUNTIME/libc_rt_128"; SF_DEF="$VSA32_RUNTIME/softfloat_rt_128.s"
+if [ "${VSA32_WIN_PAIR:-1}" = 0 ]; then
+  LLC_WIDTH="$LLC_WIDTH -vsa32-winpair=false"
+  VSA_WIDTH="$VSA_WIDTH --no-win-pair"
+  EMU_WIDTH="$EMU_WIDTH --no-win-pair"
+else
+  CRT0="$VSA32_RUNTIME/crt0_128_winpair.s"
+  LIBC_DEF="$VSA32_RUNTIME/libc_rt_128_winpair"
+  SF_DEF="$VSA32_RUNTIME/softfloat_rt_128_winpair.s"
+  LLC_WIDTH="$LLC_WIDTH -vsa32-winpair"
+  VSA_WIDTH="$VSA_WIDTH --win-pair"
+  EMU_WIDTH="$EMU_WIDTH --win-pair"
 fi
 LIBC_RT=${LIBC_RT:-$LIBC_DEF}
 SOFTFLOAT=${SOFTFLOAT_RT:-$SF_DEF}

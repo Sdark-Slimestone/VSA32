@@ -28,41 +28,25 @@ BASE_BUILD=${VSA32_BUILD:-/home/sdark/vsa32/build}
 CHAR=${FCEUX_CHAR:-0}
 GAME=${GAME:-mario}
 WIDTH=${VSA32_WIDTH:-128}
-if [ "$WIDTH" = "256" ]; then
-  if [ "$CHAR" = "1" ]; then BUILD=$BASE_BUILD/fceux_am256_char; else BUILD=$BASE_BUILD/fceux_am256; fi
-else
-  if [ "$CHAR" = "1" ]; then BUILD=$BASE_BUILD/fceux_am_char; else BUILD=$BASE_BUILD/fceux_am; fi
+if [ "$WIDTH" != "128" ]; then
+  echo "[fceux-am] unsupported VSA32_WIDTH=$WIDTH (only 128)" >&2; exit 1
 fi
+if [ "$CHAR" = "1" ]; then BUILD=$BASE_BUILD/fceux_am_char; else BUILD=$BASE_BUILD/fceux_am; fi
 RDIR=${VSA32_RUNTIME:-$HERE/../runtime}
 SDIR=$BUILD/s
 WIN_PAIR=${VSA32_WIN_PAIR:-1}
-if [ "$WIDTH" = "256" ]; then
-  if [ "$WIN_PAIR" != "0" ]; then
-    LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=$WIDTH -vsa32-winpair"
-    CRT0="$HERE/crt0_256_winpair_am.s"
-    WIN_ASM="--win-pair"; WIN_EMU="--win-pair"
-    FDIR=${FCEUX_S_DIR:-$BASE_BUILD/fceux_rtos/fceux_s_256_win}
-    PCINC=32
-  else
-    LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=$WIDTH -vsa32-nowin"
-    CRT0="$HERE/../am/src/crt0.s"
-    WIN_ASM="--no-win-pair"; WIN_EMU="--no-win-pair"
-    FDIR=${FCEUX_S_DIR:-$BASE_BUILD/fceux_rtos/fceux_s_256}
-    PCINC=32
-  fi
-elif [ "$WIN_PAIR" != "0" ]; then
-  LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=$WIDTH -vsa32-winpair"
+if [ "$WIN_PAIR" != "0" ]; then
+  LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=128 -vsa32-winpair"
   CRT0="$HERE/crt0_128_winpair_am.s"
   WIN_ASM="--win-pair"; WIN_EMU="--win-pair"
   FDIR=${FCEUX_S_DIR:-$BASE_BUILD/fceux_rtos/fceux_s_win}
-  PCINC=16
 else
-  LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=$WIDTH -vsa32-nowin"
+  LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=128 -vsa32-nowin"
   CRT0="$HERE/../am/src/crt0.s"
   WIN_ASM=""; WIN_EMU=""
   FDIR=${FCEUX_S_DIR:-$BASE_BUILD/fceux_rtos/fceux_s}
-  PCINC=16
 fi
+PCINC=16
 mkdir -p "$SDIR" "$FDIR" "$BUILD"
 AM_INC="-I$HERE/../am/include"
 SUP_CFLAGS="-Os $AM_INC -S -emit-llvm -target riscv32-unknown-elf -march=rv32im -mabi=ilp32 \

@@ -9,13 +9,12 @@ set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 VSA_SRC=${VSA_SRC:-/home/sdark/vsa32/tools}
 EMU=${EMU:-/home/sdark/vsa32/emu/vsa32/vsa32}
-BUILD=$HERE/build/rtthread
-WIDTH=${VSA32_WIDTH:-256}
-case "$WIDTH" in
-  256) WIDTH_ASM=""; WIDTH_EMU="";;
-  128) WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128"; BUILD=$HERE/build128/rtthread;;
-  *) echo "[rtthread-shell] unsupported VSA32_WIDTH=$WIDTH (use 128 or 256)"; exit 1;;
-esac
+BUILD=$HERE/build128/rtthread
+WIDTH=${VSA32_WIDTH:-128}
+if [ "$WIDTH" != "128" ]; then
+  echo "[rtthread-shell] unsupported VSA32_WIDTH=$WIDTH (only 128)"; exit 1
+fi
+WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128"
 BOTH=${BOTH:-0}
 INPUT=$HERE/rtthread/shell_input.txt
 while [ $# -gt 0 ]; do

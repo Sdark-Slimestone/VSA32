@@ -643,7 +643,10 @@ static void timing_analyze(VsaPlan *p, BIns *bops, int nbops, PIns *pops,
       BIns *d = &bops[i];
       if (d->op != 3 && d->op != 4) continue;
       had_mem = 1;
-      if (tm->port_free > port_t) port_t = tm->port_free;
+      {
+        uint64_t inf = vsa_timing_pf_inflight_end(port_t);
+        if (inf > port_t) port_t = inf;
+      }
       uint64_t dly = (uint64_t)((d->op == 3) ? vsa_tcfg.load_lat : vsa_tcfg.store_lat);
       if (vsa_dcache_enable) {
         uint32_t da = gpr_read(old, d->rs1) + (uint32_t)d->imm;
@@ -843,7 +846,7 @@ int isa_exec_once(void) {
   unsigned long long st_pcmp = 0, st_psel = 0, st_pop = 0;
   unsigned long long st_win = 0, st_loads = 0, st_stores = 0, st_mova = 0;
 
-  // L 字段必须为 0（256: 16-bit@240；128: 8-bit@120）
+  // L 字段必须为 0（128: 8-bit@120）
   if (bits64(b, vsa_l_off, vsa_l_bits) != 0) {
     trap_cause = 3;
     trap_info = 0x100;

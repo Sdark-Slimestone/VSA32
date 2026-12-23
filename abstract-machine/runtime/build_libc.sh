@@ -7,25 +7,15 @@ R=$(cd "$(dirname "$0")" && pwd)
 LLC=${LLC:-/home/sdark/llvm-build-vsa32/bin/llc}
 # 同包和独占切窗的库分别生成，不覆盖对照库。
 WIDTH=${VSA32_WIDTH:-128}
-if [ "$WIDTH" = "128" ]; then
-  if [ "${VSA32_WIN_PAIR:-1}" = 0 ]; then
-    OUTDIR="$R/libc_rt_128"
-    LLC_WIDTH="-vsa32-width=128 -vsa32-winpair=false"
-  else
-    OUTDIR="$R/libc_rt_128_winpair"
-    LLC_WIDTH="-vsa32-width=128 -vsa32-winpair"
-  fi
-elif [ "$WIDTH" = "256" ]; then
-  if [ "${VSA32_WIN_PAIR:-1}" = 0 ]; then
-    OUTDIR="$R/libc_rt"
-    LLC_WIDTH="-vsa32-width=256 -vsa32-nowin"
-  else
-    OUTDIR="$R/libc_rt_256_winpair"
-    LLC_WIDTH="-vsa32-width=256 -vsa32-winpair"
-  fi
+if [ "$WIDTH" != "128" ]; then
+  echo "build_libc.sh: unsupported VSA32_WIDTH=$WIDTH (only 128)" >&2; exit 1
+fi
+if [ "${VSA32_WIN_PAIR:-1}" = 0 ]; then
+  OUTDIR="$R/libc_rt_128"
+  LLC_WIDTH="-vsa32-width=128 -vsa32-winpair=false"
 else
-  OUTDIR="$R/libc_rt"
-  LLC_WIDTH=""
+  OUTDIR="$R/libc_rt_128_winpair"
+  LLC_WIDTH="-vsa32-width=128 -vsa32-winpair"
 fi
 # 可选隔离输出目录（A/B 对齐构建用，不覆盖默认预编译库）。
 if [ -n "${VSA32_LIBC_OUT:-}" ]; then

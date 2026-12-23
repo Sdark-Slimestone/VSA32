@@ -29,8 +29,8 @@ static const char *opt_value(int argc, char **argv, int *i, const char *name) {
 
 static void usage(const char *argv0) {
     fprintf(stderr,
-            "用法: %s <program.bin> [--width 128|256] [--mem-stall N] [--max N] [--stats] [--input FILE] [--trace-pc FILE]\n"
-            "  --width W      包宽：256（默认，v0.15 布局不变）或 128（VSA32-128，16B 包，\n"
+            "用法: %s <program.bin> [--width 128] [--mem-stall N] [--max N] [--stats] [--input FILE] [--trace-pc FILE]\n"
+            "  --width W      包宽：固定 128（16B 包，\n"
             "                 2B+1P+1X，PC+=16，分支目标 16B 对齐；也可 VSA32_WIDTH，CLI 优先）\n"
             "  --mem-stall N  每个含已执行 B 车道 LOAD/STORE 的 bundle 额外 N cycles；\n"
             "                 每次 MOVA 入口 FIFO 为空时额外 N cycles（默认 0 = 基线；\n"
@@ -109,14 +109,14 @@ int main(int argc, char *argv[]) {
     const char *input_path = NULL;
     const char *trace_pc_path = NULL;
     const char *input_env = getenv("VSA32_INPUT");
-    int width = 256;
+    int width = 128;
     int win_pair = -1;
     int win_pair_explicit = 0;
     int t_enable = 0, t_pipe = 5, t_resolve_mem = 0, t_profile = 1;
     int t_branch_penalty = -1;
     const char *pc_profile_path = NULL;
     int t_if = -1, t_load = -1, t_store = -1, t_mul = -1, t_div = -1, t_pf = -1;
-    int t_pf_sep = 0, t_pf_serial = 0, t_pipe_fill = 0, t_wb_ports = 0;
+    int t_pf_sep = 0, t_pf_serial = 1, t_pipe_fill = 0, t_wb_ports = 0;
     int t_branch = 2, t_bprofile = 0, t_lc = 4;
     const char *width_env = getenv("VSA32_WIDTH");
     const char *timing_env = getenv("VSA32_TIMING");
@@ -126,8 +126,8 @@ int main(int argc, char *argv[]) {
     if (width_env && width_env[0]) {
         char *wend = NULL;
         long wv = strtol(width_env, &wend, 0);
-        if (wend == width_env || *wend != '\0' || (wv != 128 && wv != 256)) {
-            fprintf(stderr, "不支持的 VSA32_WIDTH: %s（支持 128 / 256）\n", width_env);
+        if (wend == width_env || *wend != '\0' || wv != 128) {
+            fprintf(stderr, "不支持的 VSA32_WIDTH: %s（只支持 128）\n", width_env);
             return 1;
         }
         width = (int)wv;
@@ -149,8 +149,8 @@ int main(int argc, char *argv[]) {
             const char *ws = argv[++i];
             char *wend = NULL;
             long wv = strtol(ws, &wend, 0);
-            if (wend == ws || *wend != '\0' || (wv != 128 && wv != 256)) {
-                fprintf(stderr, "不支持的 --width: %s（支持 128 / 256）\n", ws);
+            if (wend == ws || *wend != '\0' || wv != 128) {
+                fprintf(stderr, "不支持的 --width: %s（只支持 128）\n", ws);
                 return 1;
             }
             width = (int)wv;
@@ -158,8 +158,8 @@ int main(int argc, char *argv[]) {
             const char *ws = argv[i] + 8;
             char *wend = NULL;
             long wv = strtol(ws, &wend, 0);
-            if (wend == ws || *wend != '\0' || (wv != 128 && wv != 256)) {
-                fprintf(stderr, "不支持的 --width: %s（支持 128 / 256）\n", ws);
+            if (wend == ws || *wend != '\0' || wv != 128) {
+                fprintf(stderr, "不支持的 --width: %s（只支持 128）\n", ws);
                 return 1;
             }
             width = (int)wv;
@@ -346,14 +346,14 @@ int main(int argc, char *argv[]) {
       vsa_dcache_set_bits = sb;
     }
     if (vsa_set_width(width) != 0) {
-        fprintf(stderr, "不支持的包宽: %d（支持 128 / 256）\n", width);
+        fprintf(stderr, "不支持的包宽: %d（只支持 128）\n", width);
         return 1;
     }
     if (win_pair_env && win_pair_env[0] && !win_pair_explicit)
-        win_pair = (width == 128 || width == 256) ? (strcmp(win_pair_env, "0") != 0) : -1;
-    if (win_pair < 0) win_pair = (width == 128 || width == 256);
-    if (win_pair && width != 128 && width != 256) {
-        fprintf(stderr, "--win-pair 仅支持 --width 128/256\n");
+        win_pair = (strcmp(win_pair_env, "0") != 0);
+    if (win_pair < 0) win_pair = 1;
+    if (win_pair && width != 128) {
+        fprintf(stderr, "--win-pair 仅支持 --width 128\n");
         return 1;
     }
     vsa_win_pair = win_pair;

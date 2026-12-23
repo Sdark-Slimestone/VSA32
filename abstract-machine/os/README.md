@@ -112,7 +112,7 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
 
 - C 仿真器：`vsa32 --nvboard`；设备/环境变量/按键见工作区 `vliw/使用手册.md` §8。
 - AM IOE：`am/include/amdev.h`、`am/include/klib-macros.h`、`am/src/runtime.c`（TIMER_UPTIME/INPUT_KEYBRD/GPU_FBDRAW/AUDIO stub）。
-- 128 位 OS/RT-Thread 编译必须加 `-DVSA32_PC_INC=16`（256 位默认 32）；`run_rtthread_128.sh` 已处理。
+- OS/RT-Thread 编译必须加 `-DVSA32_PC_INC=16`；`run_rtthread_128.sh` 已处理。
 - `run_fceux_rtos.sh`：把 FCEUX-AM（`~/vsa32/fceux-am`）作为 RT-Thread 线程跑在 VSA32-128 + NVBoard 上；开机先到 `msh />`，手动输入 `mario`（别名 `fceux`）启动，自动加载 `mario` ROM；输出 `~/vsa32/build/fceux_rtos/all.bin`。
 - `run_fceux_am.sh`：裸机 AM 直接跑 FCEUX（无 RTOS），开机即 FCEUX；`fceux_am_main.c` 包装 C++ `main(const char*)`，crt0 传 `vsa_mainargs="mario"`；输出 `~/vsa32/build/fceux_am/all.bin`。和 NEMU FCEUX-AM 同路线，但瓶颈仍是 VSA32 解释器，实测只比 RTOS 版快约 6%。
 - `FCEUX_CHAR=1 ./run_fceux_am.sh` / `make vsa32-fceux-char`：无 NVBoard/SDL 的字符终端版；FCEUX 去掉 `-DHAS_GUI` 走 ASCII 60×128 输出（关掉 FCEUI_SetShowFPS），键盘由仿真器 `--tty-input`（`vsa_c/src/tty_input.c`）从 stdin 读取并合成 SDL scancode 事件；输出 `~/vsa32/build/fceux_am_char/all.bin`。
@@ -128,7 +128,7 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
 ### 轻量解释器（--lite）
 - `vsa_c/src/core/lite_exec.c`（+ `lite_decoder.h`）：B/P 热路径直接执行 + 延迟写列表；X 车道/SYS/陷阱/非法编码整体回退原 `isa_exec_once()`，ISA 机制完整保留。
 - 用法：`vsa32 --lite ...` 或 `VSA32_LITE=1 make vsa32-fceux-char`。
-- 实测 FCEUX 字符版 20M cycles：原解释器 6.54s → lite 1.56s（约 4.2×），stdout 逐字节一致；RT-Thread 256 shell/rtlib 测试也逐字节一致。
+- 实测 FCEUX 字符版 20M cycles：原解释器 6.54s → lite 1.56s（约 4.2×），stdout 逐字节一致。
 
 
 ### FPS 计数修正（AM_TIMER_UPTIME 实时化）

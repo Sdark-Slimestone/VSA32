@@ -236,11 +236,10 @@ v0.10 测试（`-O1` 与 `-O0` 双仿真器一致，cycles）：
 
 ## VSA32-128 窄包运行时（2026-12-20）
 
-- `crt0_128.s`：由 `gen_crt0_128.py` 从 `crt0.s` 生成。差异：VWIN handler 两处 `EPC += 16`
-  （256-bit 为 `+32`），并把 crt0 中 4 条超过 128 资源（B≤2/P≤1/X≤1）的手写 bundle 拆成
-  依赖安全的连续 16B 包。256-bit 的 `crt0.s` 不变。
+- `crt0_128.s`：`gen_crt0_128.py` 生成的 128 位启动代码；VWIN handler 使用 `EPC += 16`，
+  4 条手写 bundle 满足 B≤2/P≤1/X≤1 资源限制。
 - `libc_rt_128/`、`softfloat_rt_128.s`：用 `VSA32_WIDTH=128 bash build_libc.sh` /
-  `VSA32_WIDTH=128 bash build_softfloat.sh` 生成，与 256 的 `libc_rt/`、`softfloat_rt.s`
+  `VSA32_WIDTH=128 bash build_softfloat.sh` 生成，与独占/winpair 窗口库对应
   并存不覆盖。
 - 手动链接 128 时 `vsa_link.py` 的 `--stdio-float`/`--printf-float-stub` 必须指向
   `libc_rt_128/` 下的同名模块；`run_c.sh`/`run_bench.sh` 的 `VSA32_WIDTH=128` 路径已自动传入。

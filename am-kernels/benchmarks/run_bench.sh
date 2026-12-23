@@ -5,8 +5,8 @@
 #   UNROLL_FLAGS  loop-unroll flags for benchmark TUs (default tuned set; empty disables)
 #   CFLAGS_EXTRA  extra clang flags appended after UNROLL_FLAGS (for A/B experiments)
 #   LLC_EXTRA     extra llc flags; LIBC_RT prebuilt libc_rt dir; OUT output dir
-#   VSA32_WIDTH   256 (default, unchanged) or 128 (VSA32-128 narrow packages;
-#                 uses crt0_128.s + runtime/libc_rt_128 + softfloat_rt_128.s)
+#   VSA32_WIDTH   固定 128（VSA32-128，16B 包；使用 crt0_128.s +
+#                 runtime/libc_rt_128* + softfloat_rt_128*.s）
 # 128 默认（全部 ISA 扩展默认开启）：clang -O1 + 展开 flags 逐 TU 编译，不做 LTO；
 #   llc 默认 pass（带包数成本模型的 if-conversion、谓词逻辑/布尔树、窗口调用保留
 #   l0-l7 掩码、SWP/ROT、自动异步预取 slow 档）；VSA32_TARGET_MEM=fast|off 或
@@ -29,35 +29,24 @@ EMU=/home/sdark/vsa32/emu/vsa32/vsa32
 LLVM_LINK=${LLVM_LINK:-/usr/lib/llvm-18/bin/llvm-link}
 LLVM_OPT=${LLVM_OPT:-/usr/lib/llvm-18/bin/opt}
 WIDTH=${VSA32_WIDTH:-128}
-NAME=$1
-case "$WIDTH" in
-  256) WIDTH_LLC=""; WIDTH_ASM=""; WIDTH_EMU="";
-       CRT0="/home/sdark/vsa32/abstract-machine/runtime/crt0.s"; LIBC_DEF="/home/sdark/vsa32/abstract-machine/runtime/libc_rt";
-       SF_DEF="/home/sdark/vsa32/abstract-machine/runtime/softfloat_rt.s"; OUT_DEF="$VSA32_BUILD/bench_${NAME}";;
-  128) WIDTH_LLC="-vsa32-width=128"; WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128";
-       CRT0="/home/sdark/vsa32/abstract-machine/runtime/crt0_128.s"; LIBC_DEF="/home/sdark/vsa32/abstract-machine/runtime/libc_rt_128";
-       SF_DEF="/home/sdark/vsa32/abstract-machine/runtime/softfloat_rt_128.s"; OUT_DEF="$VSA32_BUILD/bench128_${NAME}";;
-  *) echo "run_bench.sh: unsupported VSA32_WIDTH=$WIDTH (use 128 or 256)" >&2; exit 1;;
-esac
-if [ "$WIDTH" = "128" ]; then
-  LTO=${LTO:-0}
-  OPT_DEF="-O1"
-  LLC_EXTRA_DEF=""
-  LTO_LIBC=${LTO_LIBC:-string stdlib malloc stdio ctype errno assert}
-  LTO_OPT_FLAGS=${LTO_OPT_FLAGS:---inline-threshold=2000 --unroll-count=5}
-else
-  LTO=${LTO:-0}
-  OPT_DEF="-O1"
-  LLC_EXTRA_DEF=""
-  LTO_LIBC=${LTO_LIBC:-}
-  LTO_OPT_FLAGS=${LTO_OPT_FLAGS:-}
+if [ "$WIDTH" != "128" ]; then
+  echo "run_bench.sh: unsupported VSA32_WIDTH=$WIDTH (only 128)" >&2; exit 1
 fi
+NAME=$1
+WIDTH_LLC="-vsa32-width=128"; WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128"
+CRT0="/home/sdark/vsa32/abstract-machine/runtime/crt0_128.s"; LIBC_DEF="/home/sdark/vsa32/abstract-machine/runtime/libc_rt_128"
+SF_DEF="/home/sdark/vsa32/abstract-machine/runtime/softfloat_rt_128.s"; OUT_DEF="$VSA32_BUILD/bench128_${NAME}"
+LTO=${LTO:-0}
+OPT_DEF="-O1"
+LLC_EXTRA_DEF=""
+LTO_LIBC=${LTO_LIBC:-string stdlib malloc stdio ctype errno assert}
+LTO_OPT_FLAGS=${LTO_OPT_FLAGS:---inline-threshold=2000 --unroll-count=5}
 LTO_OPT_PASSES=${LTO_OPT_PASSES:-default<O3>}
 # 窗口调用默认合并切窗；VSA32_WIN_PAIR=0 可恢复独占包。
 WIN_PAIR=${VSA32_WIN_PAIR:-1}
 WIN_PAIR_NO_CALLS=${VSA32_WIN_PAIR_NO_CALLS:-0}
 WP_LLC=""; WP_ASM=""; WP_EMU=""
-if [ "$WIDTH" = 128 ] && [ "$WIN_PAIR" != 0 ]; then
+if [ "$WIN_PAIR" != 0 ]; then
   WP_LLC="-vsa32-winpair"
   WP_ASM="--win-pair"
   WP_EMU="--win-pair"
@@ -67,23 +56,10 @@ if [ "$WIDTH" = 128 ] && [ "$WIN_PAIR" != 0 ]; then
   if [ "$WIN_PAIR_NO_CALLS" != "0" ]; then
     WP_ASM="$WP_ASM --win-pair-no-calls"
   fi
-elif [ "$WIDTH" = 128 ]; then
+else
   WP_LLC="-vsa32-winpair=false"
   WP_ASM="--no-win-pair"
   WP_EMU="--no-win-pair"
-elif [ "$WIDTH" = "256" ]; then
-  if [ "$WIN_PAIR" != 0 ]; then
-    WP_LLC="-vsa32-winpair"
-    WP_ASM="--win-pair"
-    WP_EMU="--win-pair"
-    CRT0="/home/sdark/vsa32/abstract-machine/runtime/crt0_256_winpair.s"
-    LIBC_DEF="/home/sdark/vsa32/abstract-machine/runtime/libc_rt_256_winpair"
-    SF_DEF="/home/sdark/vsa32/abstract-machine/runtime/softfloat_rt_256_winpair.s"
-  else
-    WP_LLC="-vsa32-nowin"
-    WP_ASM="--no-win-pair"
-    WP_EMU="--no-win-pair"
-  fi
 fi
 LLC_EXTRA="${LLC_EXTRA-$LLC_EXTRA_DEF} $WIDTH_LLC $WP_LLC"
 # 编译期目标内存档（与仿真器运行期 --mem-profile 不是同一参数）：

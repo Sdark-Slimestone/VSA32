@@ -12,11 +12,10 @@ TOOLS=${VSA32_TOOLS:-$H/tools}
 LLC=${LLC:-/home/sdark/llvm-build-vsa32/bin/llc}
 EMU=${EMU:-/home/sdark/vsa32/emu/vsa32/vsa32}
 WIDTH=${VSA32_WIDTH:-128}
-case "$WIDTH" in
-  256) WIDTH_LLC=""; WIDTH_ASM=""; WIDTH_EMU=""; PCINC=32;;
-  128) WIDTH_LLC="-vsa32-width=128"; WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128"; PCINC=16;;
-  *) echo "[cpu-tests] unsupported VSA32_WIDTH=$WIDTH"; exit 1;;
-esac
+if [ "$WIDTH" != "128" ]; then
+  echo "[cpu-tests] unsupported VSA32_WIDTH=$WIDTH (only 128)"; exit 1
+fi
+WIDTH_LLC="-vsa32-width=128"; WIDTH_ASM="--width 128"; WIDTH_EMU="--width 128"; PCINC=16
 BOTH=${BOTH:-0}
 if [ "${1:-}" = "--both" ] || [ "${1:-}" = "--sim" ] || [ "${1:-}" = "--both" ]; then BOTH=1; fi
 BUILD=${VSA32_BUILD:-$H/build}/cpu-tests-${WIDTH}
@@ -29,13 +28,9 @@ CFLAGS="-O1 -I$RT/include -I$AM/include -I$HERE/include -S -emit-llvm \
 LLCFLAGS="-march=vsa32 -mcpu=generic $WIDTH_LLC"
 WIN_PAIR=${VSA32_WIN_PAIR:-1}
 CRT0="$AM/src/crt0.s"
-if [ "$WIDTH" = "128" ] && [ "$WIN_PAIR" != "0" ]; then
+if [ "$WIN_PAIR" != "0" ]; then
   LLCFLAGS="$LLCFLAGS -vsa32-winpair"
   CRT0="$H/abstract-machine/os/crt0_128_winpair_am.s"
-  WIN_ASM="--win-pair"; WIN_EMU="--win-pair"
-elif [ "$WIDTH" = "256" ] && [ "$WIN_PAIR" != "0" ]; then
-  LLCFLAGS="$LLCFLAGS -vsa32-winpair"
-  CRT0="$H/abstract-machine/os/crt0_256_winpair_am.s"
   WIN_ASM="--win-pair"; WIN_EMU="--win-pair"
 else
   LLCFLAGS="$LLCFLAGS -vsa32-nowin"
