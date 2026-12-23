@@ -2704,7 +2704,7 @@ class TimingMixin:
         # later by timing_shift_pf(), never stretched in flight.
         tm = self.tm
         r = t
-        if tm is None:
+        if tm is None or tm.pf_port == 'separate':
             return r
         for area in range(32):
             lo = tm.pf_consumed[area]
@@ -2954,16 +2954,16 @@ class TimingMixin:
                         plan['wait']['other'] += r - t
                         t = r
         # ---- memory port (demand ops; shared with prefetch engine)
+        # ysyx-style single-outstanding memory port: one demand load/store
+        # transaction at a time; it occupies the port until completion.
+        # (mirrors emu/vsa32/src/core/exec.c timing_analyze)
         port_t = t
-        first = True
+        had_mem = False
         for op in memops:
+            had_mem = True
             t2 = self.timing_pf_inflight_end(port_t)
             if t2 > port_t:
-                if first:
-                    plan['wait']['memport'] += t2 - t
-                    t = t2
                 port_t = t2
-            first = False
             dly = tm.load_lat if op[0] == 'load' else tm.store_lat
             self.timing_shift_pf(port_t, dly)
             end = port_t + dly
@@ -2971,6 +2971,9 @@ class TimingMixin:
             if op[0] == 'load':
                 plan['load_writes'].append((op[1], end + 1))
             port_t = end
+        if had_mem and port_t > t:
+            plan['wait']['memport'] += port_t - t
+            t = port_t
         # ---- MOVA availability
         if plan['mova'] is not None:
             area = plan['mova']

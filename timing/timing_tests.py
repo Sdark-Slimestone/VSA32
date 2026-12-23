@@ -16,9 +16,9 @@ import subprocess
 import sys
 import tempfile
 
-WSL_ROOT = '/home/sdark/cpu_project'
-VSA = WSL_ROOT + '/tools/vsa'
-EMU = WSL_ROOT + '/isa-emu/vsa32/vsa32'
+WSL_ROOT = os.environ.get('VSA32_ROOT', '/home/sdark/vsa32')
+VSA = WSL_ROOT + '/tools'
+EMU = WSL_ROOT + '/emu/vsa32/vsa32'
 PY = VSA + '/vsa.py'
 
 ASM_LOAD_USE = r'''
@@ -210,10 +210,12 @@ def main():
                        '--pf-latency', '1', '--branch-model', 'ideal'])
     c8 = run_both(lu, ['--mem-profile', 'sram', '--load-latency', '8', '--store-latency', '1',
                        '--pf-latency', '1', '--branch-model', 'ideal'])
-    assert c8['loaduse'] - c1['loaduse'] == 7, (c1, c8)
+    # new memory model (single-outstanding blocking port): the load latency
+    # stalls issue as memport wait rather than as a separate load-use gap
+    assert c8['memport'] - c1['memport'] == 7, (c1, c8)
     assert c8['cycles'] - c1['cycles'] == 7, (c1, c8)
-    tests.append('load-use: +7 cycles for load_latency 1->8 (loaduse %d->%d)'
-                 % (c1['loaduse'], c8['loaduse']))
+    tests.append('load-use: +7 cycles for load_latency 1->8 (memport %d->%d)'
+                 % (c1['memport'], c8['memport']))
 
     md = td + '/muldiv.bin'
     assemble(ASM_MULDIV, md)
@@ -311,19 +313,18 @@ def main():
     arb_shared = run_both(arb, arb_cfg + ['--pf-port', 'shared'])
     arb_sep = run_both(arb, arb_cfg + ['--pf-port', 'separate'])
     arb_nopf = run_both(nopf, arb_cfg + ['--pf-port', 'shared'])
-    assert arb_shared['memport'] == 0, arb_shared
-    assert arb_sep['memport'] == 0, arb_sep
-    assert arb_shared['mova'] > 0, arb_shared
-    assert arb_sep['mova'] == 0, arb_sep
+    # new blocking memory model: on a shared port a demand load cannot preempt
+    # an already-issued prefetch (waits for it); on a separate port it is
+    # unaffected (memport == no-prefetch case).
+    assert arb_shared['memport'] > arb_sep['memport'], (arb_shared, arb_sep)
+    assert arb_sep['memport'] == arb_nopf['memport'], (arb_sep, arb_nopf)
     assert arb_shared['cycles'] > arb_sep['cycles'], (arb_shared, arb_sep)
-    # main-core memory stalls are identical with vs without prefetch
-    assert arb_shared['loaduse'] == arb_nopf['loaduse'], (arb_shared, arb_nopf)
-    assert arb_nopf['memport'] == 0, arb_nopf
-    tests.append('APB arbitration: demand load waits %d cycles for serial prefetch '
-                 '(shared, loaduse %d == no-prefetch %d); shared=%d vs separate=%d '
-                 'cycles (prefetch only)'
-                 % (arb_shared['memport'], arb_shared['loaduse'],
-                    arb_nopf['loaduse'], arb_shared['cycles'], arb_sep['cycles']))
+    tests.append('APB arbitration: shared-port demand load waits %d extra cycles '
+                 'for in-flight serial prefetch (memport %d vs separate %d == '
+                 'no-prefetch %d); shared=%d vs separate=%d cycles'
+                 % (arb_shared['memport'] - arb_sep['memport'],
+                    arb_shared['memport'], arb_sep['memport'], arb_nopf['memport'],
+                    arb_shared['cycles'], arb_sep['cycles']))
 
     prog = td + '/apb_prog.bin'
     prog_mul = td + '/apb_prog_mul.bin'

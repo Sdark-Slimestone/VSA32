@@ -3,10 +3,12 @@
 # Default config: ysyx memory profile (if=1, load=48, store=36), 5-stage,
 # resolve EX, real branch predictor, shared port, pipelined prefetch engine.
 # usage: check_c_py_128.sh [extra timing args...]
+# Binaries come from run_bench.sh output dirs ($VSA32_BUILD/bench128_<name>);
+# override with BENCH_DIR / PFX.
 set -e
 EMU=/home/sdark/vsa32/emu/vsa32/vsa32
 PY=/home/sdark/vsa32/tools/vsa.py
-BENCH=${BENCH_DIR:-/home/sdark}
+BENCH=${BENCH_DIR:-${VSA32_BUILD:-/home/sdark/vsa32/build}}
 PFX=${PFX:-bench128_}
 ARGS=${TIMING_ARGS:---timing --stats --mem-profile ysyx --branch-model real}
 BENCHES=${BENCHES:-"coremark dhrystone microbench"}

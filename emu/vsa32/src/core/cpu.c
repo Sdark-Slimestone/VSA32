@@ -1056,6 +1056,7 @@ uint64_t vsa_timing_pf_inflight_end(uint64_t t) {
   // waits for that transaction to finish; queued (not yet issued)
   // prefetches are pushed later by vsa_timing_shift_pf().
   uint64_t r = t;
+  if (vsa_tcfg.pf_port_sep) return r;  // separate prefetch port: no interference
   for (int area = 0; area < 32; area++) {
     int lo = vsa_tm.pf_consumed[area];
     int hi = vsa_tm.pf_planned[area];

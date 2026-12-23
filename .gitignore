@@ -1,6 +1,8 @@
 # build artifacts
 build/
 **/build/
+build128/
+**/build128/
 *.o
 *.a
 *.so
@@ -13,3 +15,4 @@ llvm
 archive/
 rt-thread-am/
 emu/vsa32/vsa32
+emu/vsa32/vsa32-simple
