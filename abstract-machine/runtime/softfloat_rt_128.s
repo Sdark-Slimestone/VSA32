@@ -6,29 +6,32 @@
 __ashldi3:                              # @__ashldi3
 # %bb.0:
 	win 1
-	addi r8, r0, 1 | 	addi r14, r30, 0
+	addi r8, r0, 1 | addi r14, r30, 0
 	blt r27, r8, .Lsf_BB0_1
 # %bb.2:
-	addi r10, r0, 63 | 	addi r8, r0, 0
-	pcmp.r p1, r10, r27, ltu | 	addi r9, r8, 0
-	addi r8, r0, 32 ? !p1
-	pcmp.r p2, r27, r8, ltu
-	andnp p3, p2, p1
-	addi r9, r0, -1 ? p3 | 	addi r8, r0, 1 ? p3 | 	orp p4, p1, p2
-	xor r9, r27, r9 ? p3 | 	addi r10, r0, 31 ? p3
-	srl r8, r25, r8 ? p3 | 	and r9, r9, r10 ? p3
-	srl r8, r8, r9 ? p3 | 	and r9, r27, r10 ? p3
-	sll r9, r26, r9 ? p3
-	or r9, r9, r8 ? p3 | 	sll r8, r25, r27 ? p3
-	addi r8, r0, -32 ? !p4
-	add r8, r27, r8 ? !p4
-	sll r9, r25, r8 ? !p4 | 	addi r8, r0, 0 ? !p4
+	addi r8, r0, 0 | addi r10, r0, 63
+	addi r9, r8, 0
+	bltu r10, r27, .Lsf_BB0_6
+# %bb.3:
+	addi r8, r0, 32
+	bltu r27, r8, .Lsf_BB0_5
+# %bb.4:
+	addi r8, r0, -32
+	add r8, r27, r8
+	sll r9, r25, r8 | addi r8, r0, 0
 	jal r0, .Lsf_BB0_6
 .Lsf_BB0_1:
-	addi r8, r25, 0 | 	addi r9, r26, 0
+	addi r8, r25, 0 | addi r9, r26, 0
 	jal r0, .Lsf_BB0_6
+.Lsf_BB0_5:
+	addi r9, r0, -1 | addi r10, r0, 31 | addi r8, r0, 1
+	xor r9, r27, r9 | srl r8, r25, r8
+	and r9, r9, r10
+	srl r8, r8, r9 | and r9, r27, r10
+	sll r9, r26, r9
+	or r9, r9, r8 | sll r8, r25, r27
 .Lsf_BB0_6:
-	sw r8, 0(r24) | 	sw r9, 4(r24)
+	sw r8, 0(r24) | sw r9, 4(r24)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end0:
@@ -40,28 +43,32 @@ __ashldi3:                              # @__ashldi3
 __lshrdi3:                              # @__lshrdi3
 # %bb.0:
 	win 1
-	addi r8, r0, 1 | 	addi r14, r30, 0
+	addi r8, r0, 1 | addi r14, r30, 0
 	blt r27, r8, .Lsf_BB1_1
 # %bb.2:
-	addi r10, r0, 63 | 	addi r8, r0, 0
-	pcmp.r p1, r10, r27, ltu | 	addi r9, r8, 0
-	addi r8, r0, 32 ? !p1
-	pcmp.r p2, r27, r8, ltu
-	andnp p3, p2, p1
-	addi r9, r0, -1 ? p3 | 	addi r10, r0, 31 ? p3 | 	orp p4, p1, p2
-	xor r9, r27, r9 ? p3 | 	addi r8, r0, 1 ? p3
-	and r9, r9, r10 ? p3 | 	sll r8, r26, r8 ? p3
-	sll r8, r8, r9 ? p3 | 	and r9, r27, r10 ? p3
-	srl r9, r25, r9 ? p3
-	or r8, r8, r9 ? p3 | 	srl r9, r26, r27 ? p3
-	addi r8, r0, -32 ? !p4 | 	addi r9, r0, 0 ? !p4
-	add r8, r27, r8 ? !p4
-	srl r8, r26, r8 ? !p4 | 	jal r0, .Lsf_BB1_6
-.Lsf_BB1_1:
-	addi r8, r25, 0 | 	addi r9, r26, 0
+	addi r8, r0, 0 | addi r10, r0, 63
+	addi r9, r8, 0
+	bltu r10, r27, .Lsf_BB1_6
+# %bb.3:
+	addi r8, r0, 32
+	bltu r27, r8, .Lsf_BB1_5
+# %bb.4:
+	addi r8, r0, -32 | addi r9, r0, 0
+	add r8, r27, r8
+	srl r8, r26, r8
 	jal r0, .Lsf_BB1_6
+.Lsf_BB1_1:
+	addi r8, r25, 0 | addi r9, r26, 0
+	jal r0, .Lsf_BB1_6
+.Lsf_BB1_5:
+	addi r9, r0, -1 | addi r10, r0, 31 | addi r8, r0, 1
+	xor r9, r27, r9 | sll r8, r26, r8
+	and r9, r9, r10
+	sll r8, r8, r9 | and r9, r27, r10
+	srl r9, r25, r9
+	or r8, r8, r9 | srl r9, r26, r27
 .Lsf_BB1_6:
-	sw r8, 0(r24) | 	sw r9, 4(r24)
+	sw r8, 0(r24) | sw r9, 4(r24)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end1:
@@ -73,27 +80,34 @@ __lshrdi3:                              # @__lshrdi3
 __ashrdi3:                              # @__ashrdi3
 # %bb.0:
 	win 1
-	addi r8, r0, 1 | 	addi r14, r30, 0
+	addi r8, r0, 1 | addi r14, r30, 0
 	blt r27, r8, .Lsf_BB2_6
 # %bb.1:
 	addi r8, r0, 64
-	pcmp.r p1, r27, r8, ltu
-	addi r8, r0, 32 ? p1
-	pcmp.r p2, r27, r8, ltu
-	andp p3, p1, p2
-	addi r9, r0, -1 ? p3 | 	addi r8, r0, 1 ? p3 | 	andnp p4, p1, p2
-	xor r9, r27, r9 ? p3 | 	addi r10, r0, 31 ? p3
-	sll r8, r26, r8 ? p3 | 	and r9, r9, r10 ? p3
-	sll r8, r8, r9 ? p3 | 	and r9, r27, r10 ? p3
-	srl r9, r25, r9 ? p3 | 	sra r26, r26, r27 ? p3
-	or r25, r8, r9 ? p3 | 	addi r8, r0, -32 ? p4
-	add r8, r27, r8 ? p4
-	sra r25, r26, r8 ? p4 | 	addi r8, r0, 31 ? p4
-	sra r26, r26, r8 ? p4 | 	addi r8, r0, 31 ? !p1
-	sra r25, r26, r8 ? !p1
-	addi r26, r25, 0 ? !p1 | 	jal r0, .Lsf_BB2_6
+	bltu r27, r8, .Lsf_BB2_3
+# %bb.2:
+	addi r8, r0, 31
+	sra r25, r26, r8
+	addi r26, r25, 0
+	jal r0, .Lsf_BB2_6
+.Lsf_BB2_3:
+	addi r8, r0, 32
+	bltu r27, r8, .Lsf_BB2_5
+# %bb.4:
+	addi r8, r0, -32
+	add r8, r27, r8
+	sra r25, r26, r8 | addi r8, r0, 31
+	sra r26, r26, r8
+	jal r0, .Lsf_BB2_6
+.Lsf_BB2_5:
+	addi r9, r0, -1 | addi r10, r0, 31 | addi r8, r0, 1
+	xor r9, r27, r9 | sll r8, r26, r8 | sra r26, r26, r27
+	and r9, r9, r10
+	sll r8, r8, r9 | and r9, r27, r10
+	srl r9, r25, r9
+	or r25, r8, r9
 .Lsf_BB2_6:
-	sw r25, 0(r24) | 	sw r26, 4(r24)
+	sw r25, 0(r24) | sw r26, 4(r24)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end2:
@@ -105,11 +119,13 @@ __ashrdi3:                              # @__ashrdi3
 __muldi3:                               # @__muldi3
 # %bb.0:
 	win 1
-	mulhu r8, r25, r27 | 	addi r14, r30, 0
+	mulhu r8, r25, r27 | addi r14, r30, 0
 	mul r9, r25, r28
-	add r8, r8, r9 | 	mul r9, r26, r27
-	add r8, r8, r9 | 	mul r9, r25, r27
-	sw r9, 0(r24) | 	sw r8, 4(r24)
+	add r8, r8, r9
+	mul r9, r26, r27
+	add r8, r8, r9
+	mul r9, r25, r27 | sw r8, 4(r24)
+	sw r9, 0(r24)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end3:
@@ -121,22 +137,24 @@ __muldi3:                               # @__muldi3
 __udivmoddi4:                           # @__udivmoddi4
 # %bb.0:
 	win 1
-	or r8, r27, r28 | 	addi r9, r0, 0
-	addi r14, r30, 0 | 	bne r8, r9, .Lsf_BB4_2
+	or r8, r27, r28 | addi r9, r0, 0 | addi r14, r30, 0
+	bne r8, r9, .Lsf_BB4_2
 	jal r0, .Lsf_BB4_1
 .Lsf_BB4_2:
-	sltu r8, r25, r27 | 	sltu r9, r26, r28 | 	pcmp.r p1, r28, r26, eq
-	xori r8, r8, 1 | 	xori r9, r9, 1
-	psel r8, r8, r9, p1 | 	addi r9, r0, 1
-	and r8, r8, r9 | 	addi r9, r0, 0
+	sltu r8, r25, r27 | sltu r9, r26, r28 | pcmp.r p1, r28, r26, eq
+	xori r8, r8, 1 | xori r9, r9, 1
+	psel r8, r8, r9, p1 | addi r9, r0, 1
+	and r8, r8, r9 | addi r9, r0, 0
 	bne r8, r9, .Lsf_BB4_4
 # %bb.3:
 	addi r10, r0, 0
-	addi r8, r10, 0 | 	beq r29, r10, .Lsf_BB4_31
+	addi r8, r10, 0
+	beq r29, r10, .Lsf_BB4_31
 	jal r0, .Lsf_BB4_30
 .Lsf_BB4_1:
-	addi r9, r0, 0 | 	addi r10, r0, -1
-	addi r8, r10, 0 | 	beq r29, r9, .Lsf_BB4_31
+	addi r9, r0, 0 | addi r10, r0, -1
+	addi r8, r10, 0
+	beq r29, r9, .Lsf_BB4_31
 	jal r0, .Lsf_BB4_30
 .Lsf_BB4_4:
 	addi r8, r0, 0
@@ -145,25 +163,23 @@ __udivmoddi4:                           # @__udivmoddi4
 	addi r8, r0, 0
 	blt r28, r8, .Lsf_BB4_12
 # %bb.6:                                # %.preheader4
-	addi r8, r0, 0 | 	addi r9, r28, 0
+	addi r8, r0, 0 | addi r9, r28, 0
 .Lsf_BB4_7:                                # =>This Inner Loop Header: Depth=1
 	addi r10, r0, 1
-	sll r9, r9, r10 | 	add r8, r8, r10
-	addi r10, r0, -1
+	sll r9, r9, r10 | add r8, r8, r10 | addi r10, r0, -1
 	blt r10, r9, .Lsf_BB4_7
 	jal r0, .Lsf_BB4_12
 .Lsf_BB4_8:
-	addi r9, r0, 0 | 	addi r8, r0, 64
+	addi r9, r0, 0 | addi r8, r0, 64
 	beq r27, r9, .Lsf_BB4_12
 # %bb.9:
-	addi r9, r0, 0 | 	addi r8, r0, 32
+	addi r9, r0, 0 | addi r8, r0, 32
 	blt r27, r9, .Lsf_BB4_12
 # %bb.10:                               # %.preheader3
-	addi r8, r0, 32 | 	addi r9, r27, 0
+	addi r8, r0, 32 | addi r9, r27, 0
 .Lsf_BB4_11:                               # =>This Inner Loop Header: Depth=1
 	addi r10, r0, 1
-	sll r9, r9, r10 | 	add r8, r8, r10
-	addi r10, r0, -1
+	sll r9, r9, r10 | add r8, r8, r10 | addi r10, r0, -1
 	blt r10, r9, .Lsf_BB4_11
 .Lsf_BB4_12:
 	addi r9, r0, 0
@@ -172,47 +188,42 @@ __udivmoddi4:                           # @__udivmoddi4
 	addi r9, r0, 0
 	blt r26, r9, .Lsf_BB4_20
 # %bb.14:                               # %.preheader1
-	addi r9, r0, 0 | 	addi r10, r26, 0
+	addi r9, r0, 0 | addi r10, r26, 0
 .Lsf_BB4_15:                               # =>This Inner Loop Header: Depth=1
 	addi r11, r0, 1
-	sll r10, r10, r11 | 	add r9, r9, r11
-	addi r11, r0, -1
+	sll r10, r10, r11 | add r9, r9, r11 | addi r11, r0, -1
 	blt r11, r10, .Lsf_BB4_15
 	jal r0, .Lsf_BB4_20
 .Lsf_BB4_16:
-	addi r10, r0, 0 | 	addi r9, r0, 64
+	addi r10, r0, 0 | addi r9, r0, 64
 	beq r25, r10, .Lsf_BB4_20
 # %bb.17:
-	addi r10, r0, 0 | 	addi r9, r0, 32
+	addi r10, r0, 0 | addi r9, r0, 32
 	blt r25, r10, .Lsf_BB4_20
 # %bb.18:                               # %.preheader
-	addi r9, r0, 32 | 	addi r10, r25, 0
+	addi r9, r0, 32 | addi r10, r25, 0
 .Lsf_BB4_19:                               # =>This Inner Loop Header: Depth=1
 	addi r11, r0, 1
-	sll r10, r10, r11 | 	add r9, r9, r11
-	addi r11, r0, -1
+	sll r10, r10, r11 | add r9, r9, r11 | addi r11, r0, -1
 	blt r11, r10, .Lsf_BB4_19
 .Lsf_BB4_20:
-	sub r13, r8, r9 | 	addi r10, r0, 1
+	sub r13, r8, r9 | addi r10, r0, 1
 	blt r13, r10, .Lsf_BB4_27
 # %bb.21:
-	addi r10, r0, 63 | 	addi r11, r0, 0
-	pcmp.r p1, r10, r13, ltu | 	addi r12, r11, 0
-	addi r10, r0, 32 ? !p1
-	pcmp.r p2, r13, r10, ltu
-	andnp p3, p2, p1
-	addi r11, r0, -1 ? p3 | 	addi r10, r0, 1 ? p3 | 	orp p4, p1, p2
-	xor r11, r13, r11 ? p3 | 	addi r12, r0, 31 ? p3
-	srl r10, r27, r10 ? p3 | 	and r11, r11, r12 ? p3
-	srl r10, r10, r11 ? p3 | 	and r11, r13, r12 ? p3
-	sll r11, r28, r11 ? p3
-	or r12, r11, r10 ? p3 | 	addi r10, r0, -32 ? !p4
-	sll r11, r27, r13 ? p3 | 	add r10, r13, r10 ? !p4
-	sll r12, r27, r10 ? !p4 | 	addi r11, r0, 0 ? !p4
+	addi r11, r0, 0 | addi r10, r0, 63
+	addi r12, r11, 0
+	bltu r10, r13, .Lsf_BB4_25
+# %bb.22:
+	addi r10, r0, 32
+	bltu r13, r10, .Lsf_BB4_24
+# %bb.23:
+	addi r10, r0, -32 | addi r11, r0, 0
+	add r10, r13, r10
+	sll r12, r27, r10
 	jal r0, .Lsf_BB4_25
 .Lsf_BB4_27:
-	addi r10, r0, 0 | 	addi r11, r27, 0
-	addi r12, r28, 0 | 	blt r13, r10, .Lsf_BB4_28
+	addi r10, r0, 0 | addi r11, r27, 0 | addi r12, r28, 0
+	blt r13, r10, .Lsf_BB4_28
 	jal r0, .Lsf_BB4_25
 .Lsf_BB4_28:
 	addi r8, r10, 0
@@ -220,29 +231,34 @@ __udivmoddi4:                           # @__udivmoddi4
 	addi r9, r0, 0
 	beq r29, r9, .Lsf_BB4_31
 .Lsf_BB4_30:
-	sw r25, 0(r29) | 	sw r26, 4(r29)
+	sw r25, 0(r29) | sw r26, 4(r29)
 .Lsf_BB4_31:
-	sw r10, 0(r24) | 	sw r8, 4(r24)
+	sw r10, 0(r24) | sw r8, 4(r24)
 	win -1
 	jalr r0, r15, 0
+.Lsf_BB4_24:
+	addi r11, r0, -1 | addi r12, r0, 31 | addi r10, r0, 1
+	xor r11, r13, r11 | srl r10, r27, r10
+	and r11, r11, r12
+	srl r10, r10, r11 | and r11, r13, r12
+	sll r11, r28, r11
+	or r12, r11, r10 | sll r11, r27, r13
 .Lsf_BB4_25:
 	addi r10, r0, -1
-	xor r8, r8, r10 | 	addi r10, r0, 0
-	add r9, r8, r9 | 	addi r8, r10, 0
+	xor r8, r8, r10 | addi r10, r0, 0
+	add r9, r8, r9 | addi r8, r10, 0
 .Lsf_BB4_26:                               # =>This Inner Loop Header: Depth=1
-	addi r13, r0, 31 | 	addi r17, r0, 1 | 	pcmp.r p1, r26, r12, eq
-	srl r16, r10, r13 | 	sll r8, r8, r17
-	or r8, r8, r16 | 	sll r10, r10, r17
-	sltu r16, r25, r11 | 	sltu r18, r26, r12
-	xori r16, r16, 1 | 	xori r18, r18, 1
-	psel r16, r16, r18, p1 | 	addi r18, r0, 0 | 	sll r13, r12, r13
-	pcmp.i p2, r16, 0, ne | 	or r10, r10, r16 | 	add r9, r9, r17
-	psel r19, r12, r18, p2 | 	srl r12, r12, r17
-	pcmp.i p3, r16, 0, ne | 	sub r19, r26, r19
-	psel r20, r11, r18, p3 | 	srl r11, r11, r17
-	sltu r21, r25, r20 | 	sub r25, r25, r20
-	sub r26, r19, r21 | 	or r11, r11, r13
-	sub r13, r9, r18
+	addi r13, r0, 31 | addi r17, r0, 1 | sltu r18, r26, r12 | pcmp.r p1, r26, r12, eq
+	srl r16, r10, r13 | sll r8, r8, r17 | sll r10, r10, r17
+	or r8, r8, r16 | sltu r16, r25, r11 | xori r18, r18, 1
+	xori r16, r16, 1 | sll r13, r12, r13 | add r9, r9, r17
+	psel r16, r16, r18, p1 | addi r18, r0, 0
+	pcmp.i p2, r16, 0, ne | or r10, r10, r16
+	psel r19, r12, r18, p2 | srl r12, r12, r17
+	pcmp.i p3, r16, 0, ne | sub r19, r26, r19
+	psel r20, r11, r18, p3 | srl r11, r11, r17
+	sltu r21, r25, r20 | sub r25, r25, r20 | or r11, r11, r13
+	sub r26, r19, r21 | sub r13, r9, r18
 	sltiu r13, r13, 1
 	bne r13, r17, .Lsf_BB4_26
 	jal r0, .Lsf_BB4_29
@@ -254,8 +270,8 @@ __udivmoddi4:                           # @__udivmoddi4
 sf_c_clz64:                                # @sf_c_clz64
 # %bb.0:
 	win 1
-	addi r9, r0, 0 | 	addi r14, r30, 0
-	addi r8, r24, 0 | 	beq r25, r9, .Lsf_BB5_4
+	addi r9, r0, 0 | addi r14, r30, 0 | addi r8, r24, 0
+	beq r25, r9, .Lsf_BB5_4
 # %bb.1:
 	addi r24, r0, 0
 	blt r25, r24, .Lsf_BB5_8
@@ -263,22 +279,20 @@ sf_c_clz64:                                # @sf_c_clz64
 	addi r24, r0, 0
 .Lsf_BB5_3:                                # =>This Inner Loop Header: Depth=1
 	addi r8, r0, 1
-	sll r25, r25, r8 | 	add r24, r24, r8
-	addi r8, r0, -1
+	sll r25, r25, r8 | add r24, r24, r8 | addi r8, r0, -1
 	blt r8, r25, .Lsf_BB5_3
 	jal r0, .Lsf_BB5_8
 .Lsf_BB5_4:
-	addi r9, r0, 0 | 	addi r24, r0, 64
+	addi r9, r0, 0 | addi r24, r0, 64
 	beq r8, r9, .Lsf_BB5_8
 # %bb.5:
-	addi r9, r0, 0 | 	addi r24, r0, 32
+	addi r9, r0, 0 | addi r24, r0, 32
 	blt r8, r9, .Lsf_BB5_8
 # %bb.6:                                # %.preheader
 	addi r24, r0, 32
 .Lsf_BB5_7:                                # =>This Inner Loop Header: Depth=1
 	addi r9, r0, 1
-	sll r8, r8, r9 | 	add r24, r24, r9
-	addi r9, r0, -1
+	sll r8, r8, r9 | add r24, r24, r9 | addi r9, r0, -1
 	blt r9, r8, .Lsf_BB5_7
 .Lsf_BB5_8:
 	win -1
@@ -292,16 +306,13 @@ sf_c_clz64:                                # @sf_c_clz64
 __udivdi3:                              # @__udivdi3
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	addi r14, r30, -16
-	addi r13, r0, 0 | 	addi r12, r28, 0
-	addi r11, r27, 0 | 	addi r10, r26, 0
+	addi r16, r24, 0 | addi r10, r26, 0 | addi r11, r27, 0
+	addi r12, r28, 0 | addi r13, r0, 0 | addi r8, r30, -8
+	addi r9, r0, 4 | addi r14, r30, -16
+	or r17, r8, r9 | addi r9, r25, 0
 	jal r15, __udivmoddi4
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	lw r9, -8(r30) | lw r8, 0(r17)
+	sw r8, 4(r16) | sw r9, 0(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end6:
@@ -313,17 +324,14 @@ __udivdi3:                              # @__udivdi3
 __umoddi3:                              # @__umoddi3
 # %bb.0:
 	win 1
-	addi r8, r0, 4 | 	addi r13, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r13, r8 | 	addi r8, r0, 0
-	sw r8, 0(r2) | 	addi r9, r25, 0
-	sw r8, -16(r30) | 	addi r8, r30, -24
-	addi r1, r24, 0 | 	addi r14, r30, -32
-	addi r12, r28, 0 | 	addi r11, r27, 0
-	addi r10, r26, 0 | 	jal r15, __udivmoddi4
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r8, 4(r1) | 	sw r9, 0(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r8, r0, 4 | addi r13, r30, -8 | addi r9, r25, 0
+	or r17, r13, r8 | addi r8, r0, 0 | addi r16, r24, 0
+	sw r8, 0(r17) | addi r14, r30, -16 | addi r12, r28, 0
+	sw r8, -8(r30) | addi r8, r30, -16 | addi r11, r27, 0
+	addi r10, r26, 0
+	jal r15, __udivmoddi4
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r8, 4(r16) | sw r9, 0(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end7:
@@ -335,30 +343,27 @@ __umoddi3:                              # @__umoddi3
 __divdi3:                               # @__divdi3
 # %bb.0:
 	win 1
-	pcmp.i p1, r26, 0, lt | 	sw r1, -4(r30) | 	sw r2, -8(r30)
-	addi r2, r0, 0 | 	sw r3, -12(r30) | 	pcmp.i p2, r26, 0, lt
-	sub r8, r2, r25 | 	sw r4, -16(r30) | 	pcmp.i p3, r28, 0, lt
-	psel r9, r8, r25, p1 | 	sub r8, r25, r2 | 	addi r13, r0, 4
-	sltu r8, r0, r8 | 	xor r3, r28, r26 | 	pcmp.i p4, r28, 0, lt
-	add r8, r26, r8 | 	addi r1, r24, 0
-	sub r8, r2, r8 | 	addi r14, r30, -32
-	psel r10, r8, r26, p2 | 	sub r8, r2, r27
-	psel r11, r8, r27, p3 | 	sub r8, r27, r2
+	addi r17, r0, 0 | pcmp.i p1, r26, 0, lt | addi r13, r0, 4 | xor r18, r28, r26
+	sub r8, r17, r25 | pcmp.i p2, r26, 0, lt | addi r16, r24, 0 | addi r14, r30, -16
+	psel r9, r8, r25, p1 | sub r8, r25, r17
+	sltu r8, r0, r8 | pcmp.i p3, r28, 0, lt
+	add r8, r26, r8 | pcmp.i p4, r28, 0, lt
+	sub r8, r17, r8
+	psel r10, r8, r26, p2 | sub r8, r17, r27
+	psel r11, r8, r27, p3 | sub r8, r27, r17
 	sltu r8, r0, r8
 	add r8, r28, r8
-	sub r8, r2, r8
-	psel r12, r8, r28, p4 | 	addi r8, r30, -24
-	or r4, r8, r13 | 	addi r13, r2, 0
+	sub r8, r17, r8
+	psel r12, r8, r28, p4 | addi r8, r30, -8
+	or r19, r8, r13 | addi r13, r17, 0
 	jal r15, __udivmoddi4
-	lw r9, -24(r30) | 	lw r8, 0(r4) | 	pcmp.i p5, r3, 0, lt
-	sub r10, r9, r2 | 	sub r11, r2, r9 | 	pcmp.i p6, r3, 0, lt
-	sltu r10, r0, r10 | 	psel r9, r11, r9, p6
-	add r10, r8, r10 | 	sw r9, 0(r1)
-	sub r10, r2, r10
+	lw r9, -8(r30) | lw r8, 0(r19) | pcmp.i p5, r18, 0, lt
+	sub r10, r9, r17 | sub r11, r17, r9 | pcmp.i p6, r18, 0, lt
+	sltu r10, r0, r10 | psel r9, r11, r9, p6
+	add r10, r8, r10 | sw r9, 0(r16)
+	sub r10, r17, r10
 	psel r8, r10, r8, p5
-	sw r8, 4(r1)
-	lw r4, -16(r30) | 	lw r3, -12(r30)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end8:
@@ -370,30 +375,27 @@ __divdi3:                               # @__divdi3
 __moddi3:                               # @__moddi3
 # %bb.0:
 	win 1
-	addi r8, r0, 4 | 	addi r13, r30, -24 | 	pcmp.i p3, r28, 0, lt
-	sw r1, -4(r30) | 	addi r1, r26, 0 | 	pcmp.i p4, r28, 0, lt
-	sw r2, -8(r30) | 	sw r3, -12(r30) | 	pcmp.i p1, r1, 0, lt
-	sw r4, -16(r30) | 	addi r4, r0, 0 | 	pcmp.i p2, r1, 0, lt
-	or r3, r13, r8 | 	sub r8, r4, r25
-	sw r4, 0(r3) | 	psel r9, r8, r25, p1 | 	sub r8, r25, r4
-	sltu r8, r0, r8 | 	sw r4, -24(r30)
-	add r8, r1, r8 | 	addi r2, r24, 0
-	sub r8, r4, r8 | 	addi r14, r30, -32
-	psel r10, r8, r1, p2 | 	sub r8, r4, r27
-	psel r11, r8, r27, p3 | 	sub r8, r27, r4
+	addi r8, r0, 4 | addi r19, r0, 0 | addi r16, r26, 0 | pcmp.i p3, r28, 0, lt
+	addi r13, r30, -8 | pcmp.i p1, r16, 0, lt | addi r17, r24, 0 | addi r14, r30, -16
+	or r18, r13, r8 | sub r8, r19, r25 | pcmp.i p2, r16, 0, lt
+	sw r19, 0(r18) | psel r9, r8, r25, p1 | sub r8, r25, r19
+	sltu r8, r0, r8 | sw r19, -8(r30) | pcmp.i p4, r28, 0, lt
+	add r8, r16, r8
+	sub r8, r19, r8
+	psel r10, r8, r16, p2 | sub r8, r19, r27
+	psel r11, r8, r27, p3 | sub r8, r27, r19
 	sltu r8, r0, r8
 	add r8, r28, r8
-	sub r8, r4, r8
-	psel r12, r8, r28, p4 | 	addi r8, r30, -32 | 	jal r15, __udivmoddi4
-	lw r9, -24(r30) | 	lw r8, 0(r3) | 	pcmp.i p5, r1, 0, lt
-	sub r10, r9, r4 | 	sub r11, r4, r9 | 	pcmp.i p6, r1, 0, lt
-	sltu r10, r0, r10 | 	psel r9, r11, r9, p6
-	add r10, r8, r10 | 	sw r9, 0(r2)
-	sub r10, r4, r10
+	sub r8, r19, r8
+	psel r12, r8, r28, p4 | addi r8, r30, -16
+	jal r15, __udivmoddi4
+	lw r9, -8(r30) | lw r8, 0(r18) | pcmp.i p5, r16, 0, lt
+	sub r10, r9, r19 | sub r11, r19, r9 | pcmp.i p6, r16, 0, lt
+	sltu r10, r0, r10 | psel r9, r11, r9, p6
+	add r10, r8, r10 | sw r9, 0(r17)
+	sub r10, r19, r10
 	psel r8, r10, r8, p5
-	sw r8, 4(r2)
-	lw r4, -16(r30) | 	lw r3, -12(r30)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	sw r8, 4(r17)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end9:
@@ -405,15 +407,13 @@ __moddi3:                               # @__moddi3
 __eqsf2:                                # @__eqsf2
 # %bb.0:
 	win 1
-	sw r1, -4(r30) | 	addi r1, r0, 0
-	addi r9, r1, 0 | 	addi r8, r24, 0
-	auipc_hi r12, sf_FMT32 | 	addi r14, r30, -16
-	addi_lo r12, r12, sf_FMT32 | 	addi r13, r30, -8
-	addi r10, r25, 0 | 	addi r11, r1, 0
+	addi r16, r0, 0 | addi r8, r24, 0 | auipc_hi r12, sf_FMT32
+	addi r9, r16, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT32
+	addi r13, r30, -4 | addi r10, r25, 0 | addi r11, r16, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -8(r30)
+	lw r9, -4(r30)
 	or r8, r9, r8
-	sub r8, r8, r1 | 	lw r1, -4(r30)
+	sub r8, r8, r16
 	sltu r24, r0, r8
 	win -1
 	jalr r0, r15, 0
@@ -426,15 +426,13 @@ __eqsf2:                                # @__eqsf2
 __nesf2:                                # @__nesf2
 # %bb.0:
 	win 1
-	sw r1, -4(r30) | 	addi r1, r0, 0
-	addi r9, r1, 0 | 	addi r8, r24, 0
-	auipc_hi r12, sf_FMT32 | 	addi r14, r30, -16
-	addi_lo r12, r12, sf_FMT32 | 	addi r13, r30, -8
-	addi r10, r25, 0 | 	addi r11, r1, 0
+	addi r16, r0, 0 | addi r8, r24, 0 | auipc_hi r12, sf_FMT32
+	addi r9, r16, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT32
+	addi r13, r30, -4 | addi r10, r25, 0 | addi r11, r16, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -8(r30)
+	lw r9, -4(r30)
 	or r8, r9, r8
-	sub r8, r8, r1 | 	lw r1, -4(r30)
+	sub r8, r8, r16
 	sltu r24, r0, r8
 	win -1
 	jalr r0, r15, 0
@@ -447,12 +445,11 @@ __nesf2:                                # @__nesf2
 __ltsf2:                                # @__ltsf2
 # %bb.0:
 	win 1
-	addi r9, r0, 0 | 	addi r10, r25, 0
-	auipc_hi r12, sf_FMT32 | 	addi r8, r24, 0
-	addi r14, r30, -16 | 	addi_lo r12, r12, sf_FMT32
-	addi r13, r30, -4 | 	addi r11, r9, 0
+	addi r9, r0, 0 | addi r10, r25, 0 | auipc_hi r12, sf_FMT32
+	addi r8, r24, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT32
+	addi r13, r30, -4 | addi r11, r9, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -4(r30) | 	addi r10, r0, 1
+	lw r9, -4(r30) | addi r10, r0, 1
 	pcmp.i p1, r9, 0, eq
 	psel r24, r8, r10, p1
 	win -1
@@ -466,12 +463,11 @@ __ltsf2:                                # @__ltsf2
 __lesf2:                                # @__lesf2
 # %bb.0:
 	win 1
-	addi r9, r0, 0 | 	addi r10, r25, 0
-	auipc_hi r12, sf_FMT32 | 	addi r8, r24, 0
-	addi r14, r30, -16 | 	addi_lo r12, r12, sf_FMT32
-	addi r13, r30, -4 | 	addi r11, r9, 0
+	addi r9, r0, 0 | addi r10, r25, 0 | auipc_hi r12, sf_FMT32
+	addi r8, r24, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT32
+	addi r13, r30, -4 | addi r11, r9, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -4(r30) | 	addi r10, r0, 1
+	lw r9, -4(r30) | addi r10, r0, 1
 	pcmp.i p1, r9, 0, eq
 	psel r24, r8, r10, p1
 	win -1
@@ -485,12 +481,11 @@ __lesf2:                                # @__lesf2
 __gtsf2:                                # @__gtsf2
 # %bb.0:
 	win 1
-	addi r9, r0, 0 | 	addi r10, r25, 0
-	auipc_hi r12, sf_FMT32 | 	addi r8, r24, 0
-	addi r14, r30, -16 | 	addi_lo r12, r12, sf_FMT32
-	addi r13, r30, -4 | 	addi r11, r9, 0
+	addi r9, r0, 0 | addi r10, r25, 0 | auipc_hi r12, sf_FMT32
+	addi r8, r24, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT32
+	addi r13, r30, -4 | addi r11, r9, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -4(r30) | 	addi r10, r0, -1
+	lw r9, -4(r30) | addi r10, r0, -1
 	pcmp.i p1, r9, 0, eq
 	psel r24, r8, r10, p1
 	win -1
@@ -504,12 +499,11 @@ __gtsf2:                                # @__gtsf2
 __gesf2:                                # @__gesf2
 # %bb.0:
 	win 1
-	addi r9, r0, 0 | 	addi r10, r25, 0
-	auipc_hi r12, sf_FMT32 | 	addi r8, r24, 0
-	addi r14, r30, -16 | 	addi_lo r12, r12, sf_FMT32
-	addi r13, r30, -4 | 	addi r11, r9, 0
+	addi r9, r0, 0 | addi r10, r25, 0 | auipc_hi r12, sf_FMT32
+	addi r8, r24, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT32
+	addi r13, r30, -4 | addi r11, r9, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -4(r30) | 	addi r10, r0, -1
+	lw r9, -4(r30) | addi r10, r0, -1
 	pcmp.i p1, r9, 0, eq
 	psel r24, r8, r10, p1
 	win -1
@@ -523,10 +517,9 @@ __gesf2:                                # @__gesf2
 __unordsf2:                             # @__unordsf2
 # %bb.0:
 	win 1
-	addi r9, r0, 0 | 	auipc_hi r12, sf_FMT32
-	addi r14, r30, -16 | 	addi_lo r12, r12, sf_FMT32
-	addi r13, r30, -4 | 	addi r10, r25, 0
-	addi r8, r24, 0 | 	addi r11, r9, 0
+	addi r9, r0, 0 | auipc_hi r12, sf_FMT32 | addi r14, r30, -16
+	addi_lo r12, r12, sf_FMT32 | addi r13, r30, -4 | addi r10, r25, 0
+	addi r8, r24, 0 | addi r11, r9, 0
 	jal r15, sf_fp_cmp_bits
 	lw r24, -4(r30)
 	win -1
@@ -540,13 +533,12 @@ __unordsf2:                             # @__unordsf2
 __eqdf2:                                # @__eqdf2
 # %bb.0:
 	win 1
-	addi r9, r25, 0 | 	addi r8, r24, 0
-	auipc_hi r12, sf_FMT64 | 	addi r14, r30, -16
-	addi_lo r12, r12, sf_FMT64 | 	addi r13, r30, -4
-	addi r11, r27, 0 | 	addi r10, r26, 0
+	addi r9, r25, 0 | addi r8, r24, 0 | auipc_hi r12, sf_FMT64
+	addi r14, r30, -16 | addi_lo r12, r12, sf_FMT64 | addi r13, r30, -4
+	addi r11, r27, 0 | addi r10, r26, 0
 	jal r15, sf_fp_cmp_bits
 	lw r9, -4(r30)
-	or r8, r9, r8 | 	addi r9, r0, 0
+	or r8, r9, r8 | addi r9, r0, 0
 	sub r8, r8, r9
 	sltu r24, r0, r8
 	win -1
@@ -560,13 +552,12 @@ __eqdf2:                                # @__eqdf2
 __nedf2:                                # @__nedf2
 # %bb.0:
 	win 1
-	addi r9, r25, 0 | 	addi r8, r24, 0
-	auipc_hi r12, sf_FMT64 | 	addi r14, r30, -16
-	addi_lo r12, r12, sf_FMT64 | 	addi r13, r30, -4
-	addi r11, r27, 0 | 	addi r10, r26, 0
+	addi r9, r25, 0 | addi r8, r24, 0 | auipc_hi r12, sf_FMT64
+	addi r14, r30, -16 | addi_lo r12, r12, sf_FMT64 | addi r13, r30, -4
+	addi r11, r27, 0 | addi r10, r26, 0
 	jal r15, sf_fp_cmp_bits
 	lw r9, -4(r30)
-	or r8, r9, r8 | 	addi r9, r0, 0
+	or r8, r9, r8 | addi r9, r0, 0
 	sub r8, r8, r9
 	sltu r24, r0, r8
 	win -1
@@ -580,12 +571,11 @@ __nedf2:                                # @__nedf2
 __ltdf2:                                # @__ltdf2
 # %bb.0:
 	win 1
-	addi r9, r25, 0 | 	addi r10, r26, 0
-	auipc_hi r12, sf_FMT64 | 	addi r8, r24, 0
-	addi r14, r30, -16 | 	addi_lo r12, r12, sf_FMT64
-	addi r13, r30, -4 | 	addi r11, r27, 0
+	addi r9, r25, 0 | addi r10, r26, 0 | auipc_hi r12, sf_FMT64
+	addi r8, r24, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT64
+	addi r13, r30, -4 | addi r11, r27, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -4(r30) | 	addi r10, r0, 1
+	lw r9, -4(r30) | addi r10, r0, 1
 	pcmp.i p1, r9, 0, eq
 	psel r24, r8, r10, p1
 	win -1
@@ -599,12 +589,11 @@ __ltdf2:                                # @__ltdf2
 __ledf2:                                # @__ledf2
 # %bb.0:
 	win 1
-	addi r9, r25, 0 | 	addi r10, r26, 0
-	auipc_hi r12, sf_FMT64 | 	addi r8, r24, 0
-	addi r14, r30, -16 | 	addi_lo r12, r12, sf_FMT64
-	addi r13, r30, -4 | 	addi r11, r27, 0
+	addi r9, r25, 0 | addi r10, r26, 0 | auipc_hi r12, sf_FMT64
+	addi r8, r24, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT64
+	addi r13, r30, -4 | addi r11, r27, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -4(r30) | 	addi r10, r0, 1
+	lw r9, -4(r30) | addi r10, r0, 1
 	pcmp.i p1, r9, 0, eq
 	psel r24, r8, r10, p1
 	win -1
@@ -618,12 +607,11 @@ __ledf2:                                # @__ledf2
 __gtdf2:                                # @__gtdf2
 # %bb.0:
 	win 1
-	addi r9, r25, 0 | 	addi r10, r26, 0
-	auipc_hi r12, sf_FMT64 | 	addi r8, r24, 0
-	addi r14, r30, -16 | 	addi_lo r12, r12, sf_FMT64
-	addi r13, r30, -4 | 	addi r11, r27, 0
+	addi r9, r25, 0 | addi r10, r26, 0 | auipc_hi r12, sf_FMT64
+	addi r8, r24, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT64
+	addi r13, r30, -4 | addi r11, r27, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -4(r30) | 	addi r10, r0, -1
+	lw r9, -4(r30) | addi r10, r0, -1
 	pcmp.i p1, r9, 0, eq
 	psel r24, r8, r10, p1
 	win -1
@@ -637,12 +625,11 @@ __gtdf2:                                # @__gtdf2
 __gedf2:                                # @__gedf2
 # %bb.0:
 	win 1
-	addi r9, r25, 0 | 	addi r10, r26, 0
-	auipc_hi r12, sf_FMT64 | 	addi r8, r24, 0
-	addi r14, r30, -16 | 	addi_lo r12, r12, sf_FMT64
-	addi r13, r30, -4 | 	addi r11, r27, 0
+	addi r9, r25, 0 | addi r10, r26, 0 | auipc_hi r12, sf_FMT64
+	addi r8, r24, 0 | addi r14, r30, -16 | addi_lo r12, r12, sf_FMT64
+	addi r13, r30, -4 | addi r11, r27, 0
 	jal r15, sf_fp_cmp_bits
-	lw r9, -4(r30) | 	addi r10, r0, -1
+	lw r9, -4(r30) | addi r10, r0, -1
 	pcmp.i p1, r9, 0, eq
 	psel r24, r8, r10, p1
 	win -1
@@ -656,10 +643,9 @@ __gedf2:                                # @__gedf2
 __unorddf2:                             # @__unorddf2
 # %bb.0:
 	win 1
-	auipc_hi r12, sf_FMT64 | 	addi r14, r30, -16
-	addi_lo r12, r12, sf_FMT64 | 	addi r13, r30, -4
-	addi r11, r27, 0 | 	addi r10, r26, 0
-	addi r9, r25, 0 | 	addi r8, r24, 0
+	auipc_hi r12, sf_FMT64 | addi r14, r30, -16 | addi r13, r30, -4
+	addi_lo r12, r12, sf_FMT64 | addi r11, r27, 0 | addi r10, r26, 0
+	addi r9, r25, 0 | addi r8, r24, 0
 	jal r15, sf_fp_cmp_bits
 	lw r24, -4(r30)
 	win -1
@@ -673,10 +659,9 @@ __unorddf2:                             # @__unorddf2
 __addsf3:                               # @__addsf3
 # %bb.0:
 	win 1
-	addi r10, r0, 0 | 	auipc_hi r13, sf_FMT32
-	addi r14, r30, -16 | 	addi r8, r30, -8
-	addi_lo r13, r13, sf_FMT32 | 	addi r11, r25, 0
-	addi r9, r24, 0 | 	addi r12, r10, 0
+	addi r10, r0, 0 | auipc_hi r13, sf_FMT32 | addi r14, r30, -16
+	addi r8, r30, -8 | addi_lo r13, r13, sf_FMT32 | addi r11, r25, 0
+	addi r9, r24, 0 | addi r12, r10, 0
 	jal r15, sf_fp_add_bits
 	lw r24, -8(r30)
 	win -1
@@ -689,215 +674,202 @@ __addsf3:                               # @__addsf3
 sf_fp_add_bits:                            # @sf_fp_add_bits
 # %bb.0:
 	win 1
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	addi r2, r29, 0 | 	sw r3, -12(r30)
-	addi r10, r2, 0 | 	sw r4, -16(r30)
-	addi r4, r27, 0 | 	sw r5, -20(r30)
-	sw r6, -24(r30) | 	addi r6, r25, 0
-	addi r8, r6, 0 | 	sw r7, -28(r30)
-	addi r7, r30, -56 | 	addi r5, r26, 0
-	addi r3, r28, 0 | 	addi r9, r5, 0
-	addi r11, r7, 0 | 	addi r14, r30, -176
-	addi r1, r24, 0 | 	jal r15, sf_fp_unpack
-	addi r8, r4, 0 | 	addi r10, r2, 0
-	addi r11, r30, -80 | 	addi r9, r3, 0
+	addi r21, r25, 0 | addi r19, r27, 0 | addi r17, r29, 0
+	addi r8, r21, 0 | addi r22, r30, -24 | addi r10, r17, 0
+	addi r20, r26, 0 | addi r18, r28, 0 | addi r11, r22, 0
+	addi r9, r20, 0 | addi r14, r30, -128 | addi r16, r24, 0
+	jal r15, sf_fp_unpack
+	addi r8, r19, 0 | addi r10, r17, 0 | addi r11, r30, -48
+	addi r9, r18, 0
 	jal r15, sf_fp_unpack
 	addi r8, r0, 4
-	or r8, r7, r8
-	lw r10, 0(r8) | 	addi r8, r0, 3
+	or r8, r22, r8
+	lw r10, 0(r8) | addi r8, r0, 3
 	bne r10, r8, .Lsf_BB25_3
 # %bb.1:
-	lw r8, 0(r2) | 	addi r9, r0, -1
-	addi r10, r0, 0 | 	add r11, r8, r9
-	addi r9, r0, 4 | 	addi r8, r30, -160
-	or r2, r8, r9 | 	addi r9, r0, 1
+	lw r8, 0(r17) | addi r9, r0, -1 | addi r10, r0, 0
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -128
+	or r17, r8, r9 | addi r9, r0, 1
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r10, -160(r30)
+	lw r8, 0(r17) | lw r10, -128(r30)
 .Lsf_BB25_2:
-	or r9, r8, r5 | 	or r8, r10, r6
-	jal r0, .Lsf_BB25_39
+	or r9, r8, r20 | or r8, r10, r21
+	jal r0, .Lsf_BB25_37
 .Lsf_BB25_3:
-	addi r8, r0, 4 | 	addi r9, r30, -80
+	addi r8, r0, 4 | addi r9, r30, -48
 	or r8, r9, r8
-	lw r11, 0(r8) | 	addi r8, r0, 3
+	lw r11, 0(r8) | addi r8, r0, 3
 	bne r11, r8, .Lsf_BB25_5
 # %bb.4:
-	lw r8, 0(r2) | 	addi r9, r0, -1
-	addi r10, r0, 0 | 	add r11, r8, r9
-	addi r9, r0, 4 | 	addi r8, r30, -152
-	or r2, r8, r9 | 	addi r9, r0, 1
+	lw r8, 0(r17) | addi r9, r0, -1 | addi r10, r0, 0
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -120
+	or r17, r8, r9 | addi r9, r0, 1
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r10, -152(r30)
-	or r9, r8, r3 | 	or r8, r10, r4
-	jal r0, .Lsf_BB25_39
+	lw r8, 0(r17) | lw r10, -120(r30)
+	or r9, r8, r18 | or r8, r10, r19
+	jal r0, .Lsf_BB25_37
 .Lsf_BB25_5:
 	addi r8, r0, 2
-	beq r10, r8, .Lsf_BB25_12
+	beq r10, r8, .Lsf_BB25_7
 # %bb.6:
 	addi r8, r0, 2
-	bne r11, r8, .Lsf_BB25_7
-	jal r0, .Lsf_BB25_12
-.Lsf_BB25_7:
-	or r8, r11, r10 | 	addi r9, r0, 0
-	bne r8, r9, .Lsf_BB25_8
-	jal r0, .Lsf_BB25_17
-.Lsf_BB25_8:
-	pcmp.i p1, r10, 0, eq | 	addi r12, r0, 0
-	pcmp.i p2, r10, 0, eq
-	psel r8, r4, r6, p1
-	psel r9, r3, r5, p2 | 	beq r10, r12, .Lsf_BB25_39
-# %bb.9:
-	addi r10, r0, 0
-	beq r11, r10, .Lsf_BB25_39
-# %bb.10:
-	lw r16, -48(r30) | 	lw r8, -72(r30)
-	addi r4, r30, -80 | 	addi r5, r30, -56
-	blt r16, r8, .Lsf_BB25_11
-	jal r0, .Lsf_BB25_18
-.Lsf_BB25_11:
-	addi r9, r16, 0 | 	addi r16, r8, 0
-	jal r0, .Lsf_BB25_22
+	bne r11, r8, .Lsf_BB25_12
+	jal r0, .Lsf_BB25_7
 .Lsf_BB25_12:
-	addi r12, r0, 2 | 	lw r8, -56(r30)
-	lw r9, -80(r30) | 	bne r10, r12, .Lsf_BB25_16
-# %bb.13:
-	addi r12, r0, 2
-	bne r11, r12, .Lsf_BB25_16
-# %bb.14:
-	beq r8, r9, .Lsf_BB25_16
+	or r8, r11, r10 | addi r9, r0, 0
+	bne r8, r9, .Lsf_BB25_14
+	jal r0, .Lsf_BB25_13
+.Lsf_BB25_14:
+	pcmp.i p1, r10, 0, eq | addi r12, r0, 0
+	pcmp.i p2, r10, 0, eq
+	psel r8, r19, r21, p1
+	psel r9, r18, r20, p2 | beq r10, r12, .Lsf_BB25_37
 # %bb.15:
-	addi r8, r30, -136 | 	addi r3, r0, 0
-	addi r4, r0, 4 | 	addi r10, r3, 0
-	lw r9, 12(r2) | 	lw r2, 0(r2)
-	or r5, r8, r4 | 	addi r11, r2, 0
-	jal r15, __ashldi3
-	addi r8, r0, -1 | 	addi r10, r3, 0
-	lw r5, 0(r5) | 	lw r6, -136(r30)
-	add r11, r2, r8 | 	addi r8, r30, -144
-	or r2, r8, r4 | 	addi r9, r0, 1
-	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r10, -144(r30)
-	jal r0, .Lsf_BB25_2
-.Lsf_BB25_16:
-	addi r4, r0, 0 | 	pcmp.i p1, r10, 2, eq | 	addi r5, r0, 4
-	addi r10, r4, 0 | 	psel r9, r8, r9, p1 | 	lw r8, 4(r2)
-	lw r3, 0(r2)
-	add r11, r8, r3 | 	addi r8, r30, -120
-	or r6, r8, r5 | 	jal r15, __ashldi3
-	addi r8, r30, -128 | 	addi r10, r4, 0
-	lw r6, 0(r6) | 	lw r7, -120(r30)
-	lw r9, 12(r2) | 	or r2, r8, r5
-	addi r11, r3, 0 | 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r10, -128(r30)
-	or r9, r6, r8 | 	or r8, r7, r10
-	jal r0, .Lsf_BB25_39
+	addi r10, r0, 0
+	beq r11, r10, .Lsf_BB25_37
+# %bb.16:
+	addi r20, r30, -24 | addi r19, r30, -48
+	lw r8, -40(r30) | lw r18, -16(r30)
+	blt r18, r8, .Lsf_BB25_17
+	jal r0, .Lsf_BB25_18
 .Lsf_BB25_17:
-	lw r8, -56(r30) | 	lw r9, -80(r30)
-	addi r10, r0, 0 | 	pcmp.r p1, r8, r9, eq | 	addi r12, r0, 4
-	psel r9, r8, r10, p1 | 	lw r8, 0(r2) | 	lw r11, 4(r2)
-	add r11, r11, r8 | 	addi r8, r30, -112
-	or r2, r8, r12 | 	jal r15, __ashldi3
-	lw r9, 0(r2) | 	lw r8, -112(r30)
-	jal r0, .Lsf_BB25_39
+	addi r9, r18, 0 | addi r18, r8, 0
+	jal r0, .Lsf_BB25_22
+.Lsf_BB25_7:
+	lw r8, -24(r30) | lw r9, -48(r30) | addi r12, r0, 2
+	bne r10, r12, .Lsf_BB25_11
+# %bb.8:
+	addi r12, r0, 2
+	bne r11, r12, .Lsf_BB25_11
+# %bb.9:
+	beq r8, r9, .Lsf_BB25_11
+# %bb.10:
+	lw r9, 12(r17) | lw r17, 0(r17) | addi r19, r0, 4
+	addi r8, r30, -104 | addi r18, r0, 0 | addi r11, r17, 0
+	or r20, r8, r19 | addi r10, r18, 0
+	jal r15, __ashldi3
+	lw r20, 0(r20) | lw r21, -104(r30) | addi r8, r0, -1
+	add r11, r17, r8 | addi r8, r30, -112 | addi r9, r0, 1
+	or r17, r8, r19 | addi r10, r18, 0
+	jal r15, __ashldi3
+	lw r8, 0(r17) | lw r10, -112(r30)
+	jal r0, .Lsf_BB25_2
+.Lsf_BB25_11:
+	pcmp.i p1, r10, 2, eq | lw r18, 0(r17) | addi r20, r0, 4 | addi r19, r0, 0
+	psel r9, r8, r9, p1 | lw r8, 4(r17) | addi r10, r19, 0
+	add r11, r8, r18 | addi r8, r30, -88
+	or r21, r8, r20
+	jal r15, __ashldi3
+	lw r21, 0(r21) | lw r22, -88(r30) | addi r8, r30, -96
+	lw r9, 12(r17) | or r17, r8, r20 | addi r10, r19, 0
+	addi r11, r18, 0
+	jal r15, __ashldi3
+	lw r8, 0(r17) | lw r10, -96(r30)
+	or r9, r21, r8 | or r8, r22, r10
+	jal r0, .Lsf_BB25_37
+.Lsf_BB25_13:
+	lw r8, -24(r30) | lw r9, -48(r30) | addi r10, r0, 0
+	pcmp.r p1, r8, r9, eq | addi r12, r0, 4 | lw r11, 4(r17)
+	psel r9, r8, r10, p1 | lw r8, 0(r17)
+	add r11, r11, r8 | addi r8, r30, -80
+	or r17, r8, r12
+	jal r15, __ashldi3
+	lw r9, 0(r17) | lw r8, -80(r30)
+	jal r0, .Lsf_BB25_37
 .Lsf_BB25_18:
-	bne r16, r8, .Lsf_BB25_21
+	bne r18, r8, .Lsf_BB25_21
 # %bb.19:
-	lw r9, -40(r30) | 	lw r10, -36(r30)
-	lw r11, -64(r30) | 	lw r12, -60(r30)
-	sltu r13, r10, r12 | 	sltu r9, r9, r11 | 	pcmp.r p1, r10, r12, eq
-	psel r9, r9, r13, p1 | 	addi r10, r0, 1 | 	addi r4, r30, -80
-	and r9, r9, r10 | 	addi r10, r0, 0
-	addi r5, r30, -56 | 	bne r9, r10, .Lsf_BB25_20
+	lw r9, -8(r30) | lw r10, -4(r30) | addi r19, r30, -48
+	lw r11, -32(r30) | lw r12, -28(r30) | addi r20, r30, -24
+	sltu r13, r10, r12 | sltu r9, r9, r11 | pcmp.r p1, r10, r12, eq | addi r10, r0, 1
+	psel r9, r9, r13, p1
+	and r9, r9, r10 | addi r10, r0, 0
+	bne r9, r10, .Lsf_BB25_20
 	jal r0, .Lsf_BB25_21
 .Lsf_BB25_20:
-	addi r9, r16, 0 | 	jal r0, .Lsf_BB25_22
+	addi r9, r18, 0
+	jal r0, .Lsf_BB25_22
 .Lsf_BB25_21:
-	addi r4, r30, -56 | 	addi r5, r30, -80
-	addi r9, r8, 0
+	addi r19, r30, -24 | addi r20, r30, -48 | addi r9, r8, 0
 .Lsf_BB25_22:
-	lw r8, 16(r4) | 	addi r10, r0, 8
-	lw r6, 19(r4) | 	sll r3, r8, r10
-	sw r16, -164(r30) | 	bne r16, r9, .Lsf_BB25_24
+	lw r8, 16(r19) | addi r10, r0, 8
+	lw r21, 19(r19) | sll r23, r8, r10
+	bne r18, r9, .Lsf_BB25_24
 # %bb.23:
-	lw r9, 16(r5) | 	addi r10, r0, 8
-	lw r8, 19(r5) | 	sll r7, r9, r10
+	lw r9, 16(r20) | addi r10, r0, 8
+	lw r8, 19(r20) | sll r22, r9, r10
 	jal r0, .Lsf_BB25_25
 .Lsf_BB25_24:
-	lw r8, 20(r5) | 	addi r12, r0, 8
-	sll r8, r8, r12 | 	addi r10, r0, 24
-	sub r11, r16, r9 | 	lw r9, 16(r5)
-	srl r10, r9, r10 | 	sll r9, r9, r12
-	addi r12, r0, 4 | 	or r10, r8, r10
-	addi r8, r30, -88
-	or r7, r8, r12 | 	jal r15, sf_c_shr_jam
-	lw r8, 0(r7) | 	lw r7, -88(r30)
+	sub r11, r18, r9 | lw r8, 20(r20) | addi r10, r0, 24
+	lw r9, 16(r20) | addi r12, r0, 8
+	srl r10, r9, r10 | sll r8, r8, r12 | sll r9, r9, r12
+	or r10, r8, r10 | addi r12, r0, 4 | addi r8, r30, -56
+	or r22, r8, r12
+	jal r15, sf_c_shr_jam
+	lw r8, 0(r22) | lw r22, -56(r30)
 .Lsf_BB25_25:
-	lw r4, 0(r4) | 	lw r9, 0(r5)
-	bne r4, r9, .Lsf_BB25_28
+	lw r19, 0(r19) | lw r9, 0(r20)
+	bne r19, r9, .Lsf_BB25_28
 # %bb.26:
-	add r5, r7, r3 | 	add r8, r8, r6
-	sltu r9, r5, r7
-	add r6, r8, r9 | 	lw r8, 16(r2)
-	addi r9, r0, 8 | 	addi r10, r6, 0
-	add r11, r8, r9 | 	addi r9, r0, 4
-	addi r8, r30, -96
-	or r3, r8, r9 | 	addi r9, r5, 0
+	add r20, r22, r23 | add r8, r8, r21
+	sltu r9, r20, r22
+	add r21, r8, r9 | lw r8, 16(r17) | addi r9, r0, 8
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -64
+	or r23, r8, r9 | addi r9, r20, 0 | addi r10, r21, 0
 	jal r15, __lshrdi3
-	lw r8, 0(r3) | 	lw r9, -96(r30)
-	or r8, r9, r8 | 	addi r9, r0, 0
-	beq r8, r9, .Lsf_BB25_33
+	lw r8, 0(r23) | lw r9, -64(r30)
+	or r8, r9, r8 | addi r9, r0, 0
+	beq r8, r9, .Lsf_BB25_36
 # %bb.27:
-	addi r10, r0, 31 | 	addi r8, r0, 1
-	sll r10, r6, r10 | 	srl r9, r5, r8
-	or r9, r9, r10 | 	and r10, r7, r8
-	srl r6, r6, r8 | 	or r5, r9, r10
-	lw r10, -164(r30)
-	add r10, r10, r8 | 	jal r0, .Lsf_BB25_38
+	addi r8, r0, 1 | addi r10, r0, 31
+	srl r9, r20, r8 | sll r10, r21, r10 | srl r21, r21, r8
+	or r9, r9, r10 | and r10, r22, r8 | add r18, r18, r8
+	or r20, r9, r10
+	jal r0, .Lsf_BB25_36
 .Lsf_BB25_28:
-	sltu r9, r3, r7 | 	sub r8, r6, r8
-	sub r6, r8, r9 | 	sub r5, r3, r7
-	or r9, r5, r6 | 	addi r8, r0, 0
-	beq r9, r8, .Lsf_BB25_34
-# %bb.29:
-	addi r9, r6, 0 | 	addi r8, r5, 0
-	jal r15, sf_c_clz64
-	lw r9, 16(r2)
-	add r11, r9, r8 | 	addi r8, r0, -56
-	add r8, r11, r8 | 	addi r9, r0, 1
-	blt r8, r9, .Lsf_BB25_33
+	sltu r9, r23, r22 | sub r8, r21, r8 | sub r20, r23, r22
+	sub r21, r8, r9 | addi r8, r0, 0
+	or r9, r20, r21
+	beq r9, r8, .Lsf_BB25_29
 # %bb.30:
-	addi r12, r0, 63 | 	addi r9, r0, 0
-	pcmp.r p1, r12, r8, ltu | 	addi r13, r9, 0 | 	lw r10, -164(r30)
-	addi r9, r0, 32 ? !p1 | 	sub r10, r10, r8
-	pcmp.r p2, r8, r9, ltu
-	andnp p3, p2, p1
-	addi r11, r0, -1 ? p3 | 	addi r9, r0, 1 ? p3 | 	orp p4, p1, p2
-	xor r12, r8, r11 ? p3 | 	addi r11, r0, 31 ? p3
-	srl r9, r5, r9 ? p3 | 	and r12, r12, r11 ? p3
-	srl r9, r9, r12 ? p3 | 	and r11, r8, r11 ? p3
-	sll r11, r6, r11 ? p3
-	or r13, r11, r9 ? p3 | 	sll r9, r5, r8 ? p3
-	addi r9, r0, -88 ? !p4
-	add r9, r11, r9 ? !p4
-	sll r13, r5, r9 ? !p4 | 	addi r9, r0, 0 ? !p4
-	addi r5, r9, 0 | 	addi r6, r13, 0
-	jal r0, .Lsf_BB25_38
-.Lsf_BB25_33:
-	lw r10, -164(r30) | 	jal r0, .Lsf_BB25_38
+	addi r9, r21, 0 | addi r8, r20, 0
+	jal r15, sf_c_clz64
+	lw r9, 16(r17)
+	add r11, r9, r8 | addi r8, r0, -56 | addi r9, r0, 1
+	add r8, r11, r8
+	blt r8, r9, .Lsf_BB25_36
+# %bb.31:
+	addi r9, r0, 0 | addi r12, r0, 63
+	addi r10, r9, 0
+	bltu r12, r8, .Lsf_BB25_35
+# %bb.32:
+	addi r9, r0, 32
+	bltu r8, r9, .Lsf_BB25_34
+# %bb.33:
+	addi r9, r0, -88
+	add r9, r11, r9
+	sll r10, r20, r9 | addi r9, r0, 0
+	jal r0, .Lsf_BB25_35
+.Lsf_BB25_29:
+	addi r9, r8, 0
+	jal r0, .Lsf_BB25_37
 .Lsf_BB25_34:
-	addi r9, r8, 0 | 	jal r0, .Lsf_BB25_39
-.Lsf_BB25_38:
-	addi r9, r0, 4 | 	addi r8, r30, -104
-	or r3, r8, r9 | 	addi r9, r4, 0
-	addi r11, r5, 0 | 	addi r12, r6, 0
-	addi r13, r2, 0 | 	jal r15, sf_fp_pack
-	lw r9, 0(r3) | 	lw r8, -104(r30)
-.Lsf_BB25_39:
-	sw r9, 4(r1) | 	sw r8, 0(r1)
-	lw r7, -28(r30) | 	lw r6, -24(r30)
-	lw r5, -20(r30) | 	lw r4, -16(r30)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	addi r10, r0, -1 | addi r11, r0, 31 | addi r9, r0, 1
+	xor r10, r8, r10 | srl r9, r20, r9
+	and r10, r10, r11
+	srl r9, r9, r10 | and r10, r8, r11
+	sll r10, r21, r10
+	or r10, r10, r9 | sll r9, r20, r8
+.Lsf_BB25_35:
+	sub r18, r18, r8 | addi r20, r9, 0 | addi r21, r10, 0
+.Lsf_BB25_36:
+	addi r9, r0, 4 | addi r8, r30, -72 | addi r10, r18, 0
+	or r22, r8, r9 | addi r9, r19, 0 | addi r11, r20, 0
+	addi r12, r21, 0 | addi r13, r17, 0
+	jal r15, sf_fp_pack
+	lw r9, 0(r22) | lw r8, -72(r30)
+.Lsf_BB25_37:
+	sw r9, 4(r16) | sw r8, 0(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end25:
@@ -909,11 +881,10 @@ sf_fp_add_bits:                            # @sf_fp_add_bits
 __subsf3:                               # @__subsf3
 # %bb.0:
 	win 1
-	lui r8, 524288 | 	addi r10, r0, 0
-	addi r8, r8, 0 | 	auipc_hi r13, sf_FMT32
-	addi r14, r30, -16 | 	xor r11, r25, r8
-	addi r8, r30, -8 | 	addi_lo r13, r13, sf_FMT32
-	addi r9, r24, 0 | 	addi r12, r10, 0
+	addi r9, r24, 0 | auipc_hi r13, sf_FMT32 | addi r10, r0, 0
+	addi r12, r10, 0 | addi_lo r13, r13, sf_FMT32 | lui r8, 524288
+	addi r8, r8, 0 | addi r14, r30, -16
+	xor r11, r25, r8 | addi r8, r30, -8
 	jal r15, sf_fp_add_bits
 	lw r24, -8(r30)
 	win -1
@@ -927,10 +898,9 @@ __subsf3:                               # @__subsf3
 __mulsf3:                               # @__mulsf3
 # %bb.0:
 	win 1
-	addi r10, r0, 0 | 	auipc_hi r13, sf_FMT32
-	addi r14, r30, -16 | 	addi r8, r30, -8
-	addi_lo r13, r13, sf_FMT32 | 	addi r11, r25, 0
-	addi r9, r24, 0 | 	addi r12, r10, 0
+	addi r10, r0, 0 | auipc_hi r13, sf_FMT32 | addi r14, r30, -16
+	addi r8, r30, -8 | addi_lo r13, r13, sf_FMT32 | addi r11, r25, 0
+	addi r9, r24, 0 | addi r12, r10, 0
 	jal r15, sf_fp_mul_bits
 	lw r24, -8(r30)
 	win -1
@@ -943,118 +913,107 @@ __mulsf3:                               # @__mulsf3
 sf_fp_mul_bits:                            # @sf_fp_mul_bits
 # %bb.0:
 	win 1
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	sw r3, -12(r30) | 	addi r3, r27, 0
-	sw r4, -16(r30) | 	addi r4, r28, 0
-	sw r5, -20(r30) | 	addi r5, r25, 0
-	addi r8, r5, 0 | 	sw r6, -24(r30)
-	addi r6, r26, 0 | 	sw r7, -28(r30)
-	addi r7, r30, -56 | 	addi r9, r6, 0
-	addi r2, r29, 0 | 	addi r11, r7, 0
-	addi r10, r2, 0 | 	addi r14, r30, -176
-	addi r1, r24, 0 | 	jal r15, sf_fp_unpack
-	addi r8, r3, 0 | 	addi r9, r4, 0
-	addi r11, r30, -80 | 	addi r10, r2, 0
+	addi r20, r25, 0 | addi r18, r27, 0 | addi r21, r26, 0
+	addi r8, r20, 0 | addi r22, r30, -32 | addi r19, r28, 0
+	addi r9, r21, 0 | sw r1, -4(r30) | addi r17, r29, 0
+	sw r2, -8(r30) | addi r10, r17, 0 | addi r11, r22, 0
+	addi r14, r30, -128 | addi r16, r24, 0
 	jal r15, sf_fp_unpack
-	addi r8, r0, 4 | 	addi r9, r0, 3
-	or r8, r7, r8
+	addi r8, r18, 0 | addi r9, r19, 0 | addi r11, r30, -56
+	addi r10, r17, 0
+	jal r15, sf_fp_unpack
+	addi r8, r0, 4 | addi r9, r0, 3
+	or r8, r22, r8
 	lw r8, 0(r8)
 	bne r8, r9, .Lsf_BB28_2
 # %bb.1:
-	lw r8, 0(r2) | 	addi r9, r0, -1
-	add r11, r8, r9 | 	addi r9, r0, 4
-	addi r8, r30, -152 | 	addi r10, r0, 0
-	or r2, r8, r9 | 	addi r9, r0, 1
+	lw r8, 0(r17) | addi r9, r0, -1 | addi r10, r0, 0
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -128
+	or r17, r8, r9 | addi r9, r0, 1
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -152(r30)
-	or r8, r8, r6 | 	or r9, r9, r5
+	lw r8, 0(r17) | lw r9, -128(r30)
+	or r8, r8, r21 | or r9, r9, r20
 	jal r0, .Lsf_BB28_54
 .Lsf_BB28_2:
-	addi r9, r0, 4 | 	addi r10, r30, -80
+	addi r9, r0, 4 | addi r10, r30, -56
 	or r9, r10, r9
-	lw r10, 0(r9) | 	addi r9, r0, 3
+	lw r10, 0(r9) | addi r9, r0, 3
 	bne r10, r9, .Lsf_BB28_4
 # %bb.3:
-	lw r8, 0(r2) | 	addi r9, r0, -1
-	add r11, r8, r9 | 	addi r9, r0, 4
-	addi r8, r30, -144 | 	addi r10, r0, 0
-	or r2, r8, r9 | 	addi r9, r0, 1
+	lw r8, 0(r17) | addi r9, r0, -1 | addi r10, r0, 0
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -120
+	or r17, r8, r9 | addi r9, r0, 1
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -144(r30)
-	or r8, r8, r4 | 	or r9, r9, r3
+	lw r8, 0(r17) | lw r9, -120(r30)
+	or r8, r8, r19 | or r9, r9, r18
 	jal r0, .Lsf_BB28_54
 .Lsf_BB28_4:
-	lw r9, -56(r30) | 	lw r11, -80(r30)
-	xor r9, r11, r9 | 	addi r11, r0, 0
-	pcmp.r p1, r8, r11, eq | 	addi r12, r0, 2
-	pcmp.r p2, r10, r11, eq | 	addi r11, r0, 1
-	orp p3, p1, p2
-	psel r11, r11, r0, p3 | 	beq r8, r12, .Lsf_BB28_6
+	lw r11, -56(r30) | lw r9, -32(r30)
+	xor r9, r11, r9 | addi r11, r0, 0
+	sub r12, r8, r11 | sub r11, r10, r11
+	sltiu r12, r12, 1 | sltiu r11, r11, 1
+	or r11, r12, r11 | addi r12, r0, 2
+	beq r8, r12, .Lsf_BB28_6
 # %bb.5:
 	addi r8, r0, 2
 	bne r10, r8, .Lsf_BB28_9
 	jal r0, .Lsf_BB28_6
 .Lsf_BB28_9:
-	addi r8, r0, 1 | 	addi r10, r0, 0
+	addi r8, r0, 1 | addi r10, r0, 0
 	and r8, r11, r8
 	beq r8, r10, .Lsf_BB28_11
 # %bb.10:
-	lw r8, 0(r2) | 	lw r10, 4(r2)
-	add r11, r10, r8 | 	addi r10, r0, 4
-	addi r8, r30, -104
-	or r2, r8, r10 | 	addi r10, r0, 0
+	lw r8, 0(r17) | lw r10, 4(r17)
+	add r11, r10, r8 | addi r10, r0, 4 | addi r8, r30, -80
+	or r17, r8, r10 | addi r10, r0, 0
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -104(r30)
+	lw r8, 0(r17) | lw r9, -80(r30)
 	jal r0, .Lsf_BB28_54
 .Lsf_BB28_6:
-	addi r8, r0, 1 | 	addi r10, r0, 0
+	addi r8, r0, 1 | addi r10, r0, 0
 	and r8, r11, r8
 	beq r8, r10, .Lsf_BB28_8
 # %bb.7:
-	addi r8, r30, -128 | 	lw r9, 12(r2)
-	lw r2, 0(r2) | 	addi r4, r0, 4
-	or r5, r8, r4 | 	addi r3, r0, 0
-	addi r10, r3, 0 | 	addi r11, r2, 0
+	lw r9, 12(r17) | lw r17, 0(r17) | addi r19, r0, 4
+	addi r8, r30, -104 | addi r18, r0, 0 | addi r11, r17, 0
+	or r20, r8, r19 | addi r10, r18, 0
 	jal r15, __ashldi3
-	addi r8, r0, -1 | 	addi r9, r0, 1
-	lw r5, 0(r5) | 	lw r6, -128(r30)
-	add r11, r2, r8 | 	addi r8, r30, -136
-	or r2, r8, r4 | 	addi r10, r3, 0
+	lw r20, 0(r20) | lw r21, -104(r30) | addi r8, r0, -1
+	add r11, r17, r8 | addi r8, r30, -112 | addi r9, r0, 1
+	or r17, r8, r19 | addi r10, r18, 0
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -136(r30)
-	or r8, r8, r5 | 	or r9, r9, r6
+	lw r8, 0(r17) | lw r9, -112(r30)
+	or r8, r8, r20 | or r9, r9, r21
 	jal r0, .Lsf_BB28_54
 .Lsf_BB28_8:
-	lw r8, 4(r2) | 	addi r5, r0, 4
-	lw r3, 0(r2) | 	addi r4, r0, 0
-	add r11, r8, r3 | 	addi r8, r30, -112
-	or r6, r8, r5 | 	addi r10, r4, 0
+	lw r18, 0(r17) | lw r8, 4(r17) | addi r20, r0, 4
+	add r11, r8, r18 | addi r8, r30, -88 | addi r19, r0, 0
+	or r21, r8, r20 | addi r10, r19, 0
 	jal r15, __ashldi3
-	addi r8, r30, -120 | 	lw r9, 12(r2)
-	or r2, r8, r5 | 	lw r6, 0(r6)
-	lw r7, -112(r30) | 	addi r10, r4, 0
-	addi r11, r3, 0 | 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -120(r30)
-	or r8, r6, r8 | 	or r9, r7, r9
+	lw r21, 0(r21) | lw r22, -88(r30) | addi r8, r30, -96
+	lw r9, 12(r17) | or r17, r8, r20 | addi r10, r19, 0
+	addi r11, r18, 0
+	jal r15, __ashldi3
+	lw r8, 0(r17) | lw r9, -96(r30)
+	or r8, r21, r8 | or r9, r22, r9
 	jal r0, .Lsf_BB28_54
 .Lsf_BB28_11:
-	lw r8, -36(r30) | 	lw r10, -40(r30)
-	lw r11, -60(r30) | 	lw r12, -64(r30)
+	lw r8, -12(r30) | lw r10, -16(r30)
+	lw r11, -36(r30) | lw r12, -40(r30)
 	mul r19, r12, r10
 	mulhu r13, r12, r10
-	mulhu r16, r11, r10
+	mulhu r18, r11, r10
 	mul r10, r11, r10
-	mulhu r17, r12, r8 | 	add r10, r13, r10
+	mulhu r21, r12, r8 | add r10, r13, r10
 	mul r12, r12, r8
-	mulhu r18, r11, r8 | 	add r5, r10, r12
-	mul r8, r11, r8 | 	sltu r11, r10, r13
-	sltu r10, r5, r10 | 	add r8, r16, r8
-	add r10, r11, r10 | 	sltu r11, r8, r16
-	add r11, r18, r11 | 	add r12, r8, r17
-	sltu r8, r12, r8 | 	add r6, r12, r10
-	add r8, r11, r8 | 	sltu r10, r6, r12
-	add r12, r8, r10 | 	addi r10, r0, 0
-	or r8, r6, r12
+	mulhu r22, r11, r8 | add r20, r10, r12
+	mul r8, r11, r8 | sltu r11, r10, r13 | sltu r10, r20, r10
+	add r10, r11, r10 | add r8, r18, r8
+	sltu r11, r8, r18 | add r12, r8, r21
+	add r11, r22, r11 | sltu r8, r12, r8 | add r21, r12, r10
+	add r8, r11, r8 | sltu r10, r21, r12
+	add r12, r8, r10 | addi r10, r0, 0
+	or r8, r21, r12
 	beq r8, r10, .Lsf_BB28_21
 # %bb.12:
 	addi r8, r0, 0
@@ -1063,170 +1022,180 @@ sf_fp_mul_bits:                            # @sf_fp_mul_bits
 	addi r8, r0, 0
 	blt r12, r8, .Lsf_BB28_20
 # %bb.14:                               # %.preheader3
-	addi r8, r0, 0 | 	addi r10, r12, 0
+	addi r8, r0, 0 | addi r10, r12, 0
 .Lsf_BB28_15:                              # =>This Inner Loop Header: Depth=1
 	addi r11, r0, 1
-	sll r10, r10, r11 | 	add r8, r8, r11
-	addi r11, r0, -1
+	sll r10, r10, r11 | add r8, r8, r11 | addi r11, r0, -1
 	blt r11, r10, .Lsf_BB28_15
 	jal r0, .Lsf_BB28_20
 .Lsf_BB28_21:
 	addi r8, r0, 0
-	beq r5, r8, .Lsf_BB28_25
+	beq r20, r8, .Lsf_BB28_25
 # %bb.22:
 	addi r8, r0, 0
-	blt r5, r8, .Lsf_BB28_29
+	blt r20, r8, .Lsf_BB28_29
 # %bb.23:                               # %.preheader1
-	addi r8, r0, 0 | 	addi r10, r5, 0
+	addi r8, r0, 0 | addi r10, r20, 0
 .Lsf_BB28_24:                              # =>This Inner Loop Header: Depth=1
 	addi r11, r0, 1
-	sll r10, r10, r11 | 	add r8, r8, r11
-	addi r11, r0, -1
+	sll r10, r10, r11 | add r8, r8, r11 | addi r11, r0, -1
 	blt r11, r10, .Lsf_BB28_24
 	jal r0, .Lsf_BB28_29
 .Lsf_BB28_16:
-	addi r10, r0, 0 | 	addi r8, r0, 64
-	beq r6, r10, .Lsf_BB28_20
+	addi r10, r0, 0 | addi r8, r0, 64
+	beq r21, r10, .Lsf_BB28_20
 # %bb.17:
-	addi r10, r0, 0 | 	addi r8, r0, 32
-	blt r6, r10, .Lsf_BB28_20
+	addi r10, r0, 0 | addi r8, r0, 32
+	blt r21, r10, .Lsf_BB28_20
 # %bb.18:                               # %.preheader2
-	addi r8, r0, 32 | 	addi r10, r6, 0
+	addi r8, r0, 32 | addi r10, r21, 0
 .Lsf_BB28_19:                              # =>This Inner Loop Header: Depth=1
 	addi r11, r0, 1
-	sll r10, r10, r11 | 	add r8, r8, r11
-	addi r11, r0, -1
+	sll r10, r10, r11 | add r8, r8, r11 | addi r11, r0, -1
 	blt r11, r10, .Lsf_BB28_19
 .Lsf_BB28_20:
 	addi r10, r0, 127
-	sub r8, r10, r8 | 	jal r0, .Lsf_BB28_30
+	sub r8, r10, r8
+	jal r0, .Lsf_BB28_30
 .Lsf_BB28_25:
-	addi r10, r0, 0 | 	addi r8, r0, 64
+	addi r10, r0, 0 | addi r8, r0, 64
 	beq r19, r10, .Lsf_BB28_29
 # %bb.26:
-	addi r10, r0, 0 | 	addi r8, r0, 32
+	addi r10, r0, 0 | addi r8, r0, 32
 	blt r19, r10, .Lsf_BB28_29
 # %bb.27:                               # %.preheader
-	addi r8, r0, 32 | 	addi r10, r19, 0
+	addi r8, r0, 32 | addi r10, r19, 0
 .Lsf_BB28_28:                              # =>This Inner Loop Header: Depth=1
 	addi r11, r0, 1
-	sll r10, r10, r11 | 	add r8, r8, r11
-	addi r11, r0, -1
+	sll r10, r10, r11 | add r8, r8, r11 | addi r11, r0, -1
 	blt r11, r10, .Lsf_BB28_28
 .Lsf_BB28_29:
 	addi r10, r0, 63
 	sub r8, r10, r8
 .Lsf_BB28_30:
-	lw r11, -72(r30) | 	lw r16, 16(r2)
-	lw r13, 8(r2) | 	lw r10, -48(r30)
-	add r10, r8, r10
-	add r10, r10, r11 | 	addi r11, r0, 1
-	sll r11, r16, r11
-	add r11, r13, r11 | 	addi r13, r0, 0
-	sub r10, r10, r11 | 	addi r11, r0, 2
-	add r10, r10, r11 | 	addi r11, r0, 7
-	add r16, r16, r11
-	sub r11, r8, r16
+	lw r10, -24(r30) | lw r11, -48(r30)
+	lw r13, 8(r17) | lw r18, 16(r17) | add r10, r8, r10
+	add r10, r10, r11 | addi r11, r0, 1
+	sll r11, r18, r11
+	add r11, r13, r11 | addi r13, r0, 0
+	sub r10, r10, r11 | addi r11, r0, 2
+	add r10, r10, r11 | addi r11, r0, 7
+	add r18, r18, r11
+	sub r11, r8, r18
 	blt r13, r11, .Lsf_BB28_37
 	jal r0, .Lsf_BB28_31
 .Lsf_BB28_37:
 	addi r8, r0, 63
 	bltu r8, r11, .Lsf_BB28_44
 # %bb.38:
-	addi r8, r0, 31 | 	sw r10, -156(r30)
-	sw r9, -160(r30) | 	sw r19, -164(r30)
+	addi r8, r0, 31
 	bltu r8, r11, .Lsf_BB28_40
 	jal r0, .Lsf_BB28_39
 .Lsf_BB28_40:
-	addi r8, r0, -32 | 	addi r16, r0, 32
-	add r8, r11, r8 | 	addi r13, r0, 0
-	srl r8, r5, r8 | 	bne r11, r16, .Lsf_BB28_42
+	addi r8, r0, -32 | addi r18, r0, 32 | addi r13, r0, 0
+	add r8, r11, r8
+	srl r8, r20, r8
+	bne r11, r18, .Lsf_BB28_42
 	jal r0, .Lsf_BB28_41
 .Lsf_BB28_42:
-	addi r9, r0, 64 | 	addi r16, r0, -1
-	sub r10, r9, r11 | 	addi r17, r0, 31
-	xor r16, r10, r16 | 	addi r9, r0, 1
-	and r16, r16, r17 | 	srl r9, r6, r9
-	srl r9, r9, r16 | 	and r16, r10, r17
-	sll r12, r12, r16 | 	addi r13, r0, 0
-	or r9, r12, r9 | 	sll r10, r6, r10
+	addi r18, r0, -1 | addi r24, r0, 31 | addi r22, r10, 0
+	addi r23, r9, 0 | addi r9, r0, 64 | addi r13, r0, 0
+	sub r10, r9, r11 | addi r9, r0, 1
+	xor r18, r10, r18 | srl r9, r21, r9
+	and r18, r18, r24
+	srl r9, r9, r18 | and r18, r10, r24 | sll r10, r21, r10
+	sll r12, r12, r18
+	or r9, r12, r9
 .Lsf_BB28_43:
-	addi r3, r0, -1 | 	or r7, r9, r13
-	addi r9, r0, 4 | 	or r6, r10, r8
-	addi r8, r30, -88 | 	addi r10, r3, 0
-	or r4, r8, r9 | 	addi r9, r3, 0
+	or r21, r10, r8 | or r1, r9, r13 | addi r9, r0, 4
+	addi r8, r30, -64 | addi r18, r0, -1
+	or r2, r8, r9 | addi r9, r18, 0 | addi r10, r18, 0
 	jal r15, __ashldi3
-	lw r8, 0(r4) | 	lw r9, -88(r30)
-	addi r12, r7, 0 | 	xor r11, r8, r3
-	xor r8, r9, r3 | 	lw r9, -160(r30)
-	lw r10, -156(r30) | 	lw r19, -164(r30)
+	addi r12, r1, 0 | lw r8, 0(r2) | addi r10, r22, 0
+	lw r9, -64(r30) | xor r11, r8, r18
+	xor r8, r9, r18 | addi r9, r23, 0
 	jal r0, .Lsf_BB28_52
 .Lsf_BB28_31:
-	addi r13, r19, 0 | 	addi r12, r5, 0
-	beq r8, r16, .Lsf_BB28_53
+	addi r13, r19, 0 | addi r12, r20, 0
+	beq r8, r18, .Lsf_BB28_53
 # %bb.32:
-	addi r13, r0, 0 | 	addi r16, r0, 63
-	sub r8, r13, r11 | 	addi r12, r13, 0
-	pcmp.r p1, r16, r8, ltu
-	addi r12, r0, 32 ? !p1
-	pcmp.r p2, r8, r12, ltu
-	andnp p3, p2, p1
-	addi r12, r0, -1 ? p3 | 	addi r13, r0, 31 ? p3 | 	orp p4, p1, p2
-	xor r12, r8, r12 ? p3 | 	addi r11, r0, 1 ? p3
-	and r12, r12, r13 ? p3 | 	srl r11, r19, r11 ? p3
-	srl r11, r11, r12 ? p3 | 	and r12, r8, r13 ? p3
-	sll r12, r5, r12 ? p3 | 	sll r13, r19, r8 ? p3
-	addi r8, r0, -32 ? !p4 | 	or r12, r12, r11 ? p3
-	sub r8, r8, r11 ? !p4 | 	addi r13, r0, 0 ? !p4
-	sll r12, r19, r8 ? !p4 | 	jal r0, .Lsf_BB28_53
+	addi r13, r0, 0 | addi r18, r0, 63
+	sub r8, r13, r11 | addi r12, r13, 0
+	bltu r18, r8, .Lsf_BB28_53
+# %bb.33:
+	addi r12, r0, 32
+	bltu r8, r12, .Lsf_BB28_35
+# %bb.34:
+	addi r8, r0, -32 | addi r13, r0, 0
+	sub r8, r8, r11
+	sll r12, r19, r8
+	jal r0, .Lsf_BB28_53
 .Lsf_BB28_44:
-	addi r8, r0, -64 | 	addi r16, r0, 0
-	add r13, r11, r8 | 	addi r8, r0, -1
-	beq r13, r16, .Lsf_BB28_45
+	addi r8, r0, -64 | addi r18, r0, 0
+	add r13, r11, r8 | addi r8, r0, -1
+	beq r13, r18, .Lsf_BB28_45
 # %bb.46:
-	addi r8, r0, -1 | 	pcmp.i p2, r13, 64, geu | 	addi r16, r0, 0
-	pcmp.i p1, r13, 32, ltu | 	addi r11, r8, 0 ? p2 | 	addi r8, r0, 32 ? !p2
-	andnp p3, p1, p2 | 	addi r12, r16, 0 ? p2 | 	addi r6, r16, 0 ? p2
-	addi r11, r0, -1 ? p3 | 	addi r8, r0, 1 ? p3 | 	orp p4, p2, p1
-	xor r11, r13, r11 ? p3 | 	addi r16, r0, 31 ? p3
-	sll r8, r12, r8 ? p3 | 	and r11, r11, r16 ? p3
-	sll r8, r8, r11 ? p3 | 	and r11, r13, r16 ? p3
-	srl r11, r6, r11 ? p3 | 	srl r12, r12, r13 ? p3
-	or r6, r8, r11 ? p3 | 	addi r8, r0, -96 ? !p4
-	add r8, r11, r8 ? !p4 | 	addi r17, r0, 63
-	srl r6, r12, r8 ? !p4 | 	addi r8, r0, -1 ? !p2
-	addi r12, r0, 0 ? !p4 | 	addi r11, r8, 0 ? !p2
+	addi r22, r0, 63 | addi r8, r0, -1 | addi r18, r0, 0
+	bltu r22, r13, .Lsf_BB28_47
+	jal r0, .Lsf_BB28_48
+.Lsf_BB28_47:
+	addi r21, r18, 0 | addi r12, r18, 0 | addi r11, r8, 0
 	jal r0, .Lsf_BB28_52
 .Lsf_BB28_39:
-	addi r12, r0, -1 | 	addi r13, r0, 31
-	xor r12, r11, r12 | 	addi r8, r0, 1
-	and r12, r12, r13 | 	sll r8, r5, r8
-	sll r8, r8, r12 | 	and r12, r11, r13
-	srl r12, r19, r12 | 	srl r13, r5, r11
+	addi r12, r0, -1 | addi r13, r0, 31 | addi r8, r0, 1
+	xor r12, r11, r12 | sll r8, r20, r8
+	and r12, r12, r13
+	sll r8, r8, r12 | and r12, r11, r13 | srl r13, r20, r11
+	srl r12, r19, r12
 	or r8, r8, r12
 .Lsf_BB28_41:
-	addi r9, r0, 32 | 	addi r10, r0, 0
-	sub r9, r9, r11
-	sll r9, r6, r9 | 	jal r0, .Lsf_BB28_43
+	addi r22, r10, 0 | addi r23, r9, 0 | addi r9, r0, 32
+	sub r9, r9, r11 | addi r10, r0, 0
+	sll r9, r21, r9
+	jal r0, .Lsf_BB28_43
 .Lsf_BB28_45:
-	addi r11, r8, 0 | 	jal r0, .Lsf_BB28_52
+	addi r11, r8, 0
+	jal r0, .Lsf_BB28_52
+.Lsf_BB28_48:
+	addi r8, r0, 32
+	bltu r13, r8, .Lsf_BB28_50
+# %bb.49:
+	addi r8, r0, -96
+	add r8, r11, r8
+	srl r21, r12, r8 | addi r12, r0, 0
+	jal r0, .Lsf_BB28_51
+.Lsf_BB28_35:
+	addi r12, r0, -1 | addi r13, r0, 31 | addi r11, r0, 1
+	xor r12, r8, r12 | srl r11, r19, r11
+	and r12, r12, r13
+	srl r11, r11, r12 | and r12, r8, r13 | sll r13, r19, r8
+	sll r12, r20, r12
+	or r12, r12, r11
+	jal r0, .Lsf_BB28_53
+.Lsf_BB28_50:
+	addi r11, r0, -1 | addi r18, r0, 31 | addi r8, r0, 1
+	xor r11, r13, r11 | sll r8, r12, r8 | srl r12, r12, r13
+	and r11, r11, r18
+	sll r8, r8, r11 | and r11, r13, r18
+	srl r11, r21, r11
+	or r21, r8, r11
+.Lsf_BB28_51:
+	addi r8, r0, -1
+	addi r11, r8, 0
 .Lsf_BB28_52:
-	and r8, r8, r19 | 	and r11, r11, r5
-	or r8, r8, r11 | 	addi r11, r0, 0
+	and r8, r8, r19 | and r11, r11, r20
+	or r8, r8, r11 | addi r11, r0, 0
 	sub r8, r8, r11
 	sltu r8, r0, r8
-	or r13, r6, r8
+	or r13, r21, r8
 .Lsf_BB28_53:
-	addi r11, r0, 4 | 	addi r8, r30, -96
-	or r3, r8, r11 | 	addi r11, r13, 0
-	addi r13, r2, 0 | 	jal r15, sf_fp_pack
-	lw r8, 0(r3) | 	lw r9, -96(r30)
+	addi r11, r0, 4 | addi r8, r30, -72
+	or r18, r8, r11 | addi r11, r13, 0 | addi r13, r17, 0
+	jal r15, sf_fp_pack
+	lw r8, 0(r18) | lw r9, -72(r30)
 .Lsf_BB28_54:
-	sw r8, 4(r1) | 	sw r9, 0(r1)
-	lw r7, -28(r30) | 	lw r6, -24(r30)
-	lw r5, -20(r30) | 	lw r4, -16(r30)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	sw r8, 4(r16) | sw r9, 0(r16)
+	lw r2, -8(r30) | lw r1, -4(r30)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end28:
@@ -1238,10 +1207,9 @@ sf_fp_mul_bits:                            # @sf_fp_mul_bits
 __divsf3:                               # @__divsf3
 # %bb.0:
 	win 1
-	addi r10, r0, 0 | 	auipc_hi r13, sf_FMT32
-	addi r14, r30, -16 | 	addi r8, r30, -8
-	addi_lo r13, r13, sf_FMT32 | 	addi r11, r25, 0
-	addi r9, r24, 0 | 	addi r12, r10, 0
+	addi r10, r0, 0 | auipc_hi r13, sf_FMT32 | addi r14, r30, -16
+	addi r8, r30, -8 | addi_lo r13, r13, sf_FMT32 | addi r11, r25, 0
+	addi r9, r24, 0 | addi r12, r10, 0
 	jal r15, sf_fp_div_bits
 	lw r24, -8(r30)
 	win -1
@@ -1254,67 +1222,58 @@ __divsf3:                               # @__divsf3
 sf_fp_div_bits:                            # @sf_fp_div_bits
 # %bb.0:
 	win 1
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	sw r3, -12(r30) | 	addi r3, r27, 0
-	sw r4, -16(r30) | 	addi r4, r28, 0
-	sw r5, -20(r30) | 	addi r5, r25, 0
-	addi r8, r5, 0 | 	sw r6, -24(r30)
-	addi r6, r26, 0 | 	sw r7, -28(r30)
-	addi r7, r30, -56 | 	addi r9, r6, 0
-	addi r2, r29, 0 | 	addi r11, r7, 0
-	addi r10, r2, 0 | 	addi r14, r30, -192
-	addi r1, r24, 0 | 	jal r15, sf_fp_unpack
-	addi r8, r3, 0 | 	addi r9, r4, 0
-	addi r11, r30, -80 | 	addi r10, r2, 0
+	addi r20, r25, 0 | addi r18, r27, 0 | addi r21, r26, 0
+	addi r8, r20, 0 | addi r22, r30, -24 | addi r19, r28, 0
+	addi r9, r21, 0 | addi r17, r29, 0 | addi r11, r22, 0
+	addi r10, r17, 0 | addi r14, r30, -160 | addi r16, r24, 0
 	jal r15, sf_fp_unpack
-	addi r8, r0, 4 | 	addi r9, r0, 3
-	or r8, r7, r8
+	addi r8, r18, 0 | addi r9, r19, 0 | addi r11, r30, -48
+	addi r10, r17, 0
+	jal r15, sf_fp_unpack
+	addi r8, r0, 4 | addi r9, r0, 3
+	or r8, r22, r8
 	lw r8, 0(r8)
 	bne r8, r9, .Lsf_BB30_2
 # %bb.1:
-	lw r8, 0(r2) | 	addi r9, r0, -1
-	add r11, r8, r9 | 	addi r9, r0, 4
-	addi r8, r30, -184 | 	addi r10, r0, 0
-	or r2, r8, r9 | 	addi r9, r0, 1
+	lw r8, 0(r17) | addi r9, r0, -1 | addi r10, r0, 0
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -152
+	or r17, r8, r9 | addi r9, r0, 1
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -184(r30)
-	or r8, r8, r6 | 	or r9, r9, r5
+	lw r8, 0(r17) | lw r9, -152(r30)
+	or r8, r8, r21 | or r9, r9, r20
 	jal r0, .Lsf_BB30_25
 .Lsf_BB30_2:
-	addi r9, r0, 4 | 	addi r10, r30, -80
+	addi r9, r0, 4 | addi r10, r30, -48
 	or r9, r10, r9
-	lw r10, 0(r9) | 	addi r9, r0, 3
+	lw r10, 0(r9) | addi r9, r0, 3
 	bne r10, r9, .Lsf_BB30_4
 # %bb.3:
-	lw r8, 0(r2) | 	addi r9, r0, -1
-	add r11, r8, r9 | 	addi r9, r0, 4
-	addi r8, r30, -176 | 	addi r10, r0, 0
-	or r2, r8, r9 | 	addi r9, r0, 1
+	lw r8, 0(r17) | addi r9, r0, -1 | addi r10, r0, 0
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -144
+	or r17, r8, r9 | addi r9, r0, 1
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -176(r30)
-	or r8, r8, r4 | 	or r9, r9, r3
+	lw r8, 0(r17) | lw r9, -144(r30)
+	or r8, r8, r19 | or r9, r9, r18
 	jal r0, .Lsf_BB30_25
 .Lsf_BB30_4:
-	lw r11, -80(r30) | 	lw r9, -56(r30)
-	xor r9, r11, r9 | 	addi r11, r0, 2
+	lw r11, -48(r30) | lw r9, -24(r30)
+	xor r9, r11, r9 | addi r11, r0, 2
 	bne r8, r11, .Lsf_BB30_10
 # %bb.5:
 	addi r8, r0, 2
 	bne r10, r8, .Lsf_BB30_8
 # %bb.6:
-	addi r8, r30, -160 | 	lw r9, 12(r2)
-	lw r2, 0(r2) | 	addi r4, r0, 4
-	addi r3, r0, 0 | 	or r5, r8, r4
-	addi r10, r3, 0 | 	addi r11, r2, 0
+	lw r9, 12(r17) | lw r17, 0(r17) | addi r19, r0, 4
+	addi r8, r30, -128 | addi r18, r0, 0 | addi r11, r17, 0
+	or r20, r8, r19 | addi r10, r18, 0
 	jal r15, __ashldi3
-	addi r8, r0, -1 | 	addi r9, r0, 1
-	lw r5, 0(r5) | 	lw r6, -160(r30)
-	add r11, r2, r8 | 	addi r8, r30, -168
-	or r2, r8, r4 | 	addi r10, r3, 0
+	lw r20, 0(r20) | lw r21, -128(r30) | addi r8, r0, -1
+	add r11, r17, r8 | addi r8, r30, -136 | addi r9, r0, 1
+	or r17, r8, r19 | addi r10, r18, 0
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -168(r30)
+	lw r8, 0(r17) | lw r9, -136(r30)
 .Lsf_BB30_7:
-	or r8, r8, r5 | 	or r9, r9, r6
+	or r8, r8, r20 | or r9, r9, r21
 	jal r0, .Lsf_BB30_25
 .Lsf_BB30_10:
 	addi r11, r0, 0
@@ -1323,127 +1282,116 @@ sf_fp_div_bits:                            # @sf_fp_div_bits
 	addi r11, r0, 2
 	bne r10, r11, .Lsf_BB30_16
 # %bb.12:
-	lw r8, 0(r2) | 	lw r10, 4(r2)
-	add r11, r10, r8 | 	addi r10, r0, 4
-	addi r8, r30, -120
-	or r2, r8, r10 | 	addi r10, r0, 0
+	lw r8, 0(r17) | lw r10, 4(r17)
+	add r11, r10, r8 | addi r10, r0, 4 | addi r8, r30, -88
+	or r17, r8, r10 | addi r10, r0, 0
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -120(r30)
+	lw r8, 0(r17) | lw r9, -88(r30)
 	jal r0, .Lsf_BB30_25
 .Lsf_BB30_13:
 	addi r10, r0, 0
 	bne r8, r10, .Lsf_BB30_15
 	jal r0, .Lsf_BB30_14
 .Lsf_BB30_15:
-	lw r8, 4(r2) | 	lw r3, 0(r2)
-	addi r5, r0, 4 | 	addi r4, r0, 0
-	add r11, r8, r3 | 	addi r8, r30, -88
-	or r6, r8, r5 | 	addi r10, r4, 0
+	lw r8, 4(r17) | lw r18, 0(r17) | addi r20, r0, 4
+	addi r19, r0, 0 | add r11, r8, r18 | addi r8, r30, -56
+	or r21, r8, r20 | addi r10, r19, 0
 	jal r15, __ashldi3
-	addi r8, r30, -96 | 	lw r9, 12(r2)
-	or r2, r8, r5 | 	lw r6, 0(r6)
-	lw r7, -88(r30) | 	addi r10, r4, 0
-	addi r11, r3, 0 | 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -96(r30)
+	addi r8, r30, -64 | lw r9, 12(r17) | addi r10, r19, 0
+	or r17, r8, r20 | lw r21, 0(r21) | addi r11, r18, 0
+	lw r22, -56(r30)
+	jal r15, __ashldi3
+	lw r8, 0(r17) | lw r9, -64(r30)
 	jal r0, .Lsf_BB30_9
 .Lsf_BB30_8:
-	lw r8, 4(r2) | 	lw r3, 0(r2)
-	addi r5, r0, 4 | 	addi r4, r0, 0
-	add r11, r8, r3 | 	addi r8, r30, -144
-	or r6, r8, r5 | 	addi r10, r4, 0
+	lw r8, 4(r17) | lw r18, 0(r17) | addi r20, r0, 4
+	addi r19, r0, 0 | add r11, r8, r18 | addi r8, r30, -112
+	or r21, r8, r20 | addi r10, r19, 0
 	jal r15, __ashldi3
-	addi r8, r30, -152 | 	lw r9, 12(r2)
-	or r2, r8, r5 | 	lw r6, 0(r6)
-	lw r7, -144(r30) | 	addi r10, r4, 0
-	addi r11, r3, 0 | 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -152(r30)
+	addi r8, r30, -120 | lw r9, 12(r17) | addi r10, r19, 0
+	or r17, r8, r20 | lw r21, 0(r21) | addi r11, r18, 0
+	lw r22, -112(r30)
+	jal r15, __ashldi3
+	lw r8, 0(r17) | lw r9, -120(r30)
 .Lsf_BB30_9:
-	or r8, r6, r8 | 	or r9, r7, r9
+	or r8, r21, r8 | or r9, r22, r9
 	jal r0, .Lsf_BB30_25
 .Lsf_BB30_16:
 	addi r10, r0, 0
 	bne r8, r10, .Lsf_BB30_18
 	jal r0, .Lsf_BB30_17
 .Lsf_BB30_18:
-	lw r8, -48(r30) | 	lw r10, -72(r30)
-	sub r8, r8, r10 | 	lw r10, 8(r2)
-	add r10, r8, r10 | 	lw r11, -36(r30)
-	lw r8, -40(r30) | 	lw r13, -60(r30)
-	lw r16, -64(r30) | 	sltu r12, r11, r13 | 	pcmp.r p1, r11, r13, eq
-	xori r12, r12, 1 | 	sltu r17, r8, r16
-	xori r17, r17, 1
-	psel r12, r17, r12, p1 | 	addi r17, r0, 1
-	and r12, r12, r17 | 	addi r17, r0, 0
-	bne r12, r17, .Lsf_BB30_20
+	lw r8, -16(r30) | lw r10, -40(r30)
+	sub r8, r8, r10 | lw r10, 8(r17)
+	add r10, r8, r10 | lw r11, -4(r30)
+	lw r8, -8(r30) | lw r13, -28(r30)
+	lw r18, -32(r30) | sltu r12, r11, r13 | pcmp.r p1, r11, r13, eq
+	xori r12, r12, 1 | sltu r19, r8, r18
+	xori r19, r19, 1
+	psel r12, r19, r12, p1 | addi r19, r0, 1
+	and r12, r12, r19 | addi r19, r0, 0
+	bne r12, r19, .Lsf_BB30_20
 # %bb.19:
-	addi r12, r0, 31 | 	addi r17, r0, 1
-	srl r12, r8, r12 | 	sll r11, r11, r17
-	or r11, r11, r12 | 	addi r12, r0, -1
-	sll r8, r8, r17 | 	add r10, r10, r12
+	addi r12, r0, 31 | addi r19, r0, 1
+	srl r12, r8, r12 | sll r11, r11, r19 | sll r8, r8, r19
+	or r11, r11, r12 | addi r12, r0, -1
+	add r10, r10, r12
 .Lsf_BB30_20:
-	lw r12, 16(r2) | 	addi r18, r0, -7
-	addi r17, r0, 0 | 	blt r12, r18, .Lsf_BB30_21
+	lw r12, 16(r17) | addi r20, r0, -7 | addi r19, r0, 0
+	blt r12, r20, .Lsf_BB30_21
 # %bb.22:
-	addi r17, r0, 7 | 	addi r18, r0, 1
-	add r12, r12, r17 | 	addi r17, r0, 0
+	addi r19, r0, 7 | addi r20, r0, 1
+	add r12, r12, r19 | addi r19, r0, 0
 	pcmp.i p1, r12, 1, lt
-	psel r12, r12, r17, !p1
-	add r18, r12, r18 | 	addi r12, r17, 0
+	psel r12, r12, r19, !p1
+	add r20, r12, r20 | addi r12, r19, 0
 .Lsf_BB30_23:                              # =>This Inner Loop Header: Depth=1
-	addi r19, r0, 31 | 	addi r21, r0, 1 | 	pcmp.r p1, r11, r13, eq
-	srl r20, r17, r19 | 	sll r12, r12, r21
-	or r12, r12, r20 | 	sll r17, r17, r21
-	sltu r20, r8, r16 | 	sltu r22, r11, r13
-	xori r20, r20, 1 | 	xori r22, r22, 1
-	psel r20, r20, r22, p1 | 	addi r22, r0, 0
-	pcmp.i p2, r20, 0, ne | 	or r17, r17, r20
-	psel r23, r13, r22, p2
-	pcmp.i p3, r20, 0, ne | 	sub r11, r11, r23
-	psel r24, r16, r22, p3
-	sltu r25, r8, r24 | 	sub r8, r8, r24
-	sub r11, r11, r25 | 	srl r19, r8, r19
-	sll r11, r11, r21 | 	sll r8, r8, r21
-	or r11, r11, r19 | 	addi r19, r0, -1
-	add r18, r18, r19
-	bne r18, r22, .Lsf_BB30_23
+	addi r21, r0, 31 | addi r23, r0, 1 | sltu r24, r11, r13 | pcmp.r p1, r11, r13, eq
+	srl r22, r19, r21 | sll r12, r12, r23 | sll r19, r19, r23
+	or r12, r12, r22 | sltu r22, r8, r18 | xori r24, r24, 1
+	xori r22, r22, 1
+	psel r22, r22, r24, p1 | addi r24, r0, 0
+	pcmp.i p2, r22, 0, ne | or r19, r19, r22
+	psel r25, r13, r24, p2
+	pcmp.i p3, r22, 0, ne | sub r11, r11, r25
+	psel r26, r18, r24, p3
+	sltu r27, r8, r26 | sub r8, r8, r26
+	sub r11, r11, r27 | srl r21, r8, r21 | sll r8, r8, r23
+	sll r11, r11, r23
+	or r11, r11, r21 | addi r21, r0, -1
+	add r20, r20, r21
+	bne r20, r24, .Lsf_BB30_23
 	jal r0, .Lsf_BB30_24
 .Lsf_BB30_14:
-	addi r8, r30, -104 | 	lw r9, 12(r2)
-	lw r2, 0(r2) | 	addi r4, r0, 4
-	addi r3, r0, 0 | 	or r5, r8, r4
-	addi r10, r3, 0 | 	addi r11, r2, 0
+	lw r9, 12(r17) | lw r17, 0(r17) | addi r19, r0, 4
+	addi r8, r30, -72 | addi r18, r0, 0 | addi r11, r17, 0
+	or r20, r8, r19 | addi r10, r18, 0
 	jal r15, __ashldi3
-	addi r8, r0, -1 | 	addi r9, r0, 1
-	lw r5, 0(r5) | 	lw r6, -104(r30)
-	add r11, r2, r8 | 	addi r8, r30, -112
-	or r2, r8, r4 | 	addi r10, r3, 0
+	lw r20, 0(r20) | lw r21, -72(r30) | addi r8, r0, -1
+	add r11, r17, r8 | addi r8, r30, -80 | addi r9, r0, 1
+	or r17, r8, r19 | addi r10, r18, 0
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -112(r30)
+	lw r8, 0(r17) | lw r9, -80(r30)
 	jal r0, .Lsf_BB30_7
 .Lsf_BB30_17:
-	lw r8, 0(r2) | 	lw r10, 4(r2)
-	add r11, r10, r8 | 	addi r10, r0, 4
-	addi r8, r30, -136
-	or r2, r8, r10 | 	addi r10, r0, 0
+	lw r8, 0(r17) | lw r10, 4(r17)
+	add r11, r10, r8 | addi r10, r0, 4 | addi r8, r30, -104
+	or r17, r8, r10 | addi r10, r0, 0
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -136(r30)
+	lw r8, 0(r17) | lw r9, -104(r30)
 	jal r0, .Lsf_BB30_25
 .Lsf_BB30_21:
-	addi r12, r17, 0
+	addi r12, r19, 0
 .Lsf_BB30_24:
-	or r8, r8, r11 | 	addi r11, r0, 0
-	sub r8, r8, r11 | 	addi r13, r0, 4
+	or r8, r8, r11 | addi r11, r0, 0 | addi r13, r0, 4
+	sub r8, r8, r11
 	sltu r8, r0, r8
-	or r11, r17, r8 | 	addi r8, r30, -128
-	or r3, r8, r13 | 	addi r13, r2, 0
+	or r11, r19, r8 | addi r8, r30, -96
+	or r18, r8, r13 | addi r13, r17, 0
 	jal r15, sf_fp_pack
-	lw r8, 0(r3) | 	lw r9, -128(r30)
+	lw r8, 0(r18) | lw r9, -96(r30)
 .Lsf_BB30_25:
-	sw r8, 4(r1) | 	sw r9, 0(r1)
-	lw r7, -28(r30) | 	lw r6, -24(r30)
-	lw r5, -20(r30) | 	lw r4, -16(r30)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	sw r8, 4(r16) | sw r9, 0(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end30:
@@ -1455,16 +1403,13 @@ sf_fp_div_bits:                            # @sf_fp_div_bits
 __adddf3:                               # @__adddf3
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	auipc_hi r13, sf_FMT64
-	addi r14, r30, -16 | 	addi_lo r13, r13, sf_FMT64
-	addi r12, r28, 0 | 	addi r11, r27, 0
-	addi r10, r26, 0 | 	jal r15, sf_fp_add_bits
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | auipc_hi r13, sf_FMT64
+	or r17, r8, r9 | addi r9, r25, 0 | addi r16, r24, 0
+	addi r14, r30, -16 | addi_lo r13, r13, sf_FMT64 | addi r12, r28, 0
+	addi r11, r27, 0 | addi r10, r26, 0
+	jal r15, sf_fp_add_bits
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end31:
@@ -1476,17 +1421,14 @@ __adddf3:                               # @__adddf3
 __subdf3:                               # @__subdf3
 # %bb.0:
 	win 1
-	lui r8, 524288 | 	addi r9, r0, 4
-	addi r8, r8, 0 | 	sw r1, -4(r30)
-	sw r2, -8(r30) | 	addi r1, r24, 0
-	auipc_hi r13, sf_FMT64 | 	addi r14, r30, -16
-	xor r12, r28, r8 | 	addi r8, r30, -16
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi_lo r13, r13, sf_FMT64 | 	addi r11, r27, 0
-	addi r10, r26, 0 | 	jal r15, sf_fp_add_bits
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	lui r8, 524288 | addi r9, r0, 4 | addi r16, r24, 0
+	addi r8, r8, 0 | auipc_hi r13, sf_FMT64 | addi r10, r26, 0
+	addi r11, r27, 0 | addi_lo r13, r13, sf_FMT64 | xor r12, r28, r8
+	addi r8, r30, -8 | addi r14, r30, -16
+	or r17, r8, r9 | addi r9, r25, 0
+	jal r15, sf_fp_add_bits
+	lw r9, -8(r30) | lw r8, 0(r17)
+	sw r8, 4(r16) | sw r9, 0(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end32:
@@ -1498,16 +1440,13 @@ __subdf3:                               # @__subdf3
 __muldf3:                               # @__muldf3
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	auipc_hi r13, sf_FMT64
-	addi r14, r30, -16 | 	addi_lo r13, r13, sf_FMT64
-	addi r12, r28, 0 | 	addi r11, r27, 0
-	addi r10, r26, 0 | 	jal r15, sf_fp_mul_bits
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | auipc_hi r13, sf_FMT64
+	or r17, r8, r9 | addi r9, r25, 0 | addi r16, r24, 0
+	addi r14, r30, -16 | addi_lo r13, r13, sf_FMT64 | addi r12, r28, 0
+	addi r11, r27, 0 | addi r10, r26, 0
+	jal r15, sf_fp_mul_bits
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end33:
@@ -1519,16 +1458,13 @@ __muldf3:                               # @__muldf3
 __divdf3:                               # @__divdf3
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	auipc_hi r13, sf_FMT64
-	addi r14, r30, -16 | 	addi_lo r13, r13, sf_FMT64
-	addi r12, r28, 0 | 	addi r11, r27, 0
-	addi r10, r26, 0 | 	jal r15, sf_fp_div_bits
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | auipc_hi r13, sf_FMT64
+	or r17, r8, r9 | addi r9, r25, 0 | addi r16, r24, 0
+	addi r14, r30, -16 | addi_lo r13, r13, sf_FMT64 | addi r12, r28, 0
+	addi r11, r27, 0 | addi r10, r26, 0
+	jal r15, sf_fp_div_bits
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end34:
@@ -1540,10 +1476,9 @@ __divdf3:                               # @__divdf3
 fmodf:                                  # @fmodf
 # %bb.0:
 	win 1
-	addi r10, r0, 0 | 	auipc_hi r13, sf_FMT32
-	addi r14, r30, -16 | 	addi r8, r30, -8
-	addi_lo r13, r13, sf_FMT32 | 	addi r11, r25, 0
-	addi r9, r24, 0 | 	addi r12, r10, 0
+	addi r10, r0, 0 | auipc_hi r13, sf_FMT32 | addi r14, r30, -16
+	addi r8, r30, -8 | addi_lo r13, r13, sf_FMT32 | addi r11, r25, 0
+	addi r9, r24, 0 | addi r12, r10, 0
 	jal r15, sf_fp_mod_bits
 	lw r24, -8(r30)
 	win -1
@@ -1556,45 +1491,38 @@ fmodf:                                  # @fmodf
 sf_fp_mod_bits:                            # @sf_fp_mod_bits
 # %bb.0:
 	win 1
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	sw r3, -12(r30) | 	addi r3, r27, 0
-	sw r4, -16(r30) | 	addi r4, r26, 0
-	addi r9, r4, 0 | 	sw r5, -20(r30)
-	addi r5, r25, 0 | 	sw r6, -24(r30)
-	addi r8, r5, 0 | 	addi r6, r28, 0
-	sw r7, -28(r30) | 	addi r7, r30, -56
-	addi r2, r29, 0 | 	addi r11, r7, 0
-	addi r10, r2, 0 | 	addi r14, r30, -128
-	addi r1, r24, 0 | 	jal r15, sf_fp_unpack
-	addi r8, r3, 0 | 	addi r9, r6, 0
-	addi r11, r30, -80 | 	addi r10, r2, 0
+	addi r20, r25, 0 | addi r18, r27, 0 | addi r19, r26, 0
+	addi r8, r20, 0 | addi r22, r30, -24 | addi r21, r28, 0
+	addi r9, r19, 0 | addi r17, r29, 0 | addi r11, r22, 0
+	addi r10, r17, 0 | addi r14, r30, -96 | addi r16, r24, 0
 	jal r15, sf_fp_unpack
-	addi r8, r0, 4 | 	addi r9, r0, 3
-	or r8, r7, r8
+	addi r8, r18, 0 | addi r9, r21, 0 | addi r11, r30, -48
+	addi r10, r17, 0
+	jal r15, sf_fp_unpack
+	addi r8, r0, 4 | addi r9, r0, 3
+	or r8, r22, r8
 	lw r8, 0(r8)
 	bne r8, r9, .Lsf_BB36_2
 # %bb.1:
-	lw r8, 0(r2) | 	addi r9, r0, -1
-	add r11, r8, r9 | 	addi r9, r0, 4
-	addi r8, r30, -128 | 	addi r10, r0, 0
-	or r2, r8, r9 | 	addi r9, r0, 1
+	lw r8, 0(r17) | addi r9, r0, -1 | addi r10, r0, 0
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -96
+	or r17, r8, r9 | addi r9, r0, 1
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -128(r30)
-	or r4, r8, r4 | 	or r5, r9, r5
+	lw r8, 0(r17) | lw r9, -96(r30)
+	or r19, r8, r19 | or r20, r9, r20
 	jal r0, .Lsf_BB36_23
 .Lsf_BB36_2:
-	addi r9, r0, 4 | 	addi r10, r30, -80
-	or r9, r10, r9 | 	addi r10, r0, 3
+	addi r9, r0, 4 | addi r10, r30, -48
+	or r9, r10, r9 | addi r10, r0, 3
 	lw r9, 0(r9)
 	bne r9, r10, .Lsf_BB36_4
 # %bb.3:
-	lw r8, 0(r2) | 	addi r9, r0, -1
-	add r11, r8, r9 | 	addi r9, r0, 4
-	addi r8, r30, -120 | 	addi r10, r0, 0
-	or r2, r8, r9 | 	addi r9, r0, 1
+	lw r8, 0(r17) | addi r9, r0, -1 | addi r10, r0, 0
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -88
+	or r17, r8, r9 | addi r9, r0, 1
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -120(r30)
-	or r4, r8, r6 | 	or r5, r9, r3
+	lw r8, 0(r17) | lw r9, -88(r30)
+	or r19, r8, r21 | or r20, r9, r18
 	jal r0, .Lsf_BB36_23
 .Lsf_BB36_4:
 	addi r10, r0, 2
@@ -1610,104 +1538,103 @@ sf_fp_mod_bits:                            # @sf_fp_mod_bits
 	addi r8, r0, 2
 	beq r9, r8, .Lsf_BB36_23
 # %bb.9:
-	lw r10, -48(r30) | 	lw r3, -72(r30)
-	blt r10, r3, .Lsf_BB36_23
+	lw r10, -16(r30) | lw r18, -40(r30)
+	blt r10, r18, .Lsf_BB36_23
 # %bb.10:
-	lw r12, -36(r30) | 	lw r11, -40(r30)
-	lw r8, -60(r30) | 	lw r9, -64(r30)
-	bne r10, r3, .Lsf_BB36_12
+	lw r12, -4(r30) | lw r11, -8(r30)
+	lw r8, -28(r30) | lw r9, -32(r30)
+	bne r10, r18, .Lsf_BB36_12
 # %bb.11:
-	sltu r13, r11, r9 | 	sltu r16, r12, r8 | 	pcmp.r p1, r12, r8, eq
-	psel r13, r13, r16, p1 | 	addi r16, r0, 1
-	and r13, r13, r16 | 	addi r16, r0, 0
-	bne r13, r16, .Lsf_BB36_23
+	sltu r13, r11, r9 | sltu r21, r12, r8 | pcmp.r p1, r12, r8, eq
+	psel r13, r13, r21, p1 | addi r21, r0, 1
+	and r13, r13, r21 | addi r21, r0, 0
+	bne r13, r21, .Lsf_BB36_23
 .Lsf_BB36_12:
-	pcmp.r p1, r12, r8, eq | 	sltu r16, r12, r8 | 	sltu r13, r11, r9
-	psel r13, r13, r16, p1 | 	addi r16, r0, 0 | 	sub r10, r10, r3
+	sltu r13, r11, r9 | sltu r19, r12, r8 | pcmp.r p1, r12, r8, eq | sub r10, r10, r18
+	psel r13, r13, r19, p1 | addi r19, r0, 0
+	pcmp.i p2, r13, 0, ne
 	pcmp.i p3, r13, 0, ne
-	pcmp.i p2, r13, 0, ne
-	psel r13, r16, r9, p3
-	psel r17, r16, r8, p2 | 	sltu r16, r11, r13 | 	sub r4, r11, r13
-	addi r11, r0, 1 | 	sub r12, r12, r17
-	sub r5, r12, r16 | 	blt r10, r11, .Lsf_BB36_14
+	psel r20, r19, r8, p2
+	psel r13, r19, r9, p3 | sub r12, r12, r20
+	sltu r19, r11, r13
+	sub r20, r12, r19 | sub r19, r11, r13 | addi r11, r0, 1
+	blt r10, r11, .Lsf_BB36_14
 .Lsf_BB36_13:                              # =>This Inner Loop Header: Depth=1
-	addi r11, r0, 31 | 	addi r12, r0, 1
-	srl r11, r4, r11 | 	sll r13, r5, r12
-	or r11, r13, r11 | 	sll r12, r4, r12
-	sltu r13, r11, r8 | 	sltu r16, r12, r9 | 	pcmp.r p1, r11, r8, eq
-	psel r13, r16, r13, p1 | 	addi r16, r0, 0
+	addi r11, r0, 31 | addi r12, r0, 1 | addi r21, r0, 0
+	srl r11, r19, r11 | sll r13, r20, r12 | sll r12, r19, r12
+	or r11, r13, r11 | sltu r19, r12, r9
+	sltu r13, r11, r8 | pcmp.r p1, r11, r8, eq
+	psel r13, r19, r13, p1
 	pcmp.i p2, r13, 0, ne
-	psel r17, r16, r8, p2
-	pcmp.i p3, r13, 0, ne | 	sub r11, r11, r17
-	psel r13, r16, r9, p3
-	sltu r18, r12, r13 | 	sub r4, r12, r13
-	sub r5, r11, r18 | 	addi r11, r0, -1
+	psel r19, r21, r8, p2
+	pcmp.i p3, r13, 0, ne | sub r11, r11, r19
+	psel r13, r21, r9, p3
+	sltu r20, r12, r13 | sub r19, r12, r13
+	sub r20, r11, r20 | addi r11, r0, -1
 	add r10, r10, r11
-	bne r10, r16, .Lsf_BB36_13
+	bne r10, r21, .Lsf_BB36_13
 .Lsf_BB36_14:
-	or r8, r4, r5 | 	addi r9, r0, 0
+	or r8, r19, r20 | addi r9, r0, 0
 	bne r8, r9, .Lsf_BB36_16
 	jal r0, .Lsf_BB36_15
 .Lsf_BB36_16:
-	addi r9, r5, 0 | 	addi r8, r4, 0
+	addi r9, r20, 0 | addi r8, r19, 0
 	jal r15, sf_c_clz64
-	lw r9, 16(r2) | 	addi r10, r0, 1
-	add r9, r9, r8 | 	addi r8, r0, -64
+	lw r9, 16(r17) | addi r10, r0, 1
+	add r9, r9, r8 | addi r8, r0, -64
 	add r8, r9, r8
 	blt r8, r10, .Lsf_BB36_22
 # %bb.17:
-	addi r12, r0, 63 | 	addi r10, r0, 0
-	pcmp.r p1, r12, r8, ltu | 	addi r11, r10, 0 | 	sub r3, r3, r8
-	addi r10, r0, 32 ? !p1
-	pcmp.r p2, r8, r10, ltu
-	andnp p3, p2, p1
-	addi r10, r0, -1 ? p3 | 	addi r11, r0, 31 ? p3 | 	orp p4, p1, p2
-	xor r10, r8, r10 ? p3 | 	addi r9, r0, 1 ? p3
-	and r10, r10, r11 ? p3 | 	srl r9, r4, r9 ? p3
-	srl r9, r9, r10 ? p3 | 	and r10, r8, r11 ? p3
-	sll r10, r5, r10 ? p3
-	or r11, r10, r9 ? p3 | 	sll r10, r4, r8 ? p3
-	addi r10, r0, -96 ? !p4
-	add r9, r9, r10 ? !p4 | 	addi r10, r0, 0 ? !p4
-	sll r11, r4, r9 ? !p4 | 	addi r4, r10, 0
-	addi r5, r11, 0 | 	jal r0, .Lsf_BB36_22
+	addi r10, r0, 0 | addi r12, r0, 63
+	addi r11, r10, 0
+	bltu r12, r8, .Lsf_BB36_21
+# %bb.18:
+	addi r10, r0, 32
+	bltu r8, r10, .Lsf_BB36_20
+# %bb.19:
+	addi r10, r0, -96
+	add r9, r9, r10 | addi r10, r0, 0
+	sll r11, r19, r9
+	jal r0, .Lsf_BB36_21
 .Lsf_BB36_6:
-	addi r8, r30, -104 | 	lw r9, 12(r2)
-	lw r2, 0(r2) | 	addi r4, r0, 4
-	or r5, r8, r4 | 	addi r3, r0, 0
-	addi r10, r3, 0 | 	addi r11, r2, 0
+	lw r9, 12(r17) | lw r17, 0(r17) | addi r19, r0, 4
+	addi r8, r30, -72 | addi r18, r0, 0 | addi r11, r17, 0
+	or r20, r8, r19 | addi r10, r18, 0
 	jal r15, __ashldi3
-	addi r8, r0, -1 | 	addi r9, r0, 1
-	lw r5, 0(r5) | 	lw r6, -104(r30)
-	add r11, r2, r8 | 	addi r8, r30, -112
-	or r2, r8, r4 | 	addi r10, r3, 0
+	lw r20, 0(r20) | lw r21, -72(r30) | addi r8, r0, -1
+	add r11, r17, r8 | addi r8, r30, -80 | addi r9, r0, 1
+	or r17, r8, r19 | addi r10, r18, 0
 	jal r15, __ashldi3
-	lw r8, 0(r2) | 	lw r9, -112(r30)
-	or r4, r8, r5 | 	or r5, r9, r6
+	lw r8, 0(r17) | lw r9, -80(r30)
+	or r19, r8, r20 | or r20, r9, r21
 	jal r0, .Lsf_BB36_23
 .Lsf_BB36_15:
-	lw r8, 0(r2) | 	lw r10, 4(r2)
-	lw r9, -56(r30) | 	add r11, r10, r8
-	addi r10, r0, 4 | 	addi r8, r30, -96
-	or r2, r8, r10 | 	addi r10, r0, 0
+	lw r8, 0(r17) | lw r10, 4(r17)
+	lw r9, -24(r30) | add r11, r10, r8 | addi r10, r0, 4
+	addi r8, r30, -64
+	or r17, r8, r10 | addi r10, r0, 0
 	jal r15, __ashldi3
-	lw r4, 0(r2) | 	lw r5, -96(r30)
+	lw r19, 0(r17) | lw r20, -64(r30)
 	jal r0, .Lsf_BB36_23
+.Lsf_BB36_20:
+	addi r10, r0, -1 | addi r11, r0, 31 | addi r9, r0, 1
+	xor r10, r8, r10 | srl r9, r19, r9
+	and r10, r10, r11
+	srl r9, r9, r10 | and r10, r8, r11
+	sll r10, r20, r10
+	or r11, r10, r9 | sll r10, r19, r8
+.Lsf_BB36_21:
+	sub r18, r18, r8 | addi r19, r10, 0 | addi r20, r11, 0
 .Lsf_BB36_22:
-	addi r8, r0, 24 | 	addi r10, r0, 8
-	srl r8, r4, r8 | 	sll r11, r5, r10
-	lw r9, -56(r30) | 	or r12, r11, r8
-	addi r8, r30, -88 | 	sll r11, r4, r10
-	addi r10, r0, 4 | 	addi r13, r2, 0
-	or r4, r8, r10 | 	addi r10, r3, 0
+	addi r8, r0, 24 | addi r10, r0, 8 | addi r13, r17, 0
+	srl r8, r19, r8 | sll r11, r20, r10
+	lw r9, -24(r30) | or r12, r11, r8 | addi r8, r30, -56
+	sll r11, r19, r10 | addi r10, r0, 4
+	or r19, r8, r10 | addi r10, r18, 0
 	jal r15, sf_fp_pack
-	lw r4, 0(r4) | 	lw r5, -88(r30)
+	lw r19, 0(r19) | lw r20, -56(r30)
 .Lsf_BB36_23:
-	sw r4, 4(r1) | 	sw r5, 0(r1)
-	lw r7, -28(r30) | 	lw r6, -24(r30)
-	lw r5, -20(r30) | 	lw r4, -16(r30)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	sw r19, 4(r16) | sw r20, 0(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end36:
@@ -1719,16 +1646,13 @@ sf_fp_mod_bits:                            # @sf_fp_mod_bits
 fmod:                                   # @fmod
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	auipc_hi r13, sf_FMT64
-	addi r14, r30, -16 | 	addi_lo r13, r13, sf_FMT64
-	addi r12, r28, 0 | 	addi r11, r27, 0
-	addi r10, r26, 0 | 	jal r15, sf_fp_mod_bits
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | auipc_hi r13, sf_FMT64
+	or r17, r8, r9 | addi r9, r25, 0 | addi r16, r24, 0
+	addi r14, r30, -16 | addi_lo r13, r13, sf_FMT64 | addi r12, r28, 0
+	addi r11, r27, 0 | addi r10, r26, 0
+	jal r15, sf_fp_mod_bits
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end37:
@@ -1740,18 +1664,15 @@ fmod:                                   # @fmod
 __extendsfdf2:                          # @__extendsfdf2
 # %bb.0:
 	win 1
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	addi r2, r25, 0 | 	sw r3, -12(r30)
-	addi r8, r2, 0 | 	sw r4, -16(r30)
-	addi r4, r30, -40 | 	addi r3, r0, 0
-	auipc_hi r10, sf_FMT32 | 	addi r14, r30, -48
-	addi_lo r10, r10, sf_FMT32 | 	addi r1, r24, 0
-	addi r9, r3, 0 | 	addi r11, r4, 0
+	addi r17, r25, 0 | addi r19, r30, -24 | addi r18, r0, 0
+	addi r8, r17, 0 | auipc_hi r10, sf_FMT32 | addi r14, r30, -32
+	addi_lo r10, r10, sf_FMT32 | addi r16, r24, 0 | addi r9, r18, 0
+	addi r11, r19, 0
 	jal r15, sf_fp_unpack
 	addi r8, r0, 4
-	or r8, r4, r8
+	or r8, r19, r8
 	lw r8, 0(r8)
-	beq r8, r3, .Lsf_BB38_5
+	beq r8, r18, .Lsf_BB38_5
 # %bb.1:
 	addi r9, r0, 2
 	beq r8, r9, .Lsf_BB38_4
@@ -1759,37 +1680,34 @@ __extendsfdf2:                          # @__extendsfdf2
 	addi r9, r0, 3
 	bne r8, r9, .Lsf_BB38_6
 # %bb.3:
-	lw r10, -40(r30) | 	addi r11, r0, 31
-	sll r10, r10, r11 | 	addi r9, r0, 3
-	srl r9, r2, r9 | 	addi r8, r0, 29
-	or r9, r10, r9 | 	lui r10, 524032
-	addi r10, r10, 0 | 	sll r8, r2, r8
-	or r9, r9, r10 | 	lui r10, 128
+	lw r10, -24(r30) | addi r11, r0, 31 | addi r9, r0, 3
+	sll r10, r10, r11 | srl r9, r17, r9 | addi r8, r0, 29
+	or r9, r10, r9 | lui r10, 524032 | sll r8, r17, r8
 	addi r10, r10, 0
-	or r9, r9, r10 | 	jal r0, .Lsf_BB38_7
+	or r9, r9, r10 | lui r10, 128
+	addi r10, r10, 0
+	or r9, r9, r10
+	jal r0, .Lsf_BB38_7
 .Lsf_BB38_4:
-	addi r9, r0, 31 | 	lw r8, -40(r30)
-	sll r8, r8, r9 | 	lui r9, 524032
+	addi r9, r0, 31 | lw r8, -24(r30)
+	sll r8, r8, r9 | lui r9, 524032
 	addi r9, r9, 0
-	or r9, r8, r9 | 	addi r8, r0, 0
+	or r9, r8, r9 | addi r8, r0, 0
 	jal r0, .Lsf_BB38_7
 .Lsf_BB38_5:
-	lw r8, -40(r30) | 	addi r9, r0, 31
-	sll r9, r8, r9 | 	addi r8, r0, 0
+	lw r8, -24(r30) | addi r9, r0, 31
+	sll r9, r8, r9 | addi r8, r0, 0
 	jal r0, .Lsf_BB38_7
 .Lsf_BB38_6:
-	lw r8, -24(r30) | 	addi r9, r0, 5
-	addi r11, r0, 4 | 	addi r10, r0, 896
-	auipc_hi r13, sf_FMT64 | 	sll r12, r8, r9
-	lw r8, -32(r30) | 	lw r9, -40(r30)
-	add r10, r8, r10 | 	addi r8, r30, -48
-	or r2, r8, r11 | 	addi r11, r0, 0
-	addi_lo r13, r13, sf_FMT64 | 	jal r15, sf_fp_pack
-	lw r9, 0(r2) | 	lw r8, -48(r30)
+	lw r8, -8(r30) | addi r9, r0, 5 | addi r11, r0, 4
+	addi r10, r0, 896 | auipc_hi r13, sf_FMT64 | sll r12, r8, r9
+	lw r8, -16(r30) | lw r9, -24(r30) | addi_lo r13, r13, sf_FMT64
+	add r10, r8, r10 | addi r8, r30, -32
+	or r17, r8, r11 | addi r11, r0, 0
+	jal r15, sf_fp_pack
+	lw r9, 0(r17) | lw r8, -32(r30)
 .Lsf_BB38_7:
-	sw r9, 4(r1) | 	sw r8, 0(r1)
-	lw r4, -16(r30) | 	lw r3, -12(r30)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	sw r9, 4(r16) | sw r8, 0(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end38:
@@ -1800,150 +1718,141 @@ __extendsfdf2:                          # @__extendsfdf2
 sf_fp_unpack:                              # @sf_fp_unpack
 # %bb.0:
 	win 1
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	sw r3, -12(r30) | 	sw r4, -16(r30)
-	sw r5, -20(r30) | 	sw r6, -24(r30)
-	sw r7, -28(r30) | 	addi r6, r0, 0
-	lw r4, 0(r26) | 	addi r14, r30, -96
-	sw r27, -76(r30) | 	addi r2, r25, 0
-	addi r5, r24, 0 | 	beq r4, r6, .Lsf_BB39_1
+	sw r1, -4(r30) | sw r2, -8(r30) | addi r17, r26, 0
+	lw r19, 0(r17) | addi r21, r0, 0 | addi r14, r30, -48
+	addi r16, r27, 0 | addi r18, r25, 0 | addi r20, r24, 0
+	beq r19, r21, .Lsf_BB39_1
 # %bb.2:
-	addi r6, r0, -1 | 	addi r8, r0, 63
-	addi r3, r6, 0 | 	bltu r8, r4, .Lsf_BB39_4
+	addi r21, r0, -1 | addi r8, r0, 63
+	addi r22, r21, 0
+	bltu r8, r19, .Lsf_BB39_4
 # %bb.3:
-	addi r9, r0, 4 | 	addi r8, r30, -40
-	addi r6, r0, -1 | 	or r3, r8, r9
-	addi r9, r6, 0 | 	addi r1, r26, 0
-	addi r10, r6, 0 | 	addi r11, r4, 0
+	addi r11, r19, 0 | addi r21, r0, -1 | addi r8, r30, -16
+	addi r10, r21, 0 | addi r9, r0, 4
+	or r22, r8, r9 | addi r9, r21, 0
 	jal r15, __ashldi3
-	lw r8, 0(r3) | 	lw r9, -40(r30)
-	addi r26, r1, 0 | 	xor r3, r8, r6
-	xor r6, r9, r6
+	lw r9, -16(r30) | lw r8, 0(r22)
+	xor r22, r8, r21 | xor r21, r9, r21
 .Lsf_BB39_4:
-	sw r26, -84(r30) | 	addi r8, r0, -1
-	lw r1, 4(r26) | 	addi r10, r2, 0
-	sll r9, r8, r1 | 	addi r11, r4, 0
-	xor r7, r9, r8 | 	addi r8, r30, -48
-	addi r9, r5, 0 | 	jal r15, __lshrdi3
-	lw r8, -48(r30) | 	addi r9, r5, 0
-	and r8, r7, r8 | 	addi r10, r2, 0
-	sw r8, -80(r30) | 	addi r8, r30, -56
-	and r6, r6, r5 | 	and r2, r3, r10
-	add r11, r1, r4 | 	jal r15, __lshrdi3
-	lw r8, -56(r30) | 	addi r9, r0, 1
-	lw r10, -80(r30) | 	and r8, r8, r9
-	lw r3, -76(r30)
-	sw r8, 0(r3) | 	bne r10, r7, .Lsf_BB39_9
+	lw r1, 4(r17) | addi r8, r0, -1 | addi r10, r18, 0
+	sll r9, r8, r1 | addi r11, r19, 0 | and r21, r21, r20
+	xor r2, r9, r8 | addi r8, r30, -24 | addi r9, r20, 0
+	jal r15, __lshrdi3 | and r22, r22, r18
+	lw r8, -24(r30) | addi r9, r20, 0 | add r11, r1, r19
+	and r23, r2, r8 | addi r8, r30, -32 | addi r10, r18, 0
+	jal r15, __lshrdi3
+	lw r8, -32(r30) | addi r9, r0, 1
+	and r8, r8, r9
+	sw r8, 0(r16)
+	bne r23, r2, .Lsf_BB39_9
 # %bb.5:
-	addi r8, r0, 0 | 	or r9, r6, r2
-	sw r8, 8(r3) | 	beq r9, r8, .Lsf_BB39_7
+	addi r8, r0, 0 | or r9, r21, r22
+	sw r8, 8(r16)
+	beq r9, r8, .Lsf_BB39_7
 # %bb.6:
-	addi r8, r0, 3 | 	addi r9, r0, -1
-	sw r8, 4(r3) | 	addi r10, r0, 0
-	lw r8, -84(r30)
-	lw r8, 16(r8)
-	add r11, r8, r9 | 	addi r9, r0, 4
-	addi r8, r30, -72
-	or r1, r8, r9 | 	addi r9, r0, 1
+	addi r8, r0, 3 | addi r9, r0, -1 | addi r10, r0, 0
+	sw r8, 4(r16)
+	lw r8, 16(r17)
+	add r11, r8, r9 | addi r9, r0, 4 | addi r8, r30, -48
+	or r17, r8, r9 | addi r9, r0, 1
 	jal r15, __ashldi3
-	lw r8, 0(r1) | 	lw r9, -72(r30)
-	or r9, r9, r6 | 	or r8, r8, r2
-	sw r8, 20(r3) | 	sw r9, 16(r3)
+	lw r8, 0(r17) | lw r9, -48(r30)
+	or r9, r9, r21 | or r8, r8, r22
+	sw r8, 20(r16) | sw r9, 16(r16)
 	jal r0, .Lsf_BB39_28
 .Lsf_BB39_9:
 	addi r8, r0, 0
-	bne r10, r8, .Lsf_BB39_27
+	bne r23, r8, .Lsf_BB39_27
 	jal r0, .Lsf_BB39_10
 .Lsf_BB39_27:
-	addi r9, r0, 1 | 	sw r10, 8(r3)
-	sw r9, 4(r3) | 	addi r10, r0, -1
-	lw r8, -84(r30)
-	lw r8, 16(r8)
-	add r11, r8, r10 | 	addi r10, r0, 4
-	addi r8, r30, -64
-	or r1, r8, r10 | 	addi r10, r0, 0
+	addi r9, r0, 1 | sw r23, 8(r16) | addi r10, r0, -1
+	sw r9, 4(r16)
+	lw r8, 16(r17)
+	add r11, r8, r10 | addi r10, r0, 4 | addi r8, r30, -40
+	or r17, r8, r10 | addi r10, r0, 0
 	jal r15, __ashldi3
-	lw r8, 0(r1) | 	lw r9, -64(r30)
-	or r9, r9, r6 | 	or r8, r8, r2
-	sw r8, 20(r3) | 	sw r9, 16(r3)
+	lw r8, 0(r17) | lw r9, -40(r30)
+	or r9, r9, r21 | or r8, r8, r22
+	sw r8, 20(r16) | sw r9, 16(r16)
 .Lsf_BB39_28:
-	lw r7, -28(r30) | 	lw r6, -24(r30)
-	lw r5, -20(r30) | 	lw r4, -16(r30)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	lw r2, -8(r30) | lw r1, -4(r30)
 	win -1
 	jalr r0, r15, 0
 .Lsf_BB39_1:
-	addi r3, r6, 0 | 	jal r0, .Lsf_BB39_4
+	addi r22, r21, 0
+	jal r0, .Lsf_BB39_4
 .Lsf_BB39_10:
-	or r8, r6, r2 | 	addi r9, r0, 0
+	or r8, r21, r22 | addi r9, r0, 0
 	bne r8, r9, .Lsf_BB39_12
 	jal r0, .Lsf_BB39_11
 .Lsf_BB39_12:
 	addi r8, r0, 1
-	sw r8, 4(r3) | 	addi r8, r0, 0
-	beq r2, r8, .Lsf_BB39_16
+	sw r8, 4(r16) | addi r8, r0, 0
+	beq r22, r8, .Lsf_BB39_16
 # %bb.13:
-	addi r8, r0, 0 | 	lw r11, -84(r30)
-	blt r2, r8, .Lsf_BB39_20
+	addi r8, r0, 0
+	blt r22, r8, .Lsf_BB39_20
 # %bb.14:                               # %.preheader1
-	addi r8, r0, 0 | 	addi r9, r2, 0
+	addi r8, r0, 0 | addi r9, r22, 0
 .Lsf_BB39_15:                              # =>This Inner Loop Header: Depth=1
 	addi r10, r0, 1
-	sll r9, r9, r10 | 	add r8, r8, r10
-	addi r10, r0, -1
+	sll r9, r9, r10 | add r8, r8, r10 | addi r10, r0, -1
 	blt r10, r9, .Lsf_BB39_15
 	jal r0, .Lsf_BB39_20
 .Lsf_BB39_11:
 	addi r8, r0, 0
-	sw r8, 4(r3) | 	sw r8, 8(r3)
+	sw r8, 4(r16) | sw r8, 8(r16)
 	jal r0, .Lsf_BB39_8
 .Lsf_BB39_7:
 	addi r8, r0, 2
-	sw r8, 4(r3) | 	addi r8, r0, 0
+	sw r8, 4(r16) | addi r8, r0, 0
 .Lsf_BB39_8:
-	sw r8, 20(r3) | 	sw r8, 16(r3)
+	sw r8, 20(r16) | sw r8, 16(r16)
 	jal r0, .Lsf_BB39_28
 .Lsf_BB39_16:
-	addi r9, r0, 0 | 	addi r8, r0, 64
-	lw r11, -84(r30) | 	beq r6, r9, .Lsf_BB39_20
+	addi r9, r0, 0 | addi r8, r0, 64
+	beq r21, r9, .Lsf_BB39_20
 # %bb.17:
-	addi r9, r0, 0 | 	addi r8, r0, 32
-	blt r6, r9, .Lsf_BB39_20
+	addi r9, r0, 0 | addi r8, r0, 32
+	blt r21, r9, .Lsf_BB39_20
 # %bb.18:                               # %.preheader
-	addi r8, r0, 32 | 	addi r9, r6, 0
+	addi r8, r0, 32 | addi r9, r21, 0
 .Lsf_BB39_19:                              # =>This Inner Loop Header: Depth=1
 	addi r10, r0, 1
-	sll r9, r9, r10 | 	add r8, r8, r10
-	addi r10, r0, -1
+	sll r9, r9, r10 | add r8, r8, r10 | addi r10, r0, -1
 	blt r10, r9, .Lsf_BB39_19
 .Lsf_BB39_20:
-	lw r9, 16(r11) | 	addi r10, r0, 1
-	add r8, r9, r8 | 	addi r9, r0, -64
+	lw r9, 16(r17) | addi r10, r0, 1
+	add r8, r9, r8 | addi r9, r0, -64
 	add r9, r8, r9
 	blt r9, r10, .Lsf_BB39_21
 # %bb.22:
-	addi r12, r0, 63 | 	addi r10, r0, 0
-	pcmp.r p1, r12, r9, ltu | 	addi r11, r10, 0
-	addi r10, r0, 32 ? !p1
-	pcmp.r p2, r9, r10, ltu
-	andnp p3, p2, p1
-	addi r11, r0, -1 ? p3 | 	addi r12, r0, 31 ? p3 | 	orp p4, p1, p2
-	xor r11, r9, r11 ? p3 | 	addi r10, r0, 1 ? p3
-	and r11, r11, r12 ? p3 | 	srl r10, r6, r10 ? p3
-	srl r10, r10, r11 ? p3 | 	and r11, r9, r12 ? p3
-	sll r11, r2, r11 ? p3
-	or r11, r11, r10 ? p3 | 	sll r10, r6, r9 ? p3
-	addi r9, r0, -96 ? !p4 | 	addi r10, r0, 0 ? !p4
-	add r9, r8, r9 ? !p4
-	sll r11, r6, r9 ? !p4 | 	jal r0, .Lsf_BB39_26
-.Lsf_BB39_21:
-	addi r10, r6, 0 | 	addi r11, r2, 0
+	addi r10, r0, 0 | addi r12, r0, 63
+	addi r11, r10, 0
+	bltu r12, r9, .Lsf_BB39_26
+# %bb.23:
+	addi r10, r0, 32
+	bltu r9, r10, .Lsf_BB39_25
+# %bb.24:
+	addi r9, r0, -96 | addi r10, r0, 0
+	add r9, r8, r9
+	sll r11, r21, r9
 	jal r0, .Lsf_BB39_26
+.Lsf_BB39_21:
+	addi r10, r21, 0 | addi r11, r22, 0
+	jal r0, .Lsf_BB39_26
+.Lsf_BB39_25:
+	addi r11, r0, -1 | addi r12, r0, 31 | addi r10, r0, 1
+	xor r11, r9, r11 | srl r10, r21, r10
+	and r11, r11, r12
+	srl r10, r10, r11 | and r11, r9, r12
+	sll r11, r22, r11
+	or r11, r11, r10 | sll r10, r21, r9
 .Lsf_BB39_26:
-	addi r9, r0, 65 | 	sw r10, 16(r3)
-	sub r8, r9, r8 | 	sw r11, 20(r3)
-	sw r8, 8(r3) | 	jal r0, .Lsf_BB39_28
+	addi r9, r0, 65 | sw r10, 16(r16)
+	sub r8, r9, r8 | sw r11, 20(r16)
+	sw r8, 8(r16)
+	jal r0, .Lsf_BB39_28
 .Lsf_func_end39:
 	.size	sf_fp_unpack, .Lsf_func_end39-sf_fp_unpack
                                         # -- End function
@@ -1952,51 +1861,53 @@ sf_fp_unpack:                              # @sf_fp_unpack
 sf_fp_pack:                                # @sf_fp_pack
 # %bb.0:
 	win 1
-	addi r8, r0, 0 | 	addi r14, r30, -112
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	sw r3, -12(r30) | 	sw r4, -16(r30)
-	addi r4, r26, 0 | 	sw r5, -20(r30)
-	sw r6, -24(r30) | 	sw r7, -28(r30)
-	addi r3, r29, 0 | 	sw r25, -96(r30)
-	sw r24, -92(r30) | 	blt r8, r4, .Lsf_BB40_7
+	addi r8, r0, 0 | addi r19, r26, 0 | addi r14, r30, -64
+	sw r1, -4(r30) | sw r2, -8(r30) | addi r18, r29, 0
+	addi r17, r25, 0 | addi r16, r24, 0
+	blt r8, r19, .Lsf_BB40_7
 # %bb.1:
 	addi r8, r0, 1
-	sub r5, r8, r4 | 	addi r8, r0, 64
-	bltu r5, r8, .Lsf_BB40_3
+	sub r20, r8, r19 | addi r8, r0, 64
+	bltu r20, r8, .Lsf_BB40_3
 # %bb.2:
-	or r8, r27, r28 | 	addi r28, r0, 0
-	sub r8, r8, r28 | 	addi r4, r28, 0
-	sltu r27, r0, r8 | 	jal r0, .Lsf_BB40_7
+	or r8, r27, r28 | addi r28, r0, 0
+	sub r8, r8, r28 | addi r19, r28, 0
+	sltu r27, r0, r8
+	jal r0, .Lsf_BB40_7
 .Lsf_BB40_3:
-	addi r11, r5, 0 | 	addi r9, r0, 4
-	addi r8, r30, -40 | 	addi r2, r0, -1
-	addi r1, r28, 0 | 	or r7, r8, r9
-	addi r9, r2, 0 | 	addi r10, r2, 0
-	addi r6, r27, 0 | 	jal r15, __ashldi3
-	pcmp.i p1, r5, 32, ltu | 	addi r11, r0, 32 | 	addi r28, r1, 0
-	addi r12, r0, -1 ? p1 | 	addi r13, r0, 31 ? p1
-	xor r12, r5, r12 ? p1 | 	addi r11, r0, 1 ? p1
-	and r12, r12, r13 ? p1 | 	addi r10, r6, 0
-	lw r8, 0(r7) | 	lw r9, -40(r30)
-	sll r11, r28, r11 ? p1 | 	xor r9, r9, r2
-	xor r8, r8, r2 | 	sll r11, r11, r12 ? p1
-	and r12, r5, r13 ? p1 | 	and r8, r8, r28
-	and r9, r9, r10 | 	srl r10, r10, r12 ? p1
-	or r10, r11, r10 ? p1 | 	or r8, r9, r8
-	addi r10, r0, -31 ? !p1 | 	srl r28, r28, r5 ? p1
-	sub r10, r10, r4 ? !p1 | 	addi r4, r0, 0
-	sub r8, r8, r4 | 	srl r10, r28, r10 ? !p1
-	sltu r8, r0, r8 | 	addi r28, r0, 0 ? !p1
+	addi r9, r0, 4 | addi r8, r30, -16 | addi r21, r0, -1
+	or r1, r8, r9 | addi r9, r21, 0 | addi r10, r21, 0
+	addi r11, r20, 0 | addi r22, r28, 0 | addi r23, r27, 0
+	jal r15, __ashldi3
+	lw r8, 0(r1) | lw r9, -16(r30) | addi r10, r23, 0
+	addi r28, r22, 0 | xor r9, r9, r21 | xor r8, r8, r21
+	addi r11, r0, 32 | and r8, r8, r28 | and r9, r9, r10
+	bltu r20, r11, .Lsf_BB40_5
+# %bb.4:
+	addi r10, r0, -31
+	sub r10, r10, r19
+	srl r10, r28, r10 | addi r28, r0, 0
+	jal r0, .Lsf_BB40_6
+.Lsf_BB40_5:
+	addi r12, r0, -1 | addi r13, r0, 31 | addi r11, r0, 1
+	xor r12, r20, r12 | sll r11, r28, r11 | srl r28, r28, r20
+	and r12, r12, r13
+	sll r11, r11, r12 | and r12, r20, r13
+	srl r10, r10, r12
+	or r10, r11, r10
+.Lsf_BB40_6:
+	or r8, r9, r8 | addi r19, r0, 0
+	sub r8, r8, r19
+	sltu r8, r0, r8
 	or r27, r10, r8
 .Lsf_BB40_7:
-	addi r8, r0, 8 | 	addi r10, r0, 24
-	srl r9, r27, r8 | 	sll r10, r28, r10
-	or r6, r9, r10 | 	addi r9, r0, 128
-	srl r5, r28, r8 | 	addi r8, r0, 255
+	addi r8, r0, 8 | addi r10, r0, 24
+	srl r9, r27, r8 | sll r10, r28, r10 | srl r20, r28, r8
+	addi r8, r0, 255 | or r21, r9, r10 | addi r9, r0, 128
 	and r8, r27, r8
 	bltu r9, r8, .Lsf_BB40_10
 # %bb.8:
-	addi r9, r0, 256 | 	addi r10, r0, 0
+	addi r9, r0, 256 | addi r10, r0, 0
 	and r9, r27, r9
 	beq r9, r10, .Lsf_BB40_11
 # %bb.9:
@@ -2004,91 +1915,80 @@ sf_fp_pack:                                # @sf_fp_pack
 	bne r8, r9, .Lsf_BB40_11
 .Lsf_BB40_10:
 	addi r8, r0, 1
-	add r6, r6, r8 | 	addi r8, r0, 0
-	sub r8, r6, r8
+	add r21, r21, r8 | addi r8, r0, 0
+	sub r8, r21, r8
 	sltiu r8, r8, 1
-	add r5, r5, r8
+	add r20, r20, r8
 .Lsf_BB40_11:
 	addi r8, r0, 0
-	bne r4, r8, .Lsf_BB40_13
+	bne r19, r8, .Lsf_BB40_13
 	jal r0, .Lsf_BB40_12
 .Lsf_BB40_13:
-	addi r9, r0, 4 | 	addi r8, r30, -48
-	or r1, r8, r9 | 	addi r9, r6, 0
-	lw r11, 16(r3) | 	addi r10, r5, 0
+	lw r11, 16(r18) | addi r9, r0, 4 | addi r8, r30, -24
+	or r22, r8, r9 | addi r9, r21, 0 | addi r10, r20, 0
 	jal r15, __lshrdi3
-	lw r8, 0(r1) | 	lw r9, -48(r30)
-	or r8, r9, r8 | 	addi r9, r0, 0
+	lw r8, 0(r22) | lw r9, -24(r30)
+	or r8, r9, r8 | addi r9, r0, 0
 	beq r8, r9, .Lsf_BB40_15
 # %bb.14:
-	addi r8, r0, 1 | 	addi r10, r0, 31
-	srl r9, r6, r8 | 	sll r10, r5, r10
-	or r6, r9, r10 | 	srl r5, r5, r8
-	add r4, r4, r8
+	addi r8, r0, 1 | addi r10, r0, 31
+	srl r9, r21, r8 | sll r10, r20, r10 | srl r20, r20, r8
+	or r21, r9, r10 | add r19, r19, r8
 .Lsf_BB40_15:
-	lw r8, 4(r3) | 	lw r2, 12(r3)
-	addi r9, r0, 4 | 	lw r7, 0(r3)
-	add r11, r8, r7 | 	addi r8, r30, -64
-	or r1, r8, r9 | 	addi r10, r0, 0
-	lw r9, -96(r30) | 	jal r15, __ashldi3
-	lw r3, 0(r1) | 	lw r1, -64(r30)
-	blt r4, r2, .Lsf_BB40_17
+	lw r8, 4(r18) | lw r23, 12(r18) | addi r9, r0, 4
+	lw r22, 0(r18) | addi r10, r0, 0
+	add r11, r8, r22 | addi r8, r30, -40
+	or r18, r8, r9 | addi r9, r17, 0
+	jal r15, __ashldi3
+	lw r18, 0(r18) | lw r1, -40(r30)
+	blt r19, r23, .Lsf_BB40_17
 	jal r0, .Lsf_BB40_16
 .Lsf_BB40_17:
-	addi r9, r0, 4 | 	addi r8, r30, -80
-	sw r3, -96(r30) | 	or r3, r8, r9
-	addi r2, r0, 0 | 	addi r9, r4, 0
-	addi r10, r2, 0 | 	addi r11, r7, 0
+	addi r11, r22, 0 | addi r17, r0, 0 | addi r8, r30, -56
+	addi r10, r17, 0 | addi r9, r0, 4
+	or r23, r8, r9 | addi r9, r19, 0
 	jal r15, __ashldi3
-	lw r3, 0(r3) | 	lw r4, -80(r30)
-	beq r7, r2, .Lsf_BB40_18
+	lw r19, -56(r30) | lw r23, 0(r23)
+	beq r22, r17, .Lsf_BB40_18
 # %bb.19:
-	addi r2, r0, -1 | 	addi r9, r0, 63
-	addi r8, r2, 0 | 	lw r10, -96(r30)
-	bltu r9, r7, .Lsf_BB40_21
+	addi r17, r0, -1 | addi r9, r0, 63
+	addi r8, r17, 0
+	bltu r9, r22, .Lsf_BB40_21
 # %bb.20:
-	addi r9, r0, 4 | 	addi r8, r30, -88
-	or r9, r8, r9 | 	addi r2, r0, -1
-	sw r9, -100(r30) | 	addi r9, r2, 0
-	addi r10, r2, 0 | 	addi r11, r7, 0
+	addi r11, r22, 0 | addi r17, r0, -1 | addi r8, r30, -64
+	addi r10, r17, 0 | addi r9, r0, 4
+	or r2, r8, r9 | addi r9, r17, 0
 	jal r15, __ashldi3
-	lw r8, -100(r30) | 	lw r9, -88(r30)
-	lw r8, 0(r8) | 	lw r10, -96(r30)
-	xor r8, r8, r2 | 	xor r2, r9, r2
+	lw r9, -64(r30) | lw r8, 0(r2)
+	xor r8, r8, r17 | xor r17, r9, r17
 .Lsf_BB40_21:
-	and r9, r2, r6 | 	and r8, r8, r5
-	or r8, r3, r8 | 	or r9, r4, r9
-	or r9, r9, r1 | 	or r8, r8, r10
+	and r9, r17, r21 | and r8, r8, r20
+	or r8, r23, r8 | or r9, r19, r9
+	or r9, r9, r1 | or r8, r8, r18
 .Lsf_BB40_22:
-	lw r10, -92(r30)
-	sw r9, 0(r10) | 	sw r8, 4(r10)
-	lw r7, -28(r30) | 	lw r6, -24(r30)
-	lw r5, -20(r30) | 	lw r4, -16(r30)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
+	lw r2, -8(r30) | lw r1, -4(r30)
 	win -1
 	jalr r0, r15, 0
 .Lsf_BB40_16:
-	addi r9, r0, 4 | 	addi r8, r30, -72
-	or r4, r8, r9 | 	addi r9, r2, 0
-	addi r10, r0, 0 | 	addi r11, r7, 0
+	addi r9, r0, 4 | addi r8, r30, -48 | addi r10, r0, 0
+	or r17, r8, r9 | addi r9, r23, 0 | addi r11, r22, 0
 	jal r15, __ashldi3
-	lw r8, 0(r4) | 	lw r9, -72(r30)
-	or r8, r3, r8 | 	or r9, r1, r9
+	lw r8, 0(r17) | lw r9, -48(r30)
+	or r8, r18, r8 | or r9, r1, r9
 	jal r0, .Lsf_BB40_22
 .Lsf_BB40_12:
-	addi r9, r0, 4 | 	addi r8, r30, -56
-	or r1, r8, r9 | 	addi r9, r6, 0
-	addi r10, r5, 0 | 	lw r11, 0(r3)
+	lw r11, 0(r18) | addi r9, r0, 4 | addi r8, r30, -32
+	or r19, r8, r9 | addi r9, r21, 0 | addi r10, r20, 0
 	jal r15, __lshrdi3
-	lw r8, 0(r1) | 	lw r9, -56(r30)
-	or r8, r9, r8 | 	addi r9, r0, 0
-	sub r10, r8, r9 | 	pcmp.i p1, r8, 0, ne
-	pcmp.i p2, r8, 0, ne | 	sltu r4, r0, r10
-	psel r5, r9, r5, p1
-	psel r6, r9, r6, p2 | 	jal r0, .Lsf_BB40_15
+	lw r8, 0(r19) | lw r9, -32(r30)
+	or r8, r9, r8 | addi r9, r0, 0
+	sub r10, r8, r9 | pcmp.i p1, r8, 0, ne
+	sltu r19, r0, r10 | psel r20, r9, r20, p1
+	pcmp.i p2, r8, 0, ne
+	psel r21, r9, r21, p2 | jal r0, .Lsf_BB40_15
 .Lsf_BB40_18:
-	addi r8, r2, 0 | 	lw r10, -96(r30)
+	addi r8, r17, 0
 	jal r0, .Lsf_BB40_21
 .Lsf_func_end40:
 	.size	sf_fp_pack, .Lsf_func_end40-sf_fp_pack
@@ -2099,15 +1999,12 @@ sf_fp_pack:                                # @sf_fp_pack
 __truncdfsf2:                           # @__truncdfsf2
 # %bb.0:
 	win 1
-	sw r1, -4(r30) | 	addi r1, r25, 0
-	sw r2, -8(r30) | 	addi r2, r24, 0
-	addi r8, r2, 0 | 	sw r3, -12(r30)
-	addi r3, r30, -40 | 	addi r9, r1, 0
-	auipc_hi r10, sf_FMT64 | 	addi r14, r30, -48
-	addi_lo r10, r10, sf_FMT64 | 	addi r11, r3, 0
+	addi r17, r24, 0 | addi r18, r30, -24 | addi r16, r25, 0
+	addi r8, r17, 0 | addi r9, r16, 0 | auipc_hi r10, sf_FMT64
+	addi r14, r30, -32 | addi_lo r10, r10, sf_FMT64 | addi r11, r18, 0
 	jal r15, sf_fp_unpack
-	addi r8, r0, 4 | 	addi r9, r0, 0
-	or r8, r3, r8
+	addi r8, r0, 4 | addi r9, r0, 0
+	or r8, r18, r8
 	lw r8, 0(r8)
 	beq r8, r9, .Lsf_BB41_6
 # %bb.1:
@@ -2117,41 +2014,40 @@ __truncdfsf2:                           # @__truncdfsf2
 	addi r9, r0, 3
 	bne r8, r9, .Lsf_BB41_7
 # %bb.3:
-	addi r9, r0, 3 | 	addi r8, r0, 29
-	sll r9, r1, r9 | 	srl r8, r2, r8
-	or r8, r8, r9 | 	lui r9, 512
-	addi r10, r9, 0 | 	addi r9, r9, -1
-	or r9, r9, r10 | 	addi r10, r0, 31
-	and r8, r8, r9 | 	lw r9, -40(r30)
+	addi r9, r0, 3 | addi r8, r0, 29
+	sll r9, r16, r9 | srl r8, r17, r8
+	or r8, r8, r9 | lui r9, 512
+	addi r10, r9, 0 | addi r9, r9, -1
+	or r9, r9, r10 | addi r10, r0, 31
+	and r8, r8, r9 | lw r9, -24(r30)
 	sll r9, r9, r10
-	or r8, r9, r8 | 	lui r9, 523264
+	or r8, r9, r8 | lui r9, 523264
 	jal r0, .Lsf_BB41_5
 .Lsf_BB41_4:
-	lw r8, -40(r30) | 	addi r9, r0, 31
-	sll r8, r8, r9 | 	lui r9, 522240
+	lw r8, -24(r30) | addi r9, r0, 31
+	sll r8, r8, r9 | lui r9, 522240
 .Lsf_BB41_5:
 	addi r9, r9, 0
-	or r24, r8, r9 | 	jal r0, .Lsf_BB41_8
+	or r24, r8, r9
+	win -1
+	jalr r0, r15, 0
 .Lsf_BB41_6:
-	lw r8, -40(r30) | 	addi r9, r0, 31
-	sll r24, r8, r9 | 	jal r0, .Lsf_BB41_8
+	lw r8, -24(r30) | addi r9, r0, 31
+	sll r24, r8, r9
+	win -1
+	jalr r0, r15, 0
 .Lsf_BB41_7:
-	addi r9, r0, -896 | 	lw r8, -32(r30)
-	addi r11, r0, 11 | 	addi r12, r0, 21
-	add r10, r8, r9 | 	lw r9, -20(r30)
-	lw r8, -24(r30) | 	sll r11, r9, r11
-	srl r13, r8, r12 | 	srl r12, r9, r12
-	lui r9, 512 | 	or r11, r13, r11
-	addi r9, r9, -1 | 	auipc_hi r13, sf_FMT32
-	and r8, r8, r9 | 	addi r9, r0, 0
-	sub r8, r8, r9 | 	lw r9, -40(r30)
-	sltu r8, r0, r8 | 	addi_lo r13, r13, sf_FMT32
-	or r11, r11, r8 | 	addi r8, r30, -48
+	lw r8, -16(r30) | addi r9, r0, -896 | addi r11, r0, 11
+	add r10, r8, r9 | lw r8, -8(r30) | addi r12, r0, 21
+	lw r9, -4(r30) | srl r13, r8, r12
+	sll r11, r9, r11 | srl r12, r9, r12 | lui r9, 512
+	or r11, r13, r11 | addi r9, r9, -1 | auipc_hi r13, sf_FMT32
+	and r8, r8, r9 | addi r9, r0, 0 | addi_lo r13, r13, sf_FMT32
+	sub r8, r8, r9 | lw r9, -24(r30)
+	sltu r8, r0, r8
+	or r11, r11, r8 | addi r8, r30, -32
 	jal r15, sf_fp_pack
-	lw r24, -48(r30)
-.Lsf_BB41_8:
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	lw r24, -32(r30)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end41:
@@ -2163,20 +2059,20 @@ __truncdfsf2:                           # @__truncdfsf2
 __floatsisf:                            # @__floatsisf
 # %bb.0:
 	win 1
-	addi r8, r0, 0 | 	addi r14, r30, -16
-	sw r1, -4(r30) | 	beq r24, r8, .Lsf_BB42_2
+	addi r8, r0, 0 | addi r14, r30, -16
+	beq r24, r8, .Lsf_BB42_2
 # %bb.1:
-	addi r8, r0, 31 | 	addi r1, r24, 0
-	sra r8, r24, r8 | 	auipc_hi r11, sf_FMT32
-	xor r9, r24, r8 | 	addi r10, r0, 0
-	sub r9, r9, r8 | 	addi r8, r30, -16
-	addi_lo r11, r11, sf_FMT32 | 	jal r15, sf_fp_from_u64
-	lui r9, 524288 | 	lw r8, -16(r30)
+	addi r8, r0, 31 | addi r16, r24, 0 | auipc_hi r11, sf_FMT32
+	sra r8, r24, r8 | addi r10, r0, 0 | addi_lo r11, r11, sf_FMT32
+	xor r9, r24, r8
+	sub r9, r9, r8 | addi r8, r30, -8
+	jal r15, sf_fp_from_u64
+	lui r9, 524288 | lw r8, -8(r30)
 	addi r9, r9, 0
-	and r9, r1, r9
+	and r9, r16, r9
 	or r8, r8, r9
 .Lsf_BB42_2:
-	addi r24, r8, 0 | 	lw r1, -4(r30)
+	addi r24, r8, 0
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end42:
@@ -2188,9 +2084,8 @@ __floatsisf:                            # @__floatsisf
 __floatunsisf:                          # @__floatunsisf
 # %bb.0:
 	win 1
-	auipc_hi r11, sf_FMT32 | 	addi r14, r30, -16
-	addi r8, r30, -8 | 	addi r10, r0, 0
-	addi_lo r11, r11, sf_FMT32 | 	addi r9, r24, 0
+	auipc_hi r11, sf_FMT32 | addi r14, r30, -16 | addi r8, r30, -8
+	addi r10, r0, 0 | addi_lo r11, r11, sf_FMT32 | addi r9, r24, 0
 	jal r15, sf_fp_from_u64
 	lw r24, -8(r30)
 	win -1
@@ -2203,12 +2098,9 @@ __floatunsisf:                          # @__floatunsisf
 sf_fp_from_u64:                            # @sf_fp_from_u64
 # %bb.0:
 	win 1
-	or r9, r25, r26 | 	addi r8, r0, 0
-	addi r14, r30, -64 | 	sw r1, -4(r30)
-	sw r2, -8(r30) | 	sw r3, -12(r30)
-	sw r4, -16(r30) | 	sw r5, -20(r30)
-	sw r6, -24(r30) | 	sw r7, -28(r30)
-	addi r1, r24, 0 | 	beq r9, r8, .Lsf_BB44_1
+	or r9, r25, r26 | addi r8, r0, 0 | addi r14, r30, -32
+	sw r1, -4(r30) | addi r16, r24, 0
+	beq r9, r8, .Lsf_BB44_1
 # %bb.2:
 	addi r8, r0, 0
 	beq r26, r8, .Lsf_BB44_6
@@ -2216,105 +2108,108 @@ sf_fp_from_u64:                            # @sf_fp_from_u64
 	addi r8, r0, 0
 	blt r26, r8, .Lsf_BB44_10
 # %bb.4:                                # %.preheader1
-	addi r8, r0, 0 | 	addi r9, r26, 0
+	addi r8, r0, 0 | addi r9, r26, 0
 .Lsf_BB44_5:                               # =>This Inner Loop Header: Depth=1
 	addi r10, r0, 1
-	sll r9, r9, r10 | 	add r8, r8, r10
-	addi r10, r0, -1
+	sll r9, r9, r10 | add r8, r8, r10 | addi r10, r0, -1
 	blt r10, r9, .Lsf_BB44_5
 	jal r0, .Lsf_BB44_10
 .Lsf_BB44_1:
-	addi r9, r8, 0 | 	jal r0, .Lsf_BB44_27
+	addi r9, r8, 0
+	jal r0, .Lsf_BB44_27
 .Lsf_BB44_6:
-	addi r9, r0, 0 | 	addi r8, r0, 64
+	addi r9, r0, 0 | addi r8, r0, 64
 	beq r25, r9, .Lsf_BB44_10
 # %bb.7:
-	addi r9, r0, 0 | 	addi r8, r0, 32
+	addi r9, r0, 0 | addi r8, r0, 32
 	blt r25, r9, .Lsf_BB44_10
 # %bb.8:                                # %.preheader
-	addi r8, r0, 32 | 	addi r9, r25, 0
+	addi r8, r0, 32 | addi r9, r25, 0
 .Lsf_BB44_9:                               # =>This Inner Loop Header: Depth=1
 	addi r10, r0, 1
-	sll r9, r9, r10 | 	add r8, r8, r10
-	addi r10, r0, -1
+	sll r9, r9, r10 | add r8, r8, r10 | addi r10, r0, -1
 	blt r10, r9, .Lsf_BB44_9
 .Lsf_BB44_10:
-	addi r9, r0, 63 | 	addi r11, r0, 7
-	sub r8, r9, r8 | 	lw r9, 8(r27)
-	add r10, r9, r8 | 	lw r9, 16(r27)
+	addi r9, r0, 63 | addi r11, r0, 7
+	sub r8, r9, r8 | lw r9, 8(r27)
+	add r10, r9, r8 | lw r9, 16(r27)
 	add r9, r9, r11
 	blt r9, r8, .Lsf_BB44_17
 	jal r0, .Lsf_BB44_11
 .Lsf_BB44_17:
-	sub r11, r8, r9 | 	addi r12, r0, 1
+	sub r11, r8, r9 | addi r12, r0, 1
 	blt r11, r12, .Lsf_BB44_22
 # %bb.18:
-	addi r9, r0, 63 | 	addi r8, r0, -1
-	addi r3, r0, 0 | 	bltu r9, r11, .Lsf_BB44_19
+	addi r9, r0, 63 | addi r8, r0, -1 | addi r18, r0, 0
+	bltu r9, r11, .Lsf_BB44_19
 	jal r0, .Lsf_BB44_20
 .Lsf_BB44_19:
-	addi r12, r3, 0 | 	addi r9, r8, 0
+	addi r12, r18, 0 | addi r9, r8, 0
 	jal r0, .Lsf_BB44_25
 .Lsf_BB44_11:
-	sub r8, r9, r8 | 	addi r9, r0, 1
-	addi r11, r25, 0 | 	addi r12, r26, 0
+	sub r8, r9, r8 | addi r9, r0, 1 | addi r11, r25, 0
+	addi r12, r26, 0
 	blt r8, r9, .Lsf_BB44_26
 # %bb.12:
-	addi r9, r0, 63 | 	addi r11, r0, 0
-	pcmp.r p1, r9, r8, ltu | 	addi r12, r11, 0
-	addi r9, r0, 32 ? !p1
-	pcmp.r p2, r8, r9, ltu
-	andnp p3, p2, p1
-	addi r11, r0, -1 ? p3 | 	addi r9, r0, 1 ? p3 | 	orp p4, p1, p2
-	xor r11, r8, r11 ? p3 | 	addi r12, r0, 31 ? p3
-	srl r9, r25, r9 ? p3 | 	and r11, r11, r12 ? p3
-	srl r9, r9, r11 ? p3 | 	and r11, r8, r12 ? p3
-	sll r11, r26, r11 ? p3
-	or r12, r11, r9 ? p3 | 	addi r9, r0, -32 ? !p4
-	sll r11, r25, r8 ? p3 | 	add r8, r8, r9 ? !p4
-	sll r12, r25, r8 ? !p4 | 	addi r11, r0, 0 ? !p4
+	addi r11, r0, 0 | addi r9, r0, 63
+	addi r12, r11, 0
+	bltu r9, r8, .Lsf_BB44_26
+# %bb.13:
+	addi r9, r0, 32
+	bltu r8, r9, .Lsf_BB44_15
+# %bb.14:
+	addi r9, r0, -32 | addi r11, r0, 0
+	add r8, r8, r9
+	sll r12, r25, r8
 	jal r0, .Lsf_BB44_26
 .Lsf_BB44_22:
-	addi r11, r0, 0 | 	addi r12, r0, -1 | 	pcmp.r p1, r8, r9, ne
-	psel r8, r12, r11, p1 | 	addi r3, r25, 0 | 	addi r12, r26, 0
-	addi r9, r8, 0 | 	jal r0, .Lsf_BB44_25
+	addi r11, r0, 0 | addi r12, r0, -1 | pcmp.r p1, r8, r9, ne | addi r18, r25, 0
+	psel r8, r12, r11, p1 | addi r12, r26, 0
+	addi r9, r8, 0
+	jal r0, .Lsf_BB44_25
 .Lsf_BB44_20:
-	pcmp.i p1, r11, 32, ltu | 	addi r8, r0, 32 | 	addi r2, r0, -1
-	addi r9, r0, -1 ? p1 | 	addi r8, r0, 1 ? p1
-	xor r9, r11, r9 ? p1 | 	sll r8, r26, r8 ? p1
-	sw r10, -52(r30) | 	addi r10, r0, 31 ? p1
-	and r9, r9, r10 ? p1 | 	sw r27, -56(r30)
-	sll r8, r8, r9 ? p1 | 	and r9, r11, r10 ? p1
-	srl r9, r25, r9 ? p1 | 	addi r6, r25, 0 ? p1
-	addi r7, r26, 0 ? p1 | 	srl r4, r26, r11 ? p1
-	addi r10, r2, 0 | 	or r3, r8, r9 ? p1
-	addi r8, r0, -32 ? !p1 | 	addi r9, r0, 4
-	add r8, r11, r8 ? !p1 | 	addi r6, r25, 0 ? !p1
-	addi r7, r26, 0 ? !p1 | 	addi r4, r0, 0 ? !p1
-	srl r3, r26, r8 ? !p1 | 	addi r8, r30, -40
-	or r5, r8, r9 | 	addi r9, r2, 0
+	addi r8, r0, 32
+	bltu r11, r8, .Lsf_BB44_23
+# %bb.21:
+	addi r8, r0, -32 | addi r19, r10, 0 | addi r21, r25, 0
+	add r8, r11, r8 | addi r20, r27, 0 | addi r22, r26, 0
+	srl r18, r26, r8 | addi r23, r0, 0
+	jal r0, .Lsf_BB44_24
+.Lsf_BB44_15:
+	addi r11, r0, -1 | addi r12, r0, 31 | addi r9, r0, 1
+	xor r11, r8, r11 | srl r9, r25, r9
+	and r11, r11, r12
+	srl r9, r9, r11 | and r11, r8, r12
+	sll r11, r26, r11
+	or r12, r11, r9 | sll r11, r25, r8
+	jal r0, .Lsf_BB44_26
+.Lsf_BB44_23:
+	addi r9, r0, -1 | addi r8, r0, 1 | addi r19, r10, 0
+	xor r9, r11, r9 | addi r10, r0, 31 | sll r8, r26, r8
+	and r9, r9, r10 | addi r20, r27, 0 | addi r21, r25, 0
+	sll r8, r8, r9 | and r9, r11, r10 | addi r22, r26, 0
+	srl r9, r25, r9 | srl r23, r26, r11
+	or r18, r8, r9
+.Lsf_BB44_24:
+	addi r9, r0, 4 | addi r8, r30, -16 | addi r17, r0, -1
+	or r1, r8, r9 | addi r10, r17, 0 | addi r9, r17, 0
 	jal r15, __ashldi3
-	lw r8, 0(r5) | 	lw r10, -40(r30)
-	xor r9, r8, r2 | 	xor r8, r10, r2
-	lw r27, -56(r30) | 	addi r25, r6, 0
-	addi r26, r7, 0 | 	lw r10, -52(r30)
-	addi r12, r4, 0
+	lw r8, 0(r1) | lw r10, -16(r30) | addi r27, r20, 0
+	xor r9, r8, r17 | xor r8, r10, r17 | addi r25, r21, 0
+	addi r26, r22, 0 | addi r10, r19, 0 | addi r12, r23, 0
 .Lsf_BB44_25:
-	and r8, r8, r25 | 	and r9, r9, r26
-	or r8, r8, r9 | 	addi r9, r0, 0
+	and r8, r8, r25 | and r9, r9, r26
+	or r8, r8, r9 | addi r9, r0, 0
 	sub r8, r8, r9
 	sltu r8, r0, r8
-	or r11, r3, r8
+	or r11, r18, r8
 .Lsf_BB44_26:
-	addi r9, r0, 4 | 	addi r8, r30, -48
-	or r2, r8, r9 | 	addi r9, r0, 0
-	addi r13, r27, 0 | 	jal r15, sf_fp_pack
-	lw r9, 0(r2) | 	lw r8, -48(r30)
+	addi r9, r0, 4 | addi r8, r30, -24 | addi r13, r27, 0
+	or r17, r8, r9 | addi r9, r0, 0
+	jal r15, sf_fp_pack
+	lw r9, 0(r17) | lw r8, -24(r30)
 .Lsf_BB44_27:
-	sw r8, 0(r1) | 	sw r9, 4(r1)
-	lw r7, -28(r30) | 	lw r6, -24(r30)
-	lw r5, -20(r30) | 	lw r4, -16(r30)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
+	sw r8, 0(r16) | sw r9, 4(r16)
 	lw r1, -4(r30)
 	win -1
 	jalr r0, r15, 0
@@ -2327,29 +2222,26 @@ sf_fp_from_u64:                            # @sf_fp_from_u64
 __floatsidf:                            # @__floatsidf
 # %bb.0:
 	win 1
-	addi r8, r0, 0 | 	addi r14, r30, -32
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	sw r3, -12(r30) | 	addi r1, r24, 0
+	addi r8, r0, 0 | addi r14, r30, -16 | addi r16, r24, 0
 	beq r25, r8, .Lsf_BB45_1
 # %bb.2:
-	addi r8, r0, 31 | 	addi r10, r0, 4
-	sra r8, r25, r8 | 	auipc_hi r11, sf_FMT64
-	xor r9, r25, r8 | 	addi_lo r11, r11, sf_FMT64
-	sub r9, r9, r8 | 	lui r8, 524288
+	addi r8, r0, 31 | addi r10, r0, 4 | auipc_hi r11, sf_FMT64
+	sra r8, r25, r8 | addi_lo r11, r11, sf_FMT64
+	xor r9, r25, r8
+	sub r9, r9, r8 | lui r8, 524288
 	addi r8, r8, 0
-	and r2, r25, r8 | 	addi r8, r30, -24
-	or r3, r8, r10 | 	addi r10, r0, 0
+	and r17, r25, r8 | addi r8, r30, -8
+	or r18, r8, r10 | addi r10, r0, 0
 	jal r15, sf_fp_from_u64
-	lw r9, 0(r3) | 	lw r8, -24(r30)
-	or r9, r9, r2
+	lw r9, 0(r18) | lw r8, -8(r30)
+	or r9, r9, r17
 .Lsf_BB45_3:
-	sw r8, 0(r1) | 	sw r9, 4(r1)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	sw r8, 0(r16) | sw r9, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_BB45_1:
-	addi r9, r8, 0 | 	jal r0, .Lsf_BB45_3
+	addi r9, r8, 0
+	jal r0, .Lsf_BB45_3
 .Lsf_func_end45:
 	.size	__floatsidf, .Lsf_func_end45-__floatsidf
                                         # -- End function
@@ -2359,15 +2251,12 @@ __floatsidf:                            # @__floatsidf
 __floatunsidf:                          # @__floatunsidf
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	auipc_hi r11, sf_FMT64
-	addi r14, r30, -16 | 	addi r10, r0, 0
-	addi_lo r11, r11, sf_FMT64 | 	jal r15, sf_fp_from_u64
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | auipc_hi r11, sf_FMT64
+	or r17, r8, r9 | addi r9, r25, 0 | addi r16, r24, 0
+	addi r14, r30, -16 | addi r10, r0, 0 | addi_lo r11, r11, sf_FMT64
+	jal r15, sf_fp_from_u64
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end46:
@@ -2379,22 +2268,22 @@ __floatunsidf:                          # @__floatunsidf
 __floatdisf:                            # @__floatdisf
 # %bb.0:
 	win 1
-	or r9, r24, r25 | 	addi r8, r0, 0
-	addi r14, r30, -16 | 	sw r1, -4(r30)
+	or r9, r24, r25 | addi r8, r0, 0 | addi r14, r30, -16
 	beq r9, r8, .Lsf_BB47_2
 # %bb.1:
-	addi r8, r0, 0 | 	pcmp.i p1, r25, 0, lt | 	addi r1, r25, 0
-	sub r10, r24, r8 | 	sub r9, r8, r24 | 	pcmp.i p2, r25, 0, lt
-	sltu r10, r0, r10 | 	psel r9, r9, r24, p1 | 	auipc_hi r11, sf_FMT32
-	add r10, r25, r10 | 	addi_lo r11, r11, sf_FMT32
+	addi r8, r0, 0 | pcmp.i p1, r25, 0, lt | addi r16, r25, 0 | auipc_hi r11, sf_FMT32
+	sub r10, r24, r8 | sub r9, r8, r24 | pcmp.i p2, r25, 0, lt | addi_lo r11, r11, sf_FMT32
+	sltu r10, r0, r10 | psel r9, r9, r24, p1
+	add r10, r25, r10
 	sub r8, r8, r10
-	psel r10, r8, r25, p2 | 	addi r8, r30, -16 | 	jal r15, sf_fp_from_u64
-	lui r9, 524288 | 	lw r8, -16(r30)
+	psel r10, r8, r25, p2 | addi r8, r30, -8
+	jal r15, sf_fp_from_u64
+	lui r9, 524288 | lw r8, -8(r30)
 	addi r9, r9, 0
-	and r9, r1, r9
+	and r9, r16, r9
 	or r8, r8, r9
 .Lsf_BB47_2:
-	addi r24, r8, 0 | 	lw r1, -4(r30)
+	addi r24, r8, 0
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end47:
@@ -2406,9 +2295,8 @@ __floatdisf:                            # @__floatdisf
 __floatundisf:                          # @__floatundisf
 # %bb.0:
 	win 1
-	auipc_hi r11, sf_FMT32 | 	addi r14, r30, -16
-	addi r8, r30, -8 | 	addi_lo r11, r11, sf_FMT32
-	addi r10, r25, 0 | 	addi r9, r24, 0
+	auipc_hi r11, sf_FMT32 | addi r14, r30, -16 | addi r8, r30, -8
+	addi_lo r11, r11, sf_FMT32 | addi r10, r25, 0 | addi r9, r24, 0
 	jal r15, sf_fp_from_u64
 	lw r24, -8(r30)
 	win -1
@@ -2422,31 +2310,30 @@ __floatundisf:                          # @__floatundisf
 __floatdidf:                            # @__floatdidf
 # %bb.0:
 	win 1
-	or r9, r25, r26 | 	addi r8, r0, 0
-	addi r14, r30, -32 | 	sw r1, -4(r30)
-	sw r2, -8(r30) | 	sw r3, -12(r30)
-	addi r1, r24, 0 | 	beq r9, r8, .Lsf_BB49_1
+	or r9, r25, r26 | addi r8, r0, 0 | addi r14, r30, -16
+	addi r16, r24, 0
+	beq r9, r8, .Lsf_BB49_1
 # %bb.2:
-	addi r8, r0, 0 | 	pcmp.i p1, r26, 0, lt | 	addi r11, r0, 4
-	sub r10, r25, r8 | 	sub r9, r8, r25 | 	pcmp.i p2, r26, 0, lt
-	sltu r10, r0, r10 | 	psel r9, r9, r25, p1
+	addi r8, r0, 0 | pcmp.i p1, r26, 0, lt | addi r11, r0, 4
+	sub r10, r25, r8 | sub r9, r8, r25 | pcmp.i p2, r26, 0, lt
+	sltu r10, r0, r10 | psel r9, r9, r25, p1
 	add r10, r26, r10
 	sub r8, r8, r10
-	psel r10, r8, r26, p2 | 	lui r8, 524288
+	psel r10, r8, r26, p2 | lui r8, 524288
 	addi r8, r8, 0
-	and r2, r26, r8 | 	addi r8, r30, -24
-	or r3, r8, r11 | 	auipc_hi r11, sf_FMT64
-	addi_lo r11, r11, sf_FMT64 | 	jal r15, sf_fp_from_u64
-	lw r9, 0(r3) | 	lw r8, -24(r30)
-	or r9, r9, r2
+	and r17, r26, r8 | addi r8, r30, -8
+	or r18, r8, r11 | auipc_hi r11, sf_FMT64
+	addi_lo r11, r11, sf_FMT64
+	jal r15, sf_fp_from_u64
+	lw r9, 0(r18) | lw r8, -8(r30)
+	or r9, r9, r17
 .Lsf_BB49_3:
-	sw r8, 0(r1) | 	sw r9, 4(r1)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	sw r8, 0(r16) | sw r9, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_BB49_1:
-	addi r9, r8, 0 | 	jal r0, .Lsf_BB49_3
+	addi r9, r8, 0
+	jal r0, .Lsf_BB49_3
 .Lsf_func_end49:
 	.size	__floatdidf, .Lsf_func_end49-__floatdidf
                                         # -- End function
@@ -2456,15 +2343,12 @@ __floatdidf:                            # @__floatdidf
 __floatundidf:                          # @__floatundidf
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	auipc_hi r11, sf_FMT64
-	addi r14, r30, -16 | 	addi_lo r11, r11, sf_FMT64
-	addi r10, r26, 0 | 	jal r15, sf_fp_from_u64
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | auipc_hi r11, sf_FMT64
+	or r17, r8, r9 | addi r9, r25, 0 | addi r16, r24, 0
+	addi r14, r30, -16 | addi_lo r11, r11, sf_FMT64 | addi r10, r26, 0
+	jal r15, sf_fp_from_u64
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end50:
@@ -2476,10 +2360,9 @@ __floatundidf:                          # @__floatundidf
 __fixsfsi:                              # @__fixsfsi
 # %bb.0:
 	win 1
-	auipc_hi r11, sf_FMT32 | 	addi r14, r30, -16
-	addi r8, r30, -8 | 	addi r10, r0, 0
-	addi_lo r11, r11, sf_FMT32 | 	addi r12, r0, 1
-	addi r13, r0, 32 | 	addi r9, r24, 0
+	auipc_hi r11, sf_FMT32 | addi r14, r30, -16 | addi r8, r30, -8
+	addi r10, r0, 0 | addi_lo r11, r11, sf_FMT32 | addi r12, r0, 1
+	addi r13, r0, 32 | addi r9, r24, 0
 	jal r15, sf_fp_to_int
 	lw r24, -8(r30)
 	win -1
@@ -2492,138 +2375,145 @@ __fixsfsi:                              # @__fixsfsi
 sf_fp_to_int:                              # @sf_fp_to_int
 # %bb.0:
 	win 1
-	addi r8, r25, 0 | 	sw r1, -4(r30)
-	sw r2, -8(r30) | 	sw r3, -12(r30)
-	sw r4, -16(r30) | 	sw r5, -20(r30)
-	addi r5, r30, -48 | 	addi r4, r27, 0
-	addi r9, r26, 0 | 	addi r10, r4, 0
-	addi r14, r30, -48 | 	addi r2, r29, 0
-	addi r3, r28, 0 | 	addi r1, r24, 0
-	addi r11, r5, 0 | 	jal r15, sf_fp_unpack
-	addi r8, r0, 4 | 	addi r9, r0, 0
-	or r8, r5, r8 | 	addi r10, r9, 0
+	addi r8, r25, 0 | addi r20, r30, -24 | addi r19, r27, 0
+	addi r9, r26, 0 | addi r10, r19, 0 | addi r14, r30, -32
+	addi r17, r29, 0 | addi r18, r28, 0 | addi r16, r24, 0
+	addi r11, r20, 0
+	jal r15, sf_fp_unpack
+	addi r8, r0, 4 | addi r9, r0, 0
+	or r8, r20, r8 | addi r10, r9, 0
 	lw r12, 0(r8)
 	beq r12, r9, .Lsf_BB52_25
 # %bb.1:
 	addi r8, r0, 3
 	beq r12, r8, .Lsf_BB52_25
 # %bb.2:
-	addi r9, r0, 0 | 	lw r8, -48(r30)
-	bne r3, r9, .Lsf_BB52_4
+	addi r9, r0, 0 | lw r8, -24(r30)
+	bne r18, r9, .Lsf_BB52_4
 # %bb.3:
-	addi r11, r0, 0 | 	addi r10, r9, 0
+	addi r11, r0, 0 | addi r10, r9, 0
 	bne r8, r11, .Lsf_BB52_25
 .Lsf_BB52_4:
-	addi r9, r0, 0 | 	addi r13, r0, 2
-	addi r11, r0, 1 | 	addi r10, r9, 0
+	addi r9, r0, 0 | addi r13, r0, 2 | addi r11, r0, 1
+	addi r10, r9, 0
 	beq r12, r13, .Lsf_BB52_20
 # %bb.5:
-	lw r10, 8(r4) | 	lw r9, 16(r4)
-	add r10, r10, r9 | 	addi r11, r0, -1
-	lw r13, -40(r30) | 	add r16, r10, r11
-	sub r12, r13, r16 | 	addi r10, r0, 0
+	lw r10, 8(r19) | lw r9, 16(r19) | addi r11, r0, -1
+	add r10, r10, r9 | lw r13, -16(r30)
+	add r19, r10, r11 | addi r10, r0, 0
+	sub r12, r13, r19
 	blt r12, r10, .Lsf_BB52_14
 # %bb.6:
-	addi r10, r0, 63 | 	add r17, r12, r9
-	addi r9, r0, 0 | 	addi r11, r0, 1
+	addi r10, r0, 63 | add r20, r12, r9 | addi r9, r0, 0
+	addi r11, r0, 1
 	bltu r10, r12, .Lsf_BB52_7
 # %bb.8:
-	addi r18, r0, 64 | 	addi r10, r9, 0
-	blt r18, r17, .Lsf_BB52_20
+	addi r21, r0, 64 | addi r10, r9, 0
+	blt r21, r20, .Lsf_BB52_20
 # %bb.9:
-	lw r10, -28(r30) | 	lw r9, -32(r30)
-	addi r11, r0, 0 | 	beq r13, r16, .Lsf_BB52_20
+	lw r10, -4(r30) | lw r9, -8(r30) | addi r11, r0, 0
+	beq r13, r19, .Lsf_BB52_20
 # %bb.10:
-	pcmp.i p1, r12, 32, ltu | 	addi r11, r0, 32
-	addi r13, r0, -1 ? p1 | 	addi r16, r0, 31 ? p1
-	xor r13, r12, r13 ? p1 | 	addi r11, r0, 1 ? p1
-	and r13, r13, r16 ? p1 | 	srl r11, r9, r11 ? p1
-	srl r11, r11, r13 ? p1 | 	and r13, r12, r16 ? p1
-	sll r10, r10, r13 ? p1 | 	sll r9, r9, r12 ? p1
-	or r10, r10, r11 ? p1 | 	addi r11, r0, 0 ? p1
-	addi r10, r0, -32 ? !p1 | 	addi r11, r0, 0 ? !p1
-	add r10, r12, r10 ? !p1
-	sll r10, r9, r10 ? !p1 | 	addi r9, r0, 0 ? !p1
+	addi r11, r0, 32
+	bltu r12, r11, .Lsf_BB52_12
+# %bb.11:
+	addi r10, r0, -32 | addi r11, r0, 0
+	add r10, r12, r10
+	sll r10, r9, r10 | addi r9, r0, 0
 	jal r0, .Lsf_BB52_20
 .Lsf_BB52_14:
-	addi r9, r0, 0 | 	pcmp.i p2, r12, -63, ltu | 	addi r10, r0, -63
-	addi r11, r9, 0 ? p2 | 	addi r13, r0, 32 ? !p2
-	addi r10, r9, 0 ? p2 | 	addi r9, r0, 0 ? !p2
-	sub r11, r9, r12 ? !p2 | 	lw r10, -28(r30) ? !p2
-	pcmp.i p1, r11, 32, ltu | 	lw r9, -32(r30) ? !p2
-	andnp p3, p1, p2
-	addi r13, r0, -1 ? p3 | 	addi r16, r0, 31 ? p3 | 	orp p4, p2, p1
-	xor r13, r11, r13 ? p3 | 	addi r12, r0, 1 ? p3
-	and r13, r13, r16 ? p3 | 	sll r12, r10, r12 ? p3
-	sll r12, r12, r13 ? p3 | 	and r13, r11, r16 ? p3
-	srl r9, r9, r13 ? p3 | 	srl r10, r10, r11 ? p3
-	or r9, r12, r9 ? p3 | 	addi r11, r0, 0 ? !p2
-	addi r9, r0, -32 ? !p4
-	sub r9, r9, r12 ? !p4
-	srl r9, r10, r9 ? !p4 | 	addi r10, r0, 0 ? !p4
+	addi r10, r0, -63 | addi r9, r0, 0
+	bltu r12, r10, .Lsf_BB52_15
+	jal r0, .Lsf_BB52_16
+.Lsf_BB52_15:
+	addi r10, r9, 0 | addi r11, r9, 0
 	jal r0, .Lsf_BB52_20
+.Lsf_BB52_16:
+	addi r9, r0, 0 | lw r10, -4(r30) | addi r13, r0, 32
+	sub r11, r9, r12 | lw r9, -8(r30)
+	bltu r11, r13, .Lsf_BB52_18
+# %bb.17:
+	addi r9, r0, -32
+	sub r9, r9, r12
+	srl r9, r10, r9 | addi r10, r0, 0
+	jal r0, .Lsf_BB52_19
 .Lsf_BB52_7:
-	addi r10, r9, 0 | 	jal r0, .Lsf_BB52_20
+	addi r10, r9, 0
+	jal r0, .Lsf_BB52_20
+.Lsf_BB52_12:
+	addi r13, r0, -1 | addi r19, r0, 31 | addi r11, r0, 1
+	xor r13, r12, r13 | srl r11, r9, r11 | sll r9, r9, r12
+	and r13, r13, r19
+	srl r11, r11, r13 | and r13, r12, r19
+	sll r10, r10, r13
+	or r10, r10, r11 | addi r11, r0, 0
+	jal r0, .Lsf_BB52_20
+.Lsf_BB52_18:
+	addi r13, r0, -1 | addi r19, r0, 31 | addi r12, r0, 1
+	xor r13, r11, r13 | sll r12, r10, r12 | srl r10, r10, r11
+	and r13, r13, r19
+	sll r12, r12, r13 | and r13, r11, r19
+	srl r9, r9, r13
+	or r9, r12, r9
+.Lsf_BB52_19:
+	addi r11, r0, 0
 .Lsf_BB52_20:
-	pcmp.i p6, r2, 32, eq | 	addi r17, r0, -1 | 	lui r16, 524288
-	pcmp.i p7, r2, 32, eq | 	addi r19, r16, -1 | 	addi r21, r0, 0
-	pcmp.i p1, r3, 0, eq | 	sub r12, r3, r21
-	pcmp.i p2, r3, 0, eq | 	sltu r13, r0, r12 | 	addi r12, r16, 0
-	add r18, r12, r17 | 	or r20, r12, r19 | 	pcmp.i p3, r3, 0, eq
-	psel r18, r20, r18, p1 | 	addi r16, r0, 31
-	sll r22, r13, r16 | 	pcmp.i p1, r2, 32, eq | 	add r13, r12, r12
-	pcmp.i p4, r3, 0, eq | 	slt r16, r17, r13
-	psel r13, r21, r13, p2 | 	add r16, r16, r19
-	psel r16, r21, r16, p3
+	addi r23, r0, 0 | lui r19, 524288 | addi r20, r0, -1 | pcmp.i p1, r18, 0, eq
+	sub r12, r18, r23 | addi r22, r19, -1 | pcmp.i p2, r18, 0, eq
+	sltu r13, r0, r12 | addi r12, r19, 0 | addi r19, r0, 31 | pcmp.i p3, r18, 0, eq
+	add r21, r12, r20 | or r24, r12, r22 | pcmp.i p4, r18, 0, eq | sll r25, r13, r19
+	add r13, r12, r12 | pcmp.i p5, r18, 0, eq
+	slt r19, r20, r13 | psel r21, r24, r21, p1
+	add r19, r19, r22 | psel r13, r23, r13, p2
+	psel r19, r23, r19, p3
+	psel r22, r20, r22, p4
+	psel r20, r20, r24, p5
+	pcmp.i p6, r17, 32, eq
+	pcmp.i p7, r17, 32, eq
+	pcmp.i p1, r17, 32, eq
+	pcmp.i p2, r17, 32, eq
+	psel r18, r23, r22, p6
+	psel r20, r21, r20, p7
+	psel r21, r25, r13, p1
+	psel r24, r23, r19, p2
 	pcmp.i p3, r8, 0, ne
-	psel r19, r17, r19, p4
 	pcmp.i p4, r8, 0, ne
-	pcmp.i p2, r2, 32, eq
-	pcmp.i p5, r3, 0, eq
-	psel r20, r17, r20, p5
-	psel r17, r21, r19, p6
-	psel r18, r18, r20, p7
-	psel r19, r22, r13, p1
-	psel r20, r19, r18, p3
-	psel r22, r21, r16, p2
-	psel r19, r22, r17, p4 | 	bne r11, r21, .Lsf_BB52_22
+	psel r22, r21, r20, p3
+	psel r21, r24, r18, p4 | bne r11, r23, .Lsf_BB52_22
 # %bb.21:
-	sltu r11, r20, r9 | 	sltu r20, r19, r10 | 	pcmp.r p1, r10, r19, eq
-	xori r11, r11, 1 | 	xori r20, r20, 1
-	psel r11, r11, r20, p1 | 	addi r19, r0, 1
-	and r11, r11, r19 | 	addi r19, r0, 0
-	bne r11, r19, .Lsf_BB52_23
+	sltu r11, r22, r9 | sltu r22, r21, r10 | pcmp.r p1, r10, r21, eq | addi r21, r0, 1
+	xori r11, r11, 1 | xori r22, r22, 1
+	psel r11, r11, r22, p1
+	and r11, r11, r21 | addi r21, r0, 0
+	bne r11, r21, .Lsf_BB52_23
 	jal r0, .Lsf_BB52_22
 .Lsf_BB52_23:
 	addi r11, r0, 0
 	beq r8, r11, .Lsf_BB52_25
 # %bb.24:
-	addi r8, r0, 0 | 	pcmp.i p1, r2, 32, eq
-	sub r11, r8, r9 | 	sub r9, r9, r8 | 	pcmp.i p2, r2, 32, eq
+	addi r8, r0, 0 | pcmp.i p1, r17, 32, eq
+	sub r11, r8, r9 | sub r9, r9, r8 | pcmp.i p2, r17, 32, eq
 	sltu r9, r0, r9
 	add r9, r10, r9
-	sub r8, r8, r9 | 	lui r9, 524288
+	sub r8, r8, r9 | lui r9, 524288
 	addi r9, r9, -1
 	add r9, r12, r9
-	sltu r10, r9, r12 | 	and r9, r11, r9
-	and r10, r8, r10 | 	psel r9, r9, r11, p1
+	sltu r10, r9, r12 | and r9, r11, r9
+	and r10, r8, r10 | psel r9, r9, r11, p1
 	psel r10, r10, r8, p2
 .Lsf_BB52_25:
-	sw r10, 4(r1) | 	sw r9, 0(r1)
-	lw r5, -20(r30) | 	lw r4, -16(r30)
-	lw r3, -12(r30) | 	lw r2, -8(r30)
-	lw r1, -4(r30)
+	sw r10, 4(r16) | sw r9, 0(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_BB52_22:
-	addi r9, r0, 0 | 	pcmp.i p1, r2, 32, eq
-	pcmp.i p2, r2, 32, eq
-	psel r10, r9, r16, p1
+	addi r9, r0, 0 | pcmp.i p1, r17, 32, eq
+	pcmp.i p2, r17, 32, eq
+	psel r10, r9, r19, p1
 	psel r9, r12, r13, p2
 	pcmp.i p3, r8, 0, ne
 	pcmp.i p4, r8, 0, ne
-	psel r9, r9, r18, p3
-	psel r10, r10, r17, p4 | 	jal r0, .Lsf_BB52_25
+	psel r9, r9, r20, p3
+	psel r10, r10, r18, p4 | jal r0, .Lsf_BB52_25
 .Lsf_func_end52:
 	.size	sf_fp_to_int, .Lsf_func_end52-sf_fp_to_int
                                         # -- End function
@@ -2633,10 +2523,9 @@ sf_fp_to_int:                              # @sf_fp_to_int
 __fixunssfsi:                           # @__fixunssfsi
 # %bb.0:
 	win 1
-	addi r10, r0, 0 | 	auipc_hi r11, sf_FMT32
-	addi r14, r30, -16 | 	addi r8, r30, -8
-	addi_lo r11, r11, sf_FMT32 | 	addi r13, r0, 32
-	addi r9, r24, 0 | 	addi r12, r10, 0
+	addi r10, r0, 0 | auipc_hi r11, sf_FMT32 | addi r14, r30, -16
+	addi r8, r30, -8 | addi_lo r11, r11, sf_FMT32 | addi r13, r0, 32
+	addi r9, r24, 0 | addi r12, r10, 0
 	jal r15, sf_fp_to_int
 	lw r24, -8(r30)
 	win -1
@@ -2650,10 +2539,9 @@ __fixunssfsi:                           # @__fixunssfsi
 __fixdfsi:                              # @__fixdfsi
 # %bb.0:
 	win 1
-	auipc_hi r11, sf_FMT64 | 	addi r14, r30, -16
-	addi r8, r30, -8 | 	addi_lo r11, r11, sf_FMT64
-	addi r12, r0, 1 | 	addi r13, r0, 32
-	addi r10, r25, 0 | 	addi r9, r24, 0
+	auipc_hi r11, sf_FMT64 | addi r14, r30, -16 | addi r8, r30, -8
+	addi_lo r11, r11, sf_FMT64 | addi r12, r0, 1 | addi r13, r0, 32
+	addi r10, r25, 0 | addi r9, r24, 0
 	jal r15, sf_fp_to_int
 	lw r24, -8(r30)
 	win -1
@@ -2667,10 +2555,9 @@ __fixdfsi:                              # @__fixdfsi
 __fixunsdfsi:                           # @__fixunsdfsi
 # %bb.0:
 	win 1
-	auipc_hi r11, sf_FMT64 | 	addi r14, r30, -16
-	addi r8, r30, -8 | 	addi_lo r11, r11, sf_FMT64
-	addi r12, r0, 0 | 	addi r13, r0, 32
-	addi r10, r25, 0 | 	addi r9, r24, 0
+	auipc_hi r11, sf_FMT64 | addi r14, r30, -16 | addi r8, r30, -8
+	addi_lo r11, r11, sf_FMT64 | addi r12, r0, 0 | addi r13, r0, 32
+	addi r10, r25, 0 | addi r9, r24, 0
 	jal r15, sf_fp_to_int
 	lw r24, -8(r30)
 	win -1
@@ -2684,16 +2571,13 @@ __fixunsdfsi:                           # @__fixunsdfsi
 __fixsfdi:                              # @__fixsfdi
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	auipc_hi r11, sf_FMT32
-	addi r14, r30, -16 | 	addi r10, r0, 0
-	addi_lo r11, r11, sf_FMT32 | 	addi r12, r0, 1
-	addi r13, r0, 64 | 	jal r15, sf_fp_to_int
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | auipc_hi r11, sf_FMT32
+	or r17, r8, r9 | addi r9, r25, 0 | addi r16, r24, 0
+	addi r14, r30, -16 | addi r10, r0, 0 | addi_lo r11, r11, sf_FMT32
+	addi r12, r0, 1 | addi r13, r0, 64
+	jal r15, sf_fp_to_int
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end56:
@@ -2705,16 +2589,13 @@ __fixsfdi:                              # @__fixsfdi
 __fixunssfdi:                           # @__fixunssfdi
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	addi r10, r0, 0
-	auipc_hi r11, sf_FMT32 | 	addi r14, r30, -16
-	addi_lo r11, r11, sf_FMT32 | 	addi r13, r0, 64
-	addi r12, r10, 0 | 	jal r15, sf_fp_to_int
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | addi r10, r0, 0
+	or r17, r8, r9 | addi r9, r25, 0 | auipc_hi r11, sf_FMT32
+	addi r16, r24, 0 | addi r14, r30, -16 | addi_lo r11, r11, sf_FMT32
+	addi r13, r0, 64 | addi r12, r10, 0
+	jal r15, sf_fp_to_int
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end57:
@@ -2726,16 +2607,13 @@ __fixunssfdi:                           # @__fixunssfdi
 __fixdfdi:                              # @__fixdfdi
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	auipc_hi r11, sf_FMT64
-	addi r14, r30, -16 | 	addi_lo r11, r11, sf_FMT64
-	addi r12, r0, 1 | 	addi r13, r0, 64
-	addi r10, r26, 0 | 	jal r15, sf_fp_to_int
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | auipc_hi r11, sf_FMT64
+	or r17, r8, r9 | addi r9, r25, 0 | addi r16, r24, 0
+	addi r14, r30, -16 | addi_lo r11, r11, sf_FMT64 | addi r12, r0, 1
+	addi r13, r0, 64 | addi r10, r26, 0
+	jal r15, sf_fp_to_int
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end58:
@@ -2747,16 +2625,13 @@ __fixdfdi:                              # @__fixdfdi
 __fixunsdfdi:                           # @__fixunsdfdi
 # %bb.0:
 	win 1
-	addi r9, r0, 4 | 	addi r8, r30, -16
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	or r2, r8, r9 | 	addi r9, r25, 0
-	addi r1, r24, 0 | 	auipc_hi r11, sf_FMT64
-	addi r14, r30, -16 | 	addi_lo r11, r11, sf_FMT64
-	addi r12, r0, 0 | 	addi r13, r0, 64
-	addi r10, r26, 0 | 	jal r15, sf_fp_to_int
-	lw r8, 0(r2) | 	lw r9, -16(r30)
-	sw r9, 0(r1) | 	sw r8, 4(r1)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	addi r9, r0, 4 | addi r8, r30, -8 | auipc_hi r11, sf_FMT64
+	or r17, r8, r9 | addi r9, r25, 0 | addi r16, r24, 0
+	addi r14, r30, -16 | addi_lo r11, r11, sf_FMT64 | addi r12, r0, 0
+	addi r13, r0, 64 | addi r10, r26, 0
+	jal r15, sf_fp_to_int
+	lw r8, 0(r17) | lw r9, -8(r30)
+	sw r9, 0(r16) | sw r8, 4(r16)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end59:
@@ -2767,80 +2642,76 @@ __fixunsdfdi:                           # @__fixunsdfdi
 sf_fp_cmp_bits:                            # @sf_fp_cmp_bits
 # %bb.0:
 	win 1
-	addi r8, r24, 0 | 	addi r9, r25, 0
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	sw r3, -12(r30) | 	sw r4, -16(r30)
-	addi r4, r27, 0 | 	sw r5, -20(r30)
-	addi r5, r26, 0 | 	sw r6, -24(r30)
-	addi r2, r30, -48 | 	addi r1, r29, 0
-	addi r3, r28, 0 | 	addi r11, r2, 0
-	addi r10, r3, 0 | 	addi r14, r30, -80
+	addi r20, r26, 0 | addi r8, r24, 0 | addi r19, r27, 0
+	addi r9, r25, 0 | addi r17, r30, -24 | addi r16, r29, 0
+	addi r18, r28, 0 | addi r11, r17, 0 | addi r14, r30, -48
+	addi r10, r18, 0
 	jal r15, sf_fp_unpack
-	addi r8, r5, 0 | 	addi r6, r30, -72
-	addi r9, r4, 0 | 	addi r10, r3, 0
-	addi r11, r6, 0 | 	jal r15, sf_fp_unpack
+	addi r8, r20, 0 | addi r21, r30, -48 | addi r9, r19, 0
+	addi r10, r18, 0 | addi r11, r21, 0
+	jal r15, sf_fp_unpack
 	addi r8, r0, 0
-	sw r8, 0(r1) | 	addi r8, r0, 4
-	or r9, r2, r8 | 	or r8, r6, r8
-	lw r9, 0(r9) | 	lw r10, 0(r8)
-	addi r8, r0, 3
+	sw r8, 0(r16) | addi r8, r0, 4
+	or r9, r17, r8 | or r8, r21, r8
+	lw r9, 0(r9) | lw r10, 0(r8) | addi r8, r0, 3
 	beq r9, r8, .Lsf_BB60_2
 # %bb.1:
 	addi r8, r0, 3
 	bne r10, r8, .Lsf_BB60_3
 	jal r0, .Lsf_BB60_2
 .Lsf_BB60_3:
-	or r8, r9, r10 | 	addi r24, r0, 0
+	or r8, r9, r10 | addi r24, r0, 0
 	beq r8, r24, .Lsf_BB60_13
 # %bb.4:
-	lw r8, -48(r30) | 	lw r11, -72(r30)
+	lw r8, -24(r30) | lw r11, -48(r30)
 	beq r8, r11, .Lsf_BB60_6
 	jal r0, .Lsf_BB60_5
 .Lsf_BB60_6:
 	beq r9, r10, .Lsf_BB60_9
 	jal r0, .Lsf_BB60_7
 .Lsf_BB60_9:
-	lw r9, -40(r30) | 	lw r10, -64(r30)
+	lw r9, -16(r30) | lw r10, -40(r30)
 	beq r9, r10, .Lsf_BB60_11
 	jal r0, .Lsf_BB60_10
 .Lsf_BB60_11:
-	lw r9, -32(r30) | 	lw r10, -28(r30)
-	lw r11, -56(r30) | 	lw r12, -52(r30)
-	sltu r13, r10, r12 | 	sltu r16, r9, r11 | 	pcmp.r p1, r10, r12, eq
-	psel r13, r16, r13, p1 | 	addi r16, r0, 0 | 	addi r17, r0, -1
-	pcmp.i p2, r13, 0, ne | 	sltu r9, r11, r9
-	psel r13, r17, r16, p2 | 	sltu r16, r12, r10
-	pcmp.r p3, r10, r12, eq | 	addi r10, r0, 1
+	lw r9, -8(r30) | lw r10, -4(r30) | addi r17, r0, -1
+	lw r11, -32(r30) | lw r12, -28(r30)
+	sltu r13, r10, r12 | sltu r16, r9, r11 | pcmp.r p1, r10, r12, eq | sltu r9, r11, r9
+	psel r13, r16, r13, p1 | addi r16, r0, 0
+	pcmp.i p2, r13, 0, ne
+	psel r13, r17, r16, p2 | sltu r16, r12, r10
+	pcmp.r p3, r10, r12, eq | addi r10, r0, 1
 	psel r9, r9, r16, p3
 	pcmp.i p4, r9, 0, ne
 	psel r11, r10, r13, p4
 .Lsf_BB60_12:
-	addi r9, r0, 0 | 	pcmp.i p1, r8, 0, eq
+	addi r9, r0, 0 | pcmp.i p1, r8, 0, eq
 	sub r9, r9, r11
 	psel r24, r11, r9, p1
 .Lsf_BB60_13:
-	lw r6, -24(r30) | 	lw r5, -20(r30)
-	lw r4, -16(r30) | 	lw r3, -12(r30)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
 	win -1
 	jalr r0, r15, 0
 .Lsf_BB60_2:
-	addi r8, r0, 1 | 	addi r24, r0, 0
-	sw r8, 0(r1) | 	jal r0, .Lsf_BB60_13
+	addi r8, r0, 1 | addi r24, r0, 0
+	sw r8, 0(r16)
+	win -1
+	jalr r0, r15, 0
 .Lsf_BB60_5:
-	addi r9, r0, -1 | 	addi r10, r0, 1 | 	pcmp.i p1, r8, 0, eq
-	psel r24, r10, r9, p1 | 	jal r0, .Lsf_BB60_13
+	addi r9, r0, -1 | addi r10, r0, 1 | pcmp.i p1, r8, 0, eq
+	psel r24, r10, r9, p1
+	win -1
+	jalr r0, r15, 0
 .Lsf_BB60_7:
-	addi r12, r0, 2 | 	addi r11, r0, 1
+	addi r12, r0, 2 | addi r11, r0, 1
 	beq r9, r12, .Lsf_BB60_12
 # %bb.8:
-	pcmp.i p1, r10, 2, eq | 	addi r11, r0, 1 | 	addi r12, r0, -1
+	pcmp.i p1, r10, 2, eq | addi r11, r0, 1 | addi r12, r0, -1
 	pcmp.i p2, r9, 0, eq
 	orp p3, p2, p1
-	psel r11, r12, r11, p3 | 	jal r0, .Lsf_BB60_12
+	psel r11, r12, r11, p3 | jal r0, .Lsf_BB60_12
 .Lsf_BB60_10:
-	addi r11, r0, -1 | 	addi r12, r0, 1 | 	pcmp.r p1, r10, r9, lt
-	psel r11, r12, r11, p1 | 	jal r0, .Lsf_BB60_12
+	addi r11, r0, -1 | addi r12, r0, 1 | pcmp.r p1, r10, r9, lt
+	psel r11, r12, r11, p1 | jal r0, .Lsf_BB60_12
 .Lsf_func_end60:
 	.size	sf_fp_cmp_bits, .Lsf_func_end60-sf_fp_cmp_bits
                                         # -- End function
@@ -2849,46 +2720,46 @@ sf_fp_cmp_bits:                            # @sf_fp_cmp_bits
 sf_c_shr_jam:                              # @sf_c_shr_jam
 # %bb.0:
 	win 1
-	addi r8, r0, 1 | 	addi r14, r30, -32
-	sw r1, -4(r30) | 	sw r2, -8(r30)
-	sw r3, -12(r30) | 	sw r4, -16(r30)
-	sw r5, -20(r30) | 	sw r6, -24(r30)
+	addi r8, r0, 1 | addi r14, r30, -16
 	blt r27, r8, .Lsf_BB61_7
 # %bb.1:
 	addi r8, r0, 64
 	bltu r27, r8, .Lsf_BB61_3
 # %bb.2:
-	or r8, r25, r26 | 	addi r26, r0, 0
+	or r8, r25, r26 | addi r26, r0, 0
 	sub r8, r8, r26
-	sltu r25, r0, r8 | 	jal r0, .Lsf_BB61_7
+	sltu r25, r0, r8
+	jal r0, .Lsf_BB61_7
 .Lsf_BB61_3:
-	addi r1, r0, -1 | 	addi r4, r27, 0
-	addi r10, r1, 0 | 	addi r9, r0, 4
-	addi r8, r30, -32 | 	addi r3, r26, 0
-	or r6, r8, r9 | 	addi r9, r1, 0
-	addi r11, r27, 0 | 	addi r5, r25, 0
-	addi r2, r24, 0 | 	jal r15, __ashldi3
-	addi r10, r4, 0 | 	addi r12, r0, 32
-	pcmp.i p1, r10, 32, ltu | 	addi r26, r3, 0 | 	addi r11, r5, 0
-	addi r13, r0, -1 ? p1 | 	addi r16, r0, 31 ? p1
-	xor r13, r10, r13 ? p1 | 	addi r12, r0, 1 ? p1
-	and r13, r13, r16 ? p1 | 	lw r8, 0(r6)
-	lw r9, -32(r30) | 	sll r12, r26, r12 ? p1
-	xor r9, r9, r1 | 	xor r8, r8, r1
-	sll r12, r12, r13 ? p1 | 	and r13, r10, r16 ? p1
-	and r8, r8, r26 | 	and r9, r9, r11
-	srl r11, r11, r13 ? p1 | 	or r8, r9, r8
-	or r11, r12, r11 ? p1 | 	addi r9, r0, 0
-	addi r11, r0, -32 ? !p1 | 	srl r26, r26, r10 ? p1
-	add r10, r10, r11 ? !p1 | 	sub r8, r8, r9
-	addi r24, r2, 0 ? p1 | 	srl r11, r26, r10 ? !p1
-	sltu r8, r0, r8 | 	addi r26, r0, 0 ? !p1
-	addi r24, r2, 0 ? !p1 | 	or r25, r11, r8
+	addi r17, r24, 0 | addi r9, r0, 4 | addi r8, r30, -8
+	or r21, r8, r9 | addi r16, r0, -1 | addi r11, r27, 0
+	addi r9, r16, 0 | addi r10, r16, 0 | addi r18, r26, 0
+	addi r20, r25, 0 | addi r19, r27, 0
+	jal r15, __ashldi3
+	addi r10, r19, 0 | addi r11, r20, 0 | addi r26, r18, 0
+	lw r8, 0(r21) | lw r9, -8(r30) | addi r12, r0, 32
+	xor r9, r9, r16 | xor r8, r8, r16
+	and r8, r8, r26 | and r9, r9, r11
+	bltu r10, r12, .Lsf_BB61_5
+# %bb.4:
+	addi r11, r0, -32 | addi r24, r17, 0
+	add r10, r10, r11
+	srl r11, r26, r10 | addi r26, r0, 0
+	jal r0, .Lsf_BB61_6
+.Lsf_BB61_5:
+	addi r13, r0, -1 | addi r16, r0, 31 | addi r12, r0, 1
+	xor r13, r10, r13 | sll r12, r26, r12 | srl r26, r26, r10
+	and r13, r13, r16 | addi r24, r17, 0
+	sll r12, r12, r13 | and r13, r10, r16
+	srl r11, r11, r13
+	or r11, r12, r11
+.Lsf_BB61_6:
+	or r8, r9, r8 | addi r9, r0, 0
+	sub r8, r8, r9
+	sltu r8, r0, r8
+	or r25, r11, r8
 .Lsf_BB61_7:
-	sw r25, 0(r24) | 	sw r26, 4(r24)
-	lw r6, -24(r30) | 	lw r5, -20(r30)
-	lw r4, -16(r30) | 	lw r3, -12(r30)
-	lw r2, -8(r30) | 	lw r1, -4(r30)
+	sw r25, 0(r24) | sw r26, 4(r24)
 	win -1
 	jalr r0, r15, 0
 .Lsf_func_end61:

@@ -8,11 +8,10 @@ vprintf:                                # @vprintf
 	win 1
 	.globl vprintf$win
 vprintf$win:
-	addi r8, r0, 0 | addi r14, r30, -16
-	sw r8, -16(r30) | sw r8, -12(r30)
+	addi r8, r0, 0 | addi r14, r30, -16 | addi r10, r25, 0
+	sw r8, -16(r30) | sw r8, -12(r30) | addi r9, r24, 0
 	sw r8, -8(r30) | addi r8, r0, 1
 	sw r8, -4(r30) | addi r8, r30, -16
-	addi r10, r25, 0 | addi r9, r24, 0
 	jal r15, vsa_vformat | win 1
 	addi r24, r8, 0
 	jalr r0, r31, 0 | win -1
@@ -58,8 +57,10 @@ vsa_vformat$win:
 # %bb.7:                                #   in Loop: Header=BB1_2 Depth=2
 	lw r11, 8(r24) | lw r12, 4(r24)
 	pcmp.r p1, r11, r12, geu
-	add r10, r10, r11 ? !p1
-	sb r8, 0(r10) ? !p1
+	notp p2, p1
+	add r10, r10, r11 ? p2
+	notp p3, p1
+	sb r8, 0(r10) ? p3
 .LBB1_9:                                #   in Loop: Header=BB1_2 Depth=2
 	lw r8, 8(r24) | addi r10, r0, 1
 	add r8, r8, r10 | add r9, r9, r10
@@ -123,20 +124,19 @@ vsa_vformat$win:
 	add r16, r26, r10 | lw r10, 0(r26)
 	blt r11, r10, .LBB1_17
 # %bb.16:                               #   in Loop: Header=BB1_1 Depth=1
-	lui r13, 24414 | lui r12, 499874
-	addi r13, r13, 256 | addi r12, r12, -257
-	or r12, r13, r12 | lui r13, 524288
-	addi r13, r13, 0 | addi r11, r0, 1
-	pcmp.r p1, r10, r13, eq | or r8, r8, r11 | addi r11, r0, 0
-	sub r11, r11, r10 | sb r8, -16(r30)
+	lui r13, 24414 | addi r11, r0, 1 | lui r12, 499874
+	addi r13, r13, 256 | addi r12, r12, -257 | or r8, r8, r11
+	addi r11, r0, 0 | or r12, r13, r12 | lui r13, 524288
+	addi r13, r13, 0 | sub r11, r11, r10
+	pcmp.r p1, r10, r13, eq | sb r8, -16(r30)
 	psel r10, r12, r11, p1
 .LBB1_17:                               #   in Loop: Header=BB1_1 Depth=1
 	sw r10, -12(r30)
 	lbu r11, 0(r9)
 	jal r0, .LBB1_35
 .LBB1_21:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r10, r0, -48 | addi r12, r0, 255
-	add r10, r11, r10 | addi r13, r0, 9
+	addi r10, r0, -48 | addi r12, r0, 255 | addi r13, r0, 9
+	add r10, r11, r10
 	and r12, r10, r12 | addi r10, r0, -1
 	add r9, r9, r10 | addi r10, r0, 0
 	bltu r13, r12, .LBB1_22
@@ -155,9 +155,8 @@ vsa_vformat$win:
 	add r10, r10, r11
 	sw r10, -12(r30)
 .LBB1_33:                               #   in Loop: Header=BB1_31 Depth=2
-	addi r11, r0, 1 | addi r16, r0, 255
-	add r13, r9, r11 | lbu r11, 1(r9)
-	addi r9, r0, -48 | addi r17, r0, 10
+	addi r11, r0, 1 | addi r16, r0, 255 | addi r17, r0, 10
+	add r13, r9, r11 | lbu r11, 1(r9) | addi r9, r0, -48
 	add r9, r11, r9
 	and r16, r9, r16 | addi r9, r13, 0
 	bltu r16, r17, .LBB1_31
@@ -168,23 +167,23 @@ vsa_vformat$win:
 	and r11, r11, r12 | addi r12, r0, 46
 	bne r11, r12, .LBB1_43
 # %bb.36:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r11, r0, 1 | lbu r13, 1(r9)
-	add r11, r9, r11 | addi r12, r0, 42
+	lbu r13, 1(r9) | addi r12, r0, 42 | addi r11, r0, 1
+	add r11, r9, r11
 	beq r13, r12, .LBB1_39
 	jal r0, .LBB1_37
 .LBB1_39:                               #   in Loop: Header=BB1_1 Depth=1
-	lw r12, 0(r16) | addi r13, r0, -1
-	pcmp.i p1, r12, 0, lt | addi r11, r0, 4
-	psel r12, r12, r13, !p1 | add r11, r16, r11
+	lw r12, 0(r16) | addi r13, r0, -1 | addi r11, r0, 4
+	pcmp.i p1, r12, 0, lt | add r11, r16, r11
+	psel r12, r12, r13, !p1 | addi r16, r11, 0
 	sw r12, -8(r30) | addi r12, r0, 2
-	add r9, r9, r12 | addi r16, r11, 0
+	add r9, r9, r12
 	jal r0, .LBB1_43
 .LBB1_22:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r16, r26, 0
 	jal r0, .LBB1_35
 .LBB1_37:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r9, r0, -48 | addi r12, r0, 255
-	add r9, r13, r9 | addi r17, r0, 9
+	addi r9, r0, -48 | addi r12, r0, 255 | addi r17, r0, 9
+	add r9, r13, r9
 	and r9, r9, r12 | addi r12, r0, 0
 	bltu r17, r9, .LBB1_38
 # %bb.40:                               # %.preheader
@@ -193,8 +192,8 @@ vsa_vformat$win:
 	addi r17, r9, 256
 .LBB1_41:                               #   Parent Loop BB1_1 Depth=1
                                         # =>  This Inner Loop Header: Depth=2
-	addi r18, r0, 255 | addi r19, r0, 10 | pcmp.r p1, r12, r17, lt
-	and r9, r13, r18 | addi r20, r0, -48
+	addi r18, r0, 255 | addi r19, r0, 10 | addi r20, r0, -48 | pcmp.r p1, r12, r17, lt
+	and r9, r13, r18
 	mul r13, r12, r19
 	add r9, r13, r9 | lbu r13, 1(r11)
 	add r9, r9, r20
@@ -241,8 +240,8 @@ vsa_vformat$win:
 	addi r13, r0, 6
 	jal r0, .LBB1_54
 .LBB1_55:                               #   in Loop: Header=BB1_44 Depth=2
-	addi r11, r0, 1 | lbu r12, 1(r9)
-	addi r13, r0, 104 | add r11, r9, r11
+	addi r11, r0, 1 | lbu r12, 1(r9) | addi r13, r0, 104
+	add r11, r9, r11
 	bne r12, r13, .LBB1_58
 # %bb.56:                               #   in Loop: Header=BB1_44 Depth=2
 	addi r13, r0, 1
@@ -251,8 +250,8 @@ vsa_vformat$win:
 	add r9, r9, r11
 	jal r0, .LBB1_44
 .LBB1_60:                               #   in Loop: Header=BB1_44 Depth=2
-	addi r11, r0, 1 | lbu r12, 1(r9)
-	addi r13, r0, 108 | add r11, r9, r11
+	addi r11, r0, 1 | lbu r12, 1(r9) | addi r13, r0, 108
+	add r11, r9, r11
 	bne r12, r13, .LBB1_62
 # %bb.61:                               #   in Loop: Header=BB1_44 Depth=2
 	addi r13, r0, 4
@@ -270,8 +269,8 @@ vsa_vformat$win:
 	beq r12, r11, .LBB1_141
 .LBB1_48:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r11, r0, 1
-	add r25, r9, r11 | addi r9, r0, -37
-	add r9, r12, r9 | addi r11, r0, 83
+	add r25, r9, r11 | addi r9, r0, -37 | addi r11, r0, 83
+	add r9, r12, r9
 	bltu r11, r9, .LBB1_128
 # %bb.49:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r11, r0, 2
@@ -282,16 +281,14 @@ vsa_vformat$win:
 	add r9, r9, r11
 	jalr r0, r9, 0
 .LBB1_121:                              #   in Loop: Header=BB1_1 Depth=1
-	addi r8, r0, 7 | addi r9, r0, -8
-	add r8, r16, r8 | addi r17, r24, 0
+	addi r8, r0, 7 | addi r9, r0, -8 | addi r17, r24, 0
+	add r8, r16, r8 | addi r18, r25, 0
 	and r8, r8, r9 | addi r9, r0, 8
 	add r16, r8, r9 | addi r9, r0, 4
-	addi r18, r25, 0 | lw r10, 0(r8)
-	or r8, r8, r9 | addi r9, r30, -16
+	lw r10, 0(r8) | or r8, r8, r9 | addi r9, r30, -16
 	lw r11, 0(r8) | addi r8, r24, 0
 	jal r15, vsa_emit_float | win 1
-	addi r25, r18, 0 | addi r24, r17, 0
-	addi r26, r16, 0
+	addi r25, r18, 0 | addi r24, r17, 0 | addi r26, r16, 0
 	jal r0, .LBB1_1
 .LBB1_77:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r8, r0, 5 | addi r9, r0, 4
@@ -306,27 +303,29 @@ vsa_vformat$win:
 	lw r11, 0(r8)
 	jal r0, .LBB1_80
 .LBB1_79:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r8, r0, 4 | lw r10, 0(r16)
-	add r8, r16, r8 | addi r11, r0, 0
+	addi r8, r0, 4 | addi r11, r0, 0
+	add r8, r16, r8 | lw r10, 0(r16)
 	addi r16, r8, 0
 .LBB1_80:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r8, r0, 2
 	beq r13, r8, .LBB1_83
 # %bb.81:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r8, r0, 1 | pcmp.i p1, r13, 1, ne
-	addi r8, r0, 255 ? !p1 | addi r11, r0, 0 ? !p1
-	and r10, r10, r8 ? !p1
+	pcmp.i p1, r13, 1, ne | addi r8, r0, 1
+	notp p2, p1
+	addi r8, r0, 255 ? p2
+	notp p3, p1
+	notp p4, p1
+	and r10, r10, r8 ? p3 | addi r11, r0, 0 ? p4
 	jal r0, .LBB1_84
 .LBB1_64:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r9, r0, 5 | addi r10, r0, 4
 	and r9, r13, r9
 	bne r9, r10, .LBB1_66
 # %bb.65:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r9, r0, 7 | addi r10, r0, -8
-	add r9, r16, r9 | addi r11, r0, 4
+	addi r9, r0, 7 | addi r10, r0, -8 | addi r11, r0, 4
+	add r9, r16, r9
 	and r9, r9, r10 | addi r10, r0, 8
-	add r16, r9, r10 | lw r10, 0(r9)
-	or r9, r9, r11
+	add r16, r9, r10 | lw r10, 0(r9) | or r9, r9, r11
 	lw r11, 0(r9)
 	jal r0, .LBB1_67
 .LBB1_83:                               #   in Loop: Header=BB1_1 Depth=1
@@ -334,8 +333,7 @@ vsa_vformat$win:
 	addi r8, r8, -1
 	and r10, r10, r8
 .LBB1_84:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r8, r0, 120 | addi r17, r0, 0
-	addi r13, r0, 8
+	addi r8, r0, 120 | addi r17, r0, 0 | addi r13, r0, 8
 	beq r12, r8, .LBB1_87
 # %bb.85:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r8, r0, 111
@@ -349,10 +347,10 @@ vsa_vformat$win:
 	sltiu r17, r8, 1
 	jal r0, .LBB1_89
 .LBB1_90:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r12, r0, -1 | pcmp.i p1, r10, 2, lt | addi r13, r0, 0
-	add r12, r10, r12 | addi r9, r0, 4
-	psel r10, r12, r13, !p1 | addi r12, r0, 1 | lw r11, 0(r16)
-	and r8, r8, r12 | add r9, r16, r9
+	addi r12, r0, -1 | addi r9, r0, 4 | addi r13, r0, 0 | pcmp.i p1, r10, 2, lt
+	add r12, r10, r12 | add r9, r16, r9
+	lw r11, 0(r16) | psel r10, r12, r13, !p1 | addi r12, r0, 1
+	and r8, r8, r12
 	bne r8, r13, .LBB1_99
 # %bb.91:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r8, r0, 0
@@ -361,10 +359,9 @@ vsa_vformat$win:
 	addi r12, r0, 0 | addi r8, r10, 0
 .LBB1_93:                               #   Parent Loop BB1_1 Depth=1
                                         # =>  This Inner Loop Header: Depth=2
-	addi r16, r8, 0 | addi r17, r0, 0
-	addi r13, r12, 0 | sub r12, r16, r17
-	addi r8, r0, -1 | sltiu r12, r12, 1
-	lw r18, 12(r24) | add r8, r16, r8
+	addi r16, r8, 0 | addi r17, r0, 0 | addi r13, r12, 0
+	sub r12, r16, r17 | addi r8, r0, -1
+	sltiu r12, r12, 1 | lw r18, 12(r24) | add r8, r16, r8
 	sub r12, r13, r12
 	beq r18, r17, .LBB1_95
 # %bb.94:                               #   in Loop: Header=BB1_93 Depth=2
@@ -378,8 +375,11 @@ vsa_vformat$win:
 # %bb.96:                               #   in Loop: Header=BB1_93 Depth=2
 	lw r18, 8(r24) | lw r19, 4(r24)
 	pcmp.r p2, r18, r19, geu
-	add r17, r17, r18 ? !p2 | addi r18, r0, 32 ? !p2
-	sb r18, 0(r17) ? !p2
+	notp p3, p2
+	notp p4, p2
+	add r17, r17, r18 ? p3 | addi r18, r0, 32 ? p4
+	notp p5, p2
+	sb r18, 0(r17) ? p5
 .LBB1_98:                               #   in Loop: Header=BB1_93 Depth=2
 	lw r17, 8(r24) | addi r18, r0, 1 | pcmp.i p1, r13, 0, eq
 	add r17, r17, r18 | sltu r16, r18, r16
@@ -406,9 +406,9 @@ vsa_vformat$win:
 	sb r9, 0(r8)
 	jal r0, .LBB1_127
 .LBB1_66:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r9, r0, 4 | lw r10, 0(r16)
-	add r9, r16, r9 | addi r11, r0, 31
-	sra r11, r10, r11 | addi r16, r9, 0
+	addi r9, r0, 4 | addi r11, r0, 31
+	lw r10, 0(r16) | add r9, r16, r9
+	addi r16, r9, 0 | sra r11, r10, r11
 .LBB1_67:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r9, r0, 2
 	beq r13, r9, .LBB1_70
@@ -423,42 +423,37 @@ vsa_vformat$win:
 .LBB1_88:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r17, r0, 0 | addi r13, r0, 10
 .LBB1_89:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r18, r0, -16 | addi r19, r14, 0
-	addi r12, r0, 0 | add r14, r19, r18
-	addi r18, r25, 0 | addi r9, r30, -16
+	addi r18, r0, -16 | addi r19, r14, 0 | addi r12, r0, 0
+	add r14, r19, r18 | addi r18, r25, 0 | addi r9, r30, -16
 	addi r8, r24, 0 | sw r12, -12(r19)
 	sw r17, -16(r19) | addi r17, r24, 0
 	jal r15, vsa_emit_integer | win 1
-	addi r25, r18, 0 | addi r24, r17, 0
-	addi r14, r19, 0 | addi r26, r16, 0
+	addi r25, r18, 0 | addi r24, r17, 0 | addi r14, r19, 0
+	addi r26, r16, 0
 	jal r0, .LBB1_1
 .LBB1_117:                              #   in Loop: Header=BB1_1 Depth=1
-	addi r8, r0, 4 | lw r10, 0(r16)
-	addi r17, r25, 0 | add r18, r16, r8
-	addi r8, r0, 0
+	addi r8, r0, 4 | lw r10, 0(r16) | addi r17, r25, 0
+	add r18, r16, r8 | addi r8, r0, 0
 	bne r10, r8, .LBB1_119
 	jal r0, .LBB1_118
 .LBB1_119:                              #   in Loop: Header=BB1_1 Depth=1
-	addi r16, r0, -16 | addi r19, r14, 0
-	addi r11, r0, 0 | add r14, r19, r16
-	addi r16, r0, 1 | addi r9, r30, -16
-	addi r13, r0, 16 | addi r8, r24, 0
-	addi r12, r11, 0 | sw r16, -12(r19)
-	addi r16, r24, 0 | sw r11, -16(r19)
+	addi r16, r0, -16 | addi r19, r14, 0 | addi r11, r0, 0
+	add r14, r19, r16 | addi r16, r0, 1 | addi r12, r11, 0
+	sw r11, -16(r19) | sw r16, -12(r19) | addi r16, r24, 0
+	addi r8, r24, 0 | addi r13, r0, 16 | addi r9, r30, -16
 	jal r15, vsa_emit_integer | win 1
-	addi r24, r16, 0 | addi r14, r19, 0
+	addi r14, r19, 0 | addi r24, r16, 0
 .LBB1_120:                              #   in Loop: Header=BB1_1 Depth=1
 	addi r16, r18, 0 | addi r25, r17, 0
 	addi r26, r16, 0
 	jal r0, .LBB1_1
 .LBB1_116:                              #   in Loop: Header=BB1_1 Depth=1
-	addi r8, r0, 4 | addi r17, r25, 0
+	addi r8, r0, 4 | addi r17, r25, 0 | addi r9, r30, -16
 	add r18, r16, r8 | addi r8, r24, 0
-	addi r9, r30, -16 | lw r10, 0(r16)
-	addi r16, r24, 0
+	lw r10, 0(r16) | addi r16, r24, 0
 	jal r15, vsa_emit_str | win 1
-	addi r24, r16, 0 | addi r16, r18, 0
-	addi r26, r16, 0 | addi r25, r17, 0
+	addi r24, r16, 0 | addi r16, r18, 0 | addi r25, r17, 0
+	addi r26, r16, 0
 	jal r0, .LBB1_1
 .LBB1_128:                              #   in Loop: Header=BB1_1 Depth=1
 	lw r8, 12(r24) | addi r9, r0, 0
@@ -477,27 +472,26 @@ vsa_vformat$win:
 	blt r9, r11, .LBB1_73
 	jal r0, .LBB1_72
 .LBB1_73:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r9, r0, 2 | addi r13, r0, 0
-	and r9, r8, r9 | addi r12, r0, 43
+	addi r9, r0, 2 | addi r13, r0, 0 | addi r12, r0, 43
+	and r9, r8, r9
 	bne r9, r13, .LBB1_74
 # %bb.75:                               #   in Loop: Header=BB1_1 Depth=1
 	addi r9, r0, 3 | addi r17, r25, 0
 	sll r8, r8, r9 | addi r9, r0, 32
 	and r12, r8, r9
 .LBB1_76:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r18, r0, -16 | addi r19, r14, 0
-	add r14, r19, r18 | addi r18, r0, 0
-	addi r9, r30, -16 | addi r13, r0, 10
+	addi r18, r0, -16 | addi r19, r14, 0 | addi r9, r30, -16
+	add r14, r19, r18 | addi r18, r0, 0 | addi r13, r0, 10
 	addi r8, r24, 0 | sw r18, -12(r19)
 	sw r18, -16(r19) | addi r18, r24, 0
 	jal r15, vsa_emit_integer | win 1
-	addi r24, r18, 0 | addi r14, r19, 0
-	addi r25, r17, 0 | addi r26, r16, 0
+	addi r24, r18, 0 | addi r14, r19, 0 | addi r25, r17, 0
+	addi r26, r16, 0
 	jal r0, .LBB1_1
 .LBB1_72:                               #   in Loop: Header=BB1_1 Depth=1
-	addi r8, r0, 0 | addi r17, r25, 0
+	addi r8, r0, 0 | addi r17, r25, 0 | addi r12, r0, 45
 	sub r9, r8, r10 | sub r10, r10, r8
-	sltu r10, r0, r10 | addi r12, r0, 45
+	sltu r10, r0, r10
 	add r10, r11, r10
 	sub r11, r8, r10 | addi r10, r9, 0
 	jal r0, .LBB1_76
@@ -510,8 +504,10 @@ vsa_vformat$win:
 # %bb.102:                              #   in Loop: Header=BB1_1 Depth=1
 	lw r12, 8(r24) | lw r13, 4(r24)
 	pcmp.r p1, r12, r13, geu
-	add r8, r8, r12 ? !p1
-	sb r11, 0(r8) ? !p1
+	notp p2, p1
+	add r8, r8, r12 ? p2
+	notp p3, p1
+	sb r11, 0(r8) ? p3
 .LBB1_104:                              #   in Loop: Header=BB1_1 Depth=1
 	lw r8, 8(r24) | addi r11, r0, 1
 	add r8, r8, r11
@@ -526,10 +522,9 @@ vsa_vformat$win:
 	addi r11, r0, 0
 .LBB1_109:                              #   Parent Loop BB1_1 Depth=1
                                         # =>  This Inner Loop Header: Depth=2
-	addi r13, r10, 0 | addi r16, r0, 0
-	addi r12, r11, 0 | sub r11, r13, r16
-	addi r10, r0, -1 | sltiu r11, r11, 1
-	lw r17, 12(r24) | add r10, r13, r10
+	addi r13, r10, 0 | addi r16, r0, 0 | addi r12, r11, 0
+	sub r11, r13, r16 | addi r10, r0, -1
+	sltiu r11, r11, 1 | lw r17, 12(r24) | add r10, r13, r10
 	sub r11, r12, r11
 	beq r17, r16, .LBB1_111
 # %bb.110:                              #   in Loop: Header=BB1_109 Depth=2
@@ -543,8 +538,11 @@ vsa_vformat$win:
 # %bb.112:                              #   in Loop: Header=BB1_109 Depth=2
 	lw r17, 4(r24)
 	pcmp.r p2, r8, r17, geu
-	add r8, r16, r8 ? !p2 | addi r16, r0, 32 ? !p2
-	sb r16, 0(r8) ? !p2
+	notp p3, p2
+	notp p4, p2
+	add r8, r16, r8 ? p3 | addi r16, r0, 32 ? p4
+	notp p5, p2
+	sb r16, 0(r8) ? p5
 .LBB1_114:                              #   in Loop: Header=BB1_109 Depth=2
 	addi r17, r0, 0 | addi r16, r0, 1 | pcmp.i p1, r12, 0, eq
 	sub r18, r12, r17 | sltu r13, r16, r13
@@ -562,18 +560,20 @@ vsa_vformat$win:
 # %bb.125:                              #   in Loop: Header=BB1_1 Depth=1
 	lw r9, 8(r24) | lw r10, 4(r24)
 	pcmp.r p1, r9, r10, geu
-	add r8, r8, r9 ? !p1 | addi r9, r0, 37 ? !p1
-	sb r9, 0(r8) ? !p1
+	notp p2, p1
+	notp p3, p1
+	add r8, r8, r9 ? p2 | addi r9, r0, 37 ? p3
+	notp p4, p1
+	sb r9, 0(r8) ? p4
 .LBB1_127:                              #   in Loop: Header=BB1_1 Depth=1
-	lw r8, 8(r24) | addi r9, r0, 1
-	add r8, r8, r9 | addi r26, r16, 0
+	lw r8, 8(r24) | addi r9, r0, 1 | addi r26, r16, 0
+	add r8, r8, r9
 	sw r8, 8(r24)
 	jal r0, .LBB1_1
 .LBB1_118:                              #   in Loop: Header=BB1_1 Depth=1
-	lw r9, -4(r30) | lw r8, -16(r30)
-	sw r8, -32(r30) | auipc_hi r10, vsa_vformat.nil
-	addi r16, r24, 0 | sw r9, -20(r30)
-	lw r9, -12(r30) | addi_lo r10, r10, vsa_vformat.nil
+	lw r9, -4(r30) | lw r8, -16(r30) | auipc_hi r10, vsa_vformat.nil
+	sw r8, -32(r30) | addi r16, r24, 0 | addi_lo r10, r10, vsa_vformat.nil
+	sw r9, -20(r30) | lw r9, -12(r30)
 	sw r9, -28(r30) | addi r9, r0, -1
 	sw r9, -24(r30) | addi r9, r0, 239
 	and r8, r8, r9 | addi r9, r30, -32
@@ -582,19 +582,21 @@ vsa_vformat$win:
 	addi r24, r16, 0
 	jal r0, .LBB1_120
 .LBB1_130:                              #   in Loop: Header=BB1_1 Depth=1
-	lw r9, 0(r24) | addi r10, r0, 0
-	lw r8, 8(r24)
+	lw r9, 0(r24) | lw r8, 8(r24) | addi r10, r0, 0
 	bne r9, r10, .LBB1_132
 	jal r0, .LBB1_131
 .LBB1_132:                              #   in Loop: Header=BB1_1 Depth=1
 	lw r10, 4(r24)
 	pcmp.r p1, r8, r10, geu
-	add r8, r9, r8 ? !p1 | addi r9, r0, 37 ? !p1
-	sb r9, 0(r8) ? !p1
+	notp p2, p1
+	notp p3, p1
+	add r8, r9, r8 ? p2 | addi r9, r0, 37 ? p3
+	notp p4, p1
+	sb r9, 0(r8) ? p4
 .LBB1_134:                              #   in Loop: Header=BB1_1 Depth=1
-	lw r8, 8(r24) | addi r10, r0, 1
-	lw r9, 12(r24) | add r8, r8, r10
-	addi r10, r0, 0 | sw r8, 8(r24)
+	addi r10, r0, 1 | lw r8, 8(r24)
+	add r8, r8, r10 | addi r10, r0, 0
+	lw r9, 12(r24) | sw r8, 8(r24)
 	beq r9, r10, .LBB1_136
 # %bb.135:                              #   in Loop: Header=BB1_1 Depth=1
 	lui r8, 65536
@@ -603,15 +605,17 @@ vsa_vformat$win:
 	jal r0, .LBB1_139
 .LBB1_136:                              #   in Loop: Header=BB1_1 Depth=1
 	lw r9, 0(r24) | addi r10, r0, 0
-	pcmp.i p2, r9, 0, eq
-	lw r10, 4(r24) ? !p2
+	beq r9, r10, .LBB1_139
+# %bb.137:                              #   in Loop: Header=BB1_1 Depth=1
+	lw r10, 4(r24)
 	pcmp.r p1, r8, r10, geu
-	orp p3, p2, p1
-	add r8, r9, r8 ? !p3
-	sb r12, 0(r8) ? !p3
+	notp p2, p1
+	add r8, r9, r8 ? p2
+	notp p3, p1
+	sb r12, 0(r8) ? p3
 .LBB1_139:                              #   in Loop: Header=BB1_1 Depth=1
-	lw r8, 8(r24) | addi r9, r0, 1
-	add r8, r8, r9 | addi r26, r16, 0
+	lw r8, 8(r24) | addi r9, r0, 1 | addi r26, r16, 0
+	add r8, r8, r9
 	sw r8, 8(r24)
 	jal r0, .LBB1_1
 .LBB1_107:                              #   in Loop: Header=BB1_1 Depth=1
@@ -729,12 +733,10 @@ printf:                                 # @printf
 	win 1
 	.globl printf$win
 printf$win:
-	addi r8, r0, 0 | addi r14, r30, -32
-	sw r30, -20(r30) | sw r8, -16(r30)
-	sw r8, -12(r30) | sw r8, -8(r30)
-	addi r8, r0, 1 | addi r9, r24, 0
+	addi r8, r0, 0 | addi r14, r30, -32 | addi r9, r24, 0
+	sw r30, -20(r30) | sw r8, -16(r30) | addi r10, r30, 0
+	sw r8, -12(r30) | sw r8, -8(r30) | addi r8, r0, 1
 	sw r8, -4(r30) | addi r8, r30, -16
-	addi r10, r30, 0
 	jal r15, vsa_vformat | win 1
 	addi r24, r8, 0
 	jalr r0, r31, 0 | win -1
@@ -749,11 +751,10 @@ vfprintf:                               # @vfprintf
 	win 1
 	.globl vfprintf$win
 vfprintf$win:
-	addi r8, r0, 0 | addi r14, r30, -16
-	sw r8, -16(r30) | sw r8, -12(r30)
+	addi r8, r0, 0 | addi r14, r30, -16 | addi r10, r26, 0
+	sw r8, -16(r30) | sw r8, -12(r30) | addi r9, r25, 0
 	sw r8, -8(r30) | addi r8, r0, 1
 	sw r8, -4(r30) | addi r8, r30, -16
-	addi r10, r26, 0 | addi r9, r25, 0
 	jal r15, vsa_vformat | win 1
 	addi r24, r8, 0
 	jalr r0, r31, 0 | win -1
@@ -768,12 +769,10 @@ fprintf:                                # @fprintf
 	win 1
 	.globl fprintf$win
 fprintf$win:
-	addi r8, r0, 0 | addi r14, r30, -32
-	sw r30, -20(r30) | sw r8, -16(r30)
-	sw r8, -12(r30) | sw r8, -8(r30)
-	addi r8, r0, 1 | addi r9, r25, 0
+	addi r8, r0, 0 | addi r14, r30, -32 | addi r9, r25, 0
+	sw r30, -20(r30) | sw r8, -16(r30) | addi r10, r30, 0
+	sw r8, -12(r30) | sw r8, -8(r30) | addi r8, r0, 1
 	sw r8, -4(r30) | addi r8, r30, -16
-	addi r10, r30, 0
 	jal r15, vsa_vformat | win 1
 	addi r24, r8, 0
 	jalr r0, r31, 0 | win -1
@@ -788,12 +787,10 @@ vsprintf:                               # @vsprintf
 	win 1
 	.globl vsprintf$win
 vsprintf$win:
-	lui r8, 524288 | addi r16, r24, 0
-	addi r8, r8, -1 | addi r17, r0, 0
-	addi r14, r30, -16 | sw r16, -16(r30)
-	sw r8, -12(r30) | sw r17, -8(r30)
-	sw r17, -4(r30) | addi r8, r30, -16
-	addi r10, r26, 0 | addi r9, r25, 0
+	lui r8, 524288 | addi r16, r24, 0 | addi r17, r0, 0
+	addi r8, r8, -1 | addi r14, r30, -16 | addi r10, r26, 0
+	sw r16, -16(r30) | sw r8, -12(r30) | addi r8, r30, -16
+	sw r17, -8(r30) | sw r17, -4(r30) | addi r9, r25, 0
 	jal r15, vsa_vformat | win 1
 	beq r16, r17, .LBB5_2
 # %bb.1:
@@ -813,13 +810,11 @@ sprintf:                                # @sprintf
 	win 1
 	.globl sprintf$win
 sprintf$win:
-	lui r8, 524288 | addi r16, r24, 0
-	addi r8, r8, -1 | addi r17, r0, 0
-	addi r14, r30, -32 | sw r30, -20(r30)
-	sw r16, -16(r30) | sw r8, -12(r30)
-	sw r17, -8(r30) | sw r17, -4(r30)
-	addi r8, r30, -16 | addi r9, r25, 0
-	addi r10, r30, 0
+	lui r8, 524288 | addi r17, r0, 0 | addi r16, r24, 0
+	addi r8, r8, -1 | addi r10, r30, 0 | addi r9, r25, 0
+	sw r17, -4(r30) | sw r17, -8(r30) | addi r14, r30, -32
+	sw r8, -12(r30) | addi r8, r30, -16
+	sw r16, -16(r30) | sw r30, -20(r30)
 	jal r15, vsa_vformat | win 1
 	beq r16, r17, .LBB6_2
 # %bb.1:
@@ -839,13 +834,12 @@ vsnprintf:                              # @vsnprintf
 	win 1
 	.globl vsnprintf$win
 vsnprintf$win:
-	addi r17, r25, 0 | addi r8, r0, -1
-	add r8, r17, r8 | addi r18, r0, 0
-	sltu r9, r17, r8 | addi r16, r24, 0
-	pcmp.i p1, r9, 0, ne | addi r14, r30, -16 | sw r16, -16(r30)
-	psel r8, r18, r8, p1 | sw r18, -8(r30) | sw r18, -4(r30)
+	addi r8, r0, -1 | addi r17, r25, 0 | addi r18, r0, 0
+	add r8, r17, r8 | addi r16, r24, 0 | addi r10, r27, 0
+	sltu r9, r17, r8 | sw r18, -4(r30) | addi r14, r30, -16
+	pcmp.i p1, r9, 0, ne | addi r9, r26, 0 | sw r18, -8(r30)
+	psel r8, r18, r8, p1 | sw r16, -16(r30)
 	sw r8, -12(r30) | addi r8, r30, -16
-	addi r10, r27, 0 | addi r9, r26, 0
 	jal r15, vsa_vformat | win 1
 	beq r16, r18, .LBB7_3
 # %bb.1:
@@ -871,13 +865,11 @@ snprintf:                               # @snprintf
 	win 1
 	.globl snprintf$win
 snprintf$win:
-	addi r14, r30, -32 | addi r17, r25, 0
-	addi r16, r24, 0 | sw r30, -20(r30)
-	sw r16, -16(r30) | addi r8, r0, -1
-	add r8, r17, r8 | addi r18, r0, 0
-	sltu r9, r17, r8 | sw r18, -8(r30)
-	pcmp.i p1, r9, 0, ne | sw r18, -4(r30) | addi r9, r26, 0
-	psel r8, r18, r8, p1 | addi r10, r30, 0
+	addi r17, r25, 0 | addi r8, r0, -1 | addi r18, r0, 0
+	add r8, r17, r8 | addi r16, r24, 0 | addi r14, r30, -32
+	sltu r9, r17, r8 | sw r30, -20(r30) | addi r10, r30, 0
+	pcmp.i p1, r9, 0, ne | sw r16, -16(r30) | sw r18, -8(r30) | addi r9, r26, 0
+	psel r8, r18, r8, p1 | sw r18, -4(r30)
 	sw r8, -12(r30) | addi r8, r30, -16
 	jal r15, vsa_vformat | win 1
 	beq r16, r18, .LBB8_3
@@ -920,8 +912,7 @@ puts:                                   # @puts
 	win 1
 	.globl puts$win
 puts$win:
-	lbu r8, 0(r24) | addi r9, r0, 0
-	addi r14, r30, 0
+	lbu r8, 0(r24) | addi r9, r0, 0 | addi r14, r30, 0
 	beq r8, r9, .LBB10_3
 # %bb.1:                                # %.preheader
 	addi r9, r0, 1
@@ -930,12 +921,11 @@ puts$win:
 	lui r10, 65536
 	addi r10, r10, 0
 	sb r8, 0(r10) | addi r10, r0, 1
-	lbu r8, 0(r9) | add r9, r9, r10
-	addi r10, r0, 0
+	lbu r8, 0(r9) | add r9, r9, r10 | addi r10, r0, 0
 	bne r8, r10, .LBB10_2
 .LBB10_3:
-	lui r8, 65536 | addi r9, r0, 10
-	addi r8, r8, 0 | addi r24, r0, 0
+	lui r8, 65536 | addi r9, r0, 10 | addi r24, r0, 0
+	addi r8, r8, 0
 	sb r9, 0(r8)
 	jalr r0, r31, 0 | win -1
 .Lfunc_end10:
@@ -981,8 +971,7 @@ fputs:                                  # @fputs
 	win 1
 	.globl fputs$win
 fputs$win:
-	lbu r8, 0(r24) | addi r9, r0, 0
-	addi r14, r30, 0
+	lbu r8, 0(r24) | addi r9, r0, 0 | addi r14, r30, 0
 	beq r8, r9, .LBB13_3
 # %bb.1:                                # %.preheader
 	addi r9, r0, 1
@@ -991,8 +980,7 @@ fputs$win:
 	lui r10, 65536
 	addi r10, r10, 0
 	sb r8, 0(r10) | addi r10, r0, 1
-	lbu r8, 0(r9) | add r9, r9, r10
-	addi r10, r0, 0
+	lbu r8, 0(r9) | add r9, r9, r10 | addi r10, r0, 0
 	bne r8, r10, .LBB13_2
 .LBB13_3:
 	addi r24, r0, 0
@@ -1008,20 +996,19 @@ fwrite:                                 # @fwrite
 	win 1
 	.globl fwrite$win
 fwrite$win:
-	mul r8, r26, r25 | addi r9, r0, 0
-	addi r14, r30, 0
+	mul r8, r26, r25 | addi r9, r0, 0 | addi r14, r30, 0
 	beq r8, r9, .LBB14_6
 # %bb.1:
 	addi r10, r0, 11
 	blt r8, r10, .LBB14_5
 # %bb.2:
 	setrot 0, 0, 0, 0, 0, 0
-	addi r18, r24, 0 | addi r20, r8, 0
-	addi r9, r0, 8 | addi r10, r0, 1 | setrot 0, 8, 0, 0, 0, 0
+	addi r18, r24, 0 | addi r20, r8, 0 | addi r9, r0, 8
+	addi r10, r0, 1 | setrot 0, 8, 0, 0, 0, 0
 .LBB14_3:                               # =>This Inner Loop Header: Depth=1
-	lui r17, 65536 | lbu r16, 0(r18)
-	addi r19, r18, 1 | addi r18, r17, 0
-	sb r16, 0(r18) | addi r21, r20, -1
+	lui r17, 65536 | lbu r16, 0(r18) | addi r19, r18, 1
+	addi r18, r17, 0 | addi r21, r20, -1
+	sb r16, 0(r18)
 	rot 3 | bne r20, r10, .LBB14_3
 # %bb.4:
 	setrot 0, 0, 0, 0, 0, 0
@@ -1060,9 +1047,9 @@ getchar:                                # @getchar
 	win 1
 	.globl getchar$win
 getchar$win:
-	lui r8, 65536 | addi r9, r0, 1
-	addi r8, r8, 5 | addi r14, r30, 0
-	lbu r8, 0(r8) | addi r24, r0, -1
+	lui r8, 65536 | addi r9, r0, 1 | addi r14, r30, 0
+	addi r8, r8, 5 | addi r24, r0, -1
+	lbu r8, 0(r8)
 	and r8, r8, r9 | addi r9, r0, 0
 	beq r8, r9, .LBB16_2
 # %bb.1:
@@ -1082,13 +1069,13 @@ fgetc:                                  # @fgetc
 	win 1
 	.globl fgetc$win
 fgetc$win:
-	auipc_hi r9, stdin | addi r8, r24, 0
-	addi_lo r9, r9, stdin | addi r14, r30, 0
-	lw r9, 0(r9) | addi r24, r0, -1
+	auipc_hi r9, stdin | addi r8, r24, 0 | addi r14, r30, 0
+	addi_lo r9, r9, stdin | addi r24, r0, -1
+	lw r9, 0(r9)
 	bne r9, r8, .LBB17_3
 # %bb.1:
-	lui r8, 65536 | addi r9, r0, 1
-	addi r8, r8, 5 | addi r24, r0, -1
+	lui r8, 65536 | addi r9, r0, 1 | addi r24, r0, -1
+	addi r8, r8, 5
 	lbu r8, 0(r8)
 	and r8, r8, r9 | addi r9, r0, 0
 	beq r8, r9, .LBB17_3
@@ -1109,13 +1096,13 @@ getc:                                   # @getc
 	win 1
 	.globl getc$win
 getc$win:
-	auipc_hi r9, stdin | addi r8, r24, 0
-	addi_lo r9, r9, stdin | addi r14, r30, 0
-	lw r9, 0(r9) | addi r24, r0, -1
+	auipc_hi r9, stdin | addi r8, r24, 0 | addi r14, r30, 0
+	addi_lo r9, r9, stdin | addi r24, r0, -1
+	lw r9, 0(r9)
 	bne r9, r8, .LBB18_3
 # %bb.1:
-	lui r8, 65536 | addi r9, r0, 1
-	addi r8, r8, 5 | addi r24, r0, -1
+	lui r8, 65536 | addi r9, r0, 1 | addi r24, r0, -1
+	addi r8, r8, 5
 	lbu r8, 0(r8)
 	and r8, r8, r9 | addi r9, r0, 0
 	beq r8, r9, .LBB18_3
@@ -1134,10 +1121,9 @@ vsa_emit_integer:                       # @vsa_emit_integer
 # %bb.0:
 	win 1
 vsa_emit_integer$win:
-	addi r16, r27, 0 | addi r17, r26, 0
-	or r8, r17, r16 | addi r9, r0, 0
-	addi r14, r30, -48 | lw r19, 4(r30)
-	lw r18, 0(r30)
+	addi r16, r27, 0 | addi r17, r26, 0 | addi r9, r0, 0
+	or r8, r17, r16 | addi r14, r30, -48
+	lw r19, 4(r30) | lw r18, 0(r30)
 	bne r8, r9, .LBB19_1
 	jal r0, .LBB19_7
 .LBB19_1:
@@ -1155,11 +1141,10 @@ vsa_emit_integer$win:
 # %bb.5:                                # %.preheader10
 	addi r9, r0, 0 | addi r10, r17, 0
 .LBB19_6:                               # =>This Inner Loop Header: Depth=1
-	addi r11, r10, 0 | addi r8, r0, 7
+	addi r11, r10, 0 | addi r8, r0, 7 | addi r12, r30, -32
 	and r8, r11, r8 | addi r10, r0, 48
 	or r10, r8, r10 | addi r8, r0, 1
-	add r8, r9, r8 | addi r12, r30, -32
-	add r9, r12, r9 | addi r12, r0, 8
+	add r8, r9, r8 | add r9, r12, r9 | addi r12, r0, 8
 	sb r10, 0(r9) | addi r9, r0, 3
 	srl r10, r11, r9 | addi r9, r8, 0
 	bltu r11, r12, .LBB19_97
@@ -1168,9 +1153,9 @@ vsa_emit_integer$win:
 	lw r8, 8(r25) | addi r9, r0, 0
 	beq r8, r9, .LBB19_13
 # %bb.8:
-	addi r8, r0, 48 | addi r13, r0, 8
+	addi r8, r0, 48 | addi r13, r0, 8 | addi r10, r0, 0
 	sb r8, -32(r30) | addi r8, r0, 3
-	lbu r12, 0(r25) | addi r10, r0, 0
+	lbu r12, 0(r25)
 	and r11, r12, r13
 	srl r9, r11, r8 | addi r8, r0, 1
 	bne r29, r13, .LBB19_16
@@ -1182,35 +1167,31 @@ vsa_emit_integer$win:
 	addi r8, r0, 8
 	bne r29, r8, .LBB19_83
 # %bb.11:                               # %.preheader12
-	addi r11, r0, 0 | addi r9, r17, 0
-	addi r10, r16, 0
+	addi r11, r0, 0 | addi r9, r17, 0 | addi r10, r16, 0
 .LBB19_12:                              # =>This Inner Loop Header: Depth=1
-	addi r20, r30, -32 | addi r8, r0, 7 | pcmp.i p1, r10, 0, eq
-	and r8, r9, r8 | addi r12, r0, 48
-	or r12, r8, r12 | addi r13, r0, 1
-	add r8, r11, r13 | add r11, r20, r11
-	addi r20, r0, 29 | sb r12, 0(r11)
-	sll r20, r10, r20 | addi r11, r0, 3
-	srl r12, r9, r11 | srl r11, r10, r11
-	or r12, r12, r20 | addi r20, r0, 8
-	sltu r9, r9, r20 | addi r20, r0, 0
-	psel r9, r9, r20, p1 | addi r10, r11, 0 | addi r11, r8, 0
+	addi r20, r30, -32 | addi r8, r0, 7 | addi r12, r0, 48 | pcmp.i p1, r10, 0, eq
+	and r8, r9, r8 | addi r13, r0, 1
+	or r12, r8, r12 | add r8, r11, r13 | add r11, r20, r11
+	addi r20, r0, 29 | sb r12, 0(r11) | addi r11, r0, 3
+	sll r20, r10, r20 | srl r12, r9, r11 | srl r11, r10, r11
+	or r12, r12, r20 | addi r20, r0, 8 | addi r10, r11, 0
+	sltu r9, r9, r20 | addi r20, r0, 0 | addi r11, r8, 0
+	psel r9, r9, r20, p1
 	and r13, r9, r13 | addi r9, r12, 0
 	bne r13, r20, .LBB19_97
 	jal r0, .LBB19_12
 .LBB19_13:
-	lbu r12, 0(r25) | addi r11, r0, 8
-	and r8, r12, r11 | addi r9, r0, 3
-	srl r9, r8, r9 | addi r10, r0, 0
+	lbu r12, 0(r25) | addi r11, r0, 8 | addi r9, r0, 3
+	and r8, r12, r11 | addi r10, r0, 0
+	srl r9, r8, r9
 	bne r29, r11, .LBB19_103
 # %bb.14:
 	addi r11, r0, 0
 	bne r8, r11, .LBB19_15
 	jal r0, .LBB19_103
 .LBB19_15:
-	addi r8, r0, 48 | addi r9, r0, 1
-	sb r8, -32(r30) | addi r10, r0, 0
-	addi r8, r9, 0
+	addi r8, r0, 48 | addi r9, r0, 1 | addi r10, r0, 0
+	sb r8, -32(r30) | addi r8, r9, 0
 .LBB19_16:
 	addi r11, r0, 0
 	bne r19, r11, .LBB19_19
@@ -1224,8 +1205,8 @@ vsa_emit_integer$win:
 	addi r11, r0, 0
 	beq r9, r11, .LBB19_20
 .LBB19_19:
-	addi r11, r0, 48 | addi r9, r30, -35 | pcmp.i p1, r18, 0, eq
-	addi r13, r0, 120 | add r9, r9, r10
+	addi r11, r0, 48 | addi r9, r30, -35 | addi r13, r0, 120 | pcmp.i p1, r18, 0, eq
+	add r9, r9, r10
 	sb r11, 0(r9) | addi r11, r0, 88
 	psel r11, r13, r11, p1 | addi r13, r0, 2
 	or r10, r10, r13 | sb r11, 1(r9)
@@ -1253,10 +1234,9 @@ vsa_emit_integer$win:
 # %bb.23:
 	addi r13, r0, 0 | addi r12, r9, 0
 .LBB19_24:                              # =>This Inner Loop Header: Depth=1
-	addi r17, r12, 0 | addi r18, r0, 0
-	addi r16, r13, 0 | sub r13, r17, r18
-	addi r12, r0, -1 | sltiu r13, r13, 1
-	lw r19, 12(r24) | add r12, r17, r12
+	addi r17, r12, 0 | addi r18, r0, 0 | addi r16, r13, 0
+	sub r13, r17, r18 | addi r12, r0, -1
+	sltiu r13, r13, 1 | lw r19, 12(r24) | add r12, r17, r12
 	sub r13, r16, r13
 	beq r19, r18, .LBB19_26
 # %bb.25:                               #   in Loop: Header=BB19_24 Depth=1
@@ -1270,8 +1250,11 @@ vsa_emit_integer$win:
 # %bb.27:                               #   in Loop: Header=BB19_24 Depth=1
 	lw r19, 8(r24) | lw r20, 4(r24)
 	pcmp.r p2, r19, r20, geu
-	add r18, r18, r19 ? !p2 | addi r19, r0, 32 ? !p2
-	sb r19, 0(r18) ? !p2
+	notp p3, p2
+	notp p4, p2
+	add r18, r18, r19 ? p3 | addi r19, r0, 32 ? p4
+	notp p5, p2
+	sb r19, 0(r18) ? p5
 .LBB19_29:                              #   in Loop: Header=BB19_24 Depth=1
 	lw r18, 8(r24) | addi r19, r0, 1 | pcmp.i p1, r16, 0, eq
 	add r18, r18, r19 | sltu r17, r19, r17
@@ -1311,8 +1294,7 @@ vsa_emit_integer$win:
 # %bb.38:
 	addi r12, r30, -35
 .LBB19_39:                              # =>This Inner Loop Header: Depth=1
-	lw r16, 12(r24) | addi r17, r0, 0
-	lbu r13, 0(r12)
+	lbu r13, 0(r12) | lw r16, 12(r24) | addi r17, r0, 0
 	beq r16, r17, .LBB19_41
 # %bb.40:                               #   in Loop: Header=BB19_39 Depth=1
 	lui r16, 65536
@@ -1325,8 +1307,10 @@ vsa_emit_integer$win:
 # %bb.42:                               #   in Loop: Header=BB19_39 Depth=1
 	lw r17, 8(r24) | lw r18, 4(r24)
 	pcmp.r p1, r17, r18, geu
-	add r16, r16, r17 ? !p1
-	sb r13, 0(r16) ? !p1
+	notp p2, p1
+	add r16, r16, r17 ? p2
+	notp p3, p1
+	sb r13, 0(r16) ? p3
 .LBB19_44:                              #   in Loop: Header=BB19_39 Depth=1
 	lw r13, 8(r24) | addi r16, r0, 1
 	add r13, r13, r16 | add r12, r12, r16
@@ -1346,10 +1330,9 @@ vsa_emit_integer$win:
 # %bb.48:
 	addi r12, r0, 0 | addi r10, r9, 0
 .LBB19_49:                              # =>This Inner Loop Header: Depth=1
-	addi r16, r10, 0 | addi r17, r0, 0
-	addi r13, r12, 0 | sub r12, r16, r17
-	addi r10, r0, -1 | sltiu r12, r12, 1
-	lw r18, 12(r24) | add r10, r16, r10
+	addi r16, r10, 0 | addi r17, r0, 0 | addi r13, r12, 0
+	sub r12, r16, r17 | addi r10, r0, -1
+	sltiu r12, r12, 1 | lw r18, 12(r24) | add r10, r16, r10
 	sub r12, r13, r12
 	beq r18, r17, .LBB19_51
 # %bb.50:                               #   in Loop: Header=BB19_49 Depth=1
@@ -1363,8 +1346,11 @@ vsa_emit_integer$win:
 # %bb.52:                               #   in Loop: Header=BB19_49 Depth=1
 	lw r18, 8(r24) | lw r19, 4(r24)
 	pcmp.r p2, r18, r19, geu
-	add r17, r17, r18 ? !p2 | addi r18, r0, 48 ? !p2
-	sb r18, 0(r17) ? !p2
+	notp p3, p2
+	notp p4, p2
+	add r17, r17, r18 ? p3 | addi r18, r0, 48 ? p4
+	notp p5, p2
+	sb r18, 0(r17) ? p5
 .LBB19_54:                              #   in Loop: Header=BB19_49 Depth=1
 	lw r17, 8(r24) | addi r18, r0, 1 | pcmp.i p1, r13, 0, eq
 	add r17, r17, r18 | sltu r16, r18, r16
@@ -1380,10 +1366,10 @@ vsa_emit_integer$win:
 # %bb.56:
 	addi r10, r0, 0
 .LBB19_57:                              # =>This Inner Loop Header: Depth=1
-	addi r12, r10, 0 | addi r13, r11, 0
-	addi r10, r0, -1 | addi r16, r0, 0
+	addi r13, r11, 0 | addi r16, r0, 0 | addi r12, r10, 0
+	addi r10, r0, -1 | lw r17, 12(r24)
 	add r11, r13, r10 | sub r10, r13, r16
-	sltiu r10, r10, 1 | lw r17, 12(r24)
+	sltiu r10, r10, 1
 	sub r10, r12, r10
 	beq r17, r16, .LBB19_59
 # %bb.58:                               #   in Loop: Header=BB19_57 Depth=1
@@ -1397,8 +1383,11 @@ vsa_emit_integer$win:
 # %bb.60:                               #   in Loop: Header=BB19_57 Depth=1
 	lw r17, 8(r24) | lw r18, 4(r24)
 	pcmp.r p2, r17, r18, geu
-	add r16, r16, r17 ? !p2 | addi r17, r0, 48 ? !p2
-	sb r17, 0(r16) ? !p2
+	notp p3, p2
+	notp p4, p2
+	add r16, r16, r17 ? p3 | addi r17, r0, 48 ? p4
+	notp p5, p2
+	sb r17, 0(r16) ? p5
 .LBB19_62:                              #   in Loop: Header=BB19_57 Depth=1
 	lw r16, 8(r24) | addi r17, r0, 1 | pcmp.i p1, r12, 0, eq
 	add r16, r16, r17 | sltu r13, r17, r13
@@ -1415,10 +1404,9 @@ vsa_emit_integer$win:
 	addi r10, r0, -1 | addi r11, r30, -32
 	add r10, r11, r10
 .LBB19_65:                              # =>This Inner Loop Header: Depth=1
-	addi r11, r8, 0 | addi r8, r0, -1
-	lw r12, 12(r24) | addi r13, r0, 0
+	addi r11, r8, 0 | addi r8, r0, -1 | addi r13, r0, 0
 	add r8, r11, r8 | add r11, r10, r11
-	lbu r11, 0(r11)
+	lbu r11, 0(r11) | lw r12, 12(r24)
 	beq r12, r13, .LBB19_67
 # %bb.66:                               #   in Loop: Header=BB19_65 Depth=1
 	lui r12, 65536
@@ -1431,8 +1419,10 @@ vsa_emit_integer$win:
 # %bb.68:                               #   in Loop: Header=BB19_65 Depth=1
 	lw r13, 8(r24) | lw r16, 4(r24)
 	pcmp.r p1, r13, r16, geu
-	add r12, r12, r13 ? !p1
-	sb r11, 0(r12) ? !p1
+	notp p2, p1
+	add r12, r12, r13 ? p2
+	notp p3, p1
+	sb r11, 0(r12) ? p3
 .LBB19_70:                              #   in Loop: Header=BB19_65 Depth=1
 	lw r11, 8(r24) | addi r12, r0, 1
 	add r11, r11, r12
@@ -1448,10 +1438,10 @@ vsa_emit_integer$win:
 # %bb.73:
 	addi r8, r0, 0
 .LBB19_74:                              # =>This Inner Loop Header: Depth=1
-	addi r10, r8, 0 | addi r11, r9, 0
-	addi r8, r0, -1 | addi r12, r0, 0
+	addi r11, r9, 0 | addi r12, r0, 0 | addi r10, r8, 0
+	addi r8, r0, -1 | lw r13, 12(r24)
 	add r9, r11, r8 | sub r8, r11, r12
-	sltiu r8, r8, 1 | lw r13, 12(r24)
+	sltiu r8, r8, 1
 	sub r8, r10, r8
 	beq r13, r12, .LBB19_76
 # %bb.75:                               #   in Loop: Header=BB19_74 Depth=1
@@ -1465,8 +1455,11 @@ vsa_emit_integer$win:
 # %bb.77:                               #   in Loop: Header=BB19_74 Depth=1
 	lw r13, 8(r24) | lw r16, 4(r24)
 	pcmp.r p2, r13, r16, geu
-	add r12, r12, r13 ? !p2 | addi r13, r0, 32 ? !p2
-	sb r13, 0(r12) ? !p2
+	notp p3, p2
+	notp p4, p2
+	add r12, r12, r13 ? p3 | addi r13, r0, 32 ? p4
+	notp p5, p2
+	sb r13, 0(r12) ? p5
 .LBB19_79:                              #   in Loop: Header=BB19_74 Depth=1
 	lw r12, 8(r24) | addi r13, r0, 1 | pcmp.i p1, r10, 0, eq
 	add r12, r12, r13 | sltu r11, r13, r11
@@ -1479,35 +1472,30 @@ vsa_emit_integer$win:
 .LBB19_80:
 	jalr r0, r31, 0 | win -1
 .LBB19_81:
-	auipc_hi r8, .L.str | auipc_hi r9, .L.str.1 | pcmp.i p1, r18, 0, eq
-	addi_lo r8, r8, .L.str | addi_lo r9, r9, .L.str.1
-	psel r9, r9, r8, p1 | addi r12, r0, 0 | addi r10, r17, 0
-	addi r11, r16, 0
+	auipc_hi r8, .L.str | auipc_hi r9, .L.str.1 | pcmp.i p1, r18, 0, eq | addi r12, r0, 0
+	addi_lo r8, r8, .L.str | addi_lo r9, r9, .L.str.1 | addi r10, r17, 0
+	psel r9, r9, r8, p1 | addi r11, r16, 0
 .LBB19_82:                              # =>This Inner Loop Header: Depth=1
-	addi r8, r0, 15 | addi r20, r0, 1 | pcmp.i p1, r11, 0, eq
-	and r8, r10, r8 | addi r21, r30, -32
+	addi r21, r30, -32 | addi r8, r0, 15 | pcmp.i p1, r11, 0, eq | addi r20, r0, 1
+	and r8, r10, r8
 	add r8, r9, r8
-	lbu r13, 0(r8) | add r8, r12, r20
-	add r12, r21, r12 | addi r21, r0, 28
-	sb r13, 0(r12) | addi r12, r0, 4
-	srl r13, r10, r12 | sll r21, r11, r21
-	or r13, r13, r21 | srl r12, r11, r12
-	addi r21, r0, 16 | addi r11, r12, 0
-	sltu r10, r10, r21 | addi r21, r0, 0
-	psel r10, r10, r21, p1 | addi r12, r8, 0
+	lbu r13, 0(r8) | add r8, r12, r20 | add r12, r21, r12
+	addi r21, r0, 28 | sb r13, 0(r12) | addi r12, r0, 4
+	sll r21, r11, r21 | srl r13, r10, r12 | srl r12, r11, r12
+	or r13, r13, r21 | addi r21, r0, 16 | addi r11, r12, 0
+	sltu r10, r10, r21 | addi r21, r0, 0 | addi r12, r8, 0
+	psel r10, r10, r21, p1
 	and r20, r10, r20 | addi r10, r13, 0
 	bne r20, r21, .LBB19_97
 	jal r0, .LBB19_82
 .LBB19_83:
-	addi r22, r25, 0 | addi r9, r17, 0
-	addi r10, r16, 0 | addi r20, r24, 0
-	addi r21, r28, 0 | addi r23, r29, 0
+	addi r22, r25, 0 | addi r9, r17, 0 | addi r10, r16, 0
+	addi r20, r24, 0 | addi r21, r28, 0 | addi r23, r29, 0
 	addi r8, r30, -32
 	jal r15, vsa_utoa10_64 | win 1
-	addi r25, r22, 0 | addi r9, r0, 8
-	lbu r12, 0(r25) | addi r10, r0, 3
-	and r9, r12, r9 | addi r29, r23, 0
-	addi r28, r21, 0 | addi r24, r20, 0
+	addi r25, r22, 0 | addi r9, r0, 8 | addi r10, r0, 3
+	lbu r12, 0(r25) | addi r29, r23, 0 | addi r28, r21, 0
+	and r9, r12, r9 | addi r24, r20, 0
 	srl r9, r9, r10 | addi r10, r0, 0
 	jal r0, .LBB19_16
 .LBB19_84:
@@ -1516,35 +1504,33 @@ vsa_emit_integer$win:
 # %bb.85:                               # %.preheader7
 	addi r9, r0, 0 | addi r8, r17, 0
 .LBB19_86:                              # =>This Inner Loop Header: Depth=1
-	addi r10, r8, 0 | lui r8, 335544
-	addi r8, r8, 1311 | addi r11, r0, 5
-	mulhu r8, r10, r8 | lui r12, 838861
-	srl r8, r8, r11 | addi r11, r0, -100
-	mul r11, r8, r11 | addi r12, r12, -819
-	add r11, r11, r10 | addi r13, r0, 3
-	mulhu r12, r11, r12 | addi r20, r30, -32
+	addi r10, r8, 0 | lui r8, 335544 | addi r11, r0, 5
+	addi r8, r8, 1311 | lui r12, 838861 | addi r13, r0, 3
+	mulhu r8, r10, r8 | addi r12, r12, -819 | addi r20, r30, -32
+	srl r8, r8, r11 | addi r11, r0, -100 | add r20, r20, r9
+	mul r11, r8, r11
+	add r11, r11, r10
+	mulhu r12, r11, r12
 	srl r12, r12, r13 | addi r13, r0, 10
-	mul r13, r12, r13 | add r20, r20, r9
+	mul r13, r12, r13
 	sub r11, r11, r13 | addi r13, r0, 48
 	or r11, r11, r13
-	sb r11, 0(r20) | add r11, r12, r13
-	addi r12, r0, 2 | sb r11, 1(r20)
-	lui r11, 2 | add r9, r9, r12
+	sb r11, 0(r20) | add r11, r12, r13 | addi r12, r0, 2
+	add r9, r9, r12 | sb r11, 1(r20) | lui r11, 2
 	addi r11, r11, 1807
 	bltu r11, r10, .LBB19_86
 	jal r0, .LBB19_94
 .LBB19_87:
-	auipc_hi r8, .L.str | auipc_hi r9, .L.str.1 | pcmp.i p1, r18, 0, eq
-	addi_lo r8, r8, .L.str | addi_lo r9, r9, .L.str.1
-	psel r9, r9, r8, p1 | addi r10, r0, 0 | addi r11, r17, 0
+	auipc_hi r8, .L.str | auipc_hi r9, .L.str.1 | pcmp.i p1, r18, 0, eq | addi r10, r0, 0
+	addi_lo r8, r8, .L.str | addi_lo r9, r9, .L.str.1 | addi r11, r17, 0
+	psel r9, r9, r8, p1
 .LBB19_88:                              # =>This Inner Loop Header: Depth=1
-	addi r12, r11, 0 | addi r8, r0, 15
-	and r8, r12, r8 | addi r13, r30, -32
+	addi r12, r11, 0 | addi r8, r0, 15 | addi r13, r30, -32
+	and r8, r12, r8
 	add r8, r9, r8
 	lbu r11, 0(r8) | addi r8, r0, 1
-	add r8, r10, r8 | add r10, r13, r10
-	addi r13, r0, 16 | sb r11, 0(r10)
-	addi r10, r0, 4
+	add r8, r10, r8 | add r10, r13, r10 | addi r13, r0, 16
+	sb r11, 0(r10) | addi r10, r0, 4
 	srl r11, r12, r10 | addi r10, r8, 0
 	bltu r12, r13, .LBB19_97
 	jal r0, .LBB19_88
@@ -1554,20 +1540,19 @@ vsa_emit_integer$win:
 # %bb.90:                               # %.preheader
 	addi r9, r0, 0 | addi r8, r17, 0
 .LBB19_91:                              # =>This Inner Loop Header: Depth=1
-	addi r10, r8, 0 | lui r8, 335544
-	addi r8, r8, 1311 | addi r11, r0, 5
-	mulhu r8, r10, r8 | lui r12, 838861
-	srl r8, r8, r11 | addi r11, r0, -100
-	mul r11, r8, r11 | addi r12, r12, -819
-	add r11, r11, r10 | addi r13, r0, 3
-	mulhu r12, r11, r12 | addi r20, r30, -32
+	addi r10, r8, 0 | lui r8, 335544 | addi r11, r0, 5
+	addi r8, r8, 1311 | lui r12, 838861 | addi r13, r0, 3
+	mulhu r8, r10, r8 | addi r12, r12, -819 | addi r20, r30, -32
+	srl r8, r8, r11 | addi r11, r0, -100 | add r20, r20, r9
+	mul r11, r8, r11
+	add r11, r11, r10
+	mulhu r12, r11, r12
 	srl r12, r12, r13 | addi r13, r0, 10
-	mul r13, r12, r13 | add r20, r20, r9
+	mul r13, r12, r13
 	sub r11, r11, r13 | addi r13, r0, 48
 	or r11, r11, r13
-	sb r11, 0(r20) | add r11, r12, r13
-	addi r12, r0, 2 | sb r11, 1(r20)
-	lui r11, 2 | add r9, r9, r12
+	sb r11, 0(r20) | add r11, r12, r13 | addi r12, r0, 2
+	add r9, r9, r12 | sb r11, 1(r20) | lui r11, 2
 	addi r11, r11, 1807
 	bltu r11, r10, .LBB19_91
 	jal r0, .LBB19_94
@@ -1584,11 +1569,11 @@ vsa_emit_integer$win:
 	add r10, r10, r9
 	bltu r8, r11, .LBB19_96
 # %bb.95:
-	addi r11, r0, 255 | addi r12, r0, 205
-	and r11, r8, r11 | addi r13, r30, -32
+	addi r11, r0, 255 | addi r12, r0, 205 | addi r13, r30, -32
+	and r11, r8, r11 | add r13, r13, r9
 	mul r11, r11, r12 | addi r12, r0, 11
 	srl r11, r11, r12 | addi r12, r0, 10
-	mul r12, r11, r12 | add r13, r13, r9
+	mul r12, r11, r12
 	sub r8, r8, r12 | addi r12, r0, 48
 	or r8, r8, r12 | or r11, r11, r12
 	sb r8, 0(r13) | addi r8, r0, 2
@@ -1600,22 +1585,21 @@ vsa_emit_integer$win:
 	or r8, r9, r8 | add r9, r11, r9
 	sb r10, 0(r9)
 .LBB19_97:
-	lbu r12, 0(r25) | addi r13, r0, 8
-	and r11, r12, r13 | addi r9, r0, 3
-	srl r9, r11, r9 | addi r10, r0, 0
+	lbu r12, 0(r25) | addi r13, r0, 8 | addi r9, r0, 3
+	and r11, r12, r13 | addi r10, r0, 0
+	srl r9, r11, r9
 	bne r29, r13, .LBB19_16
 .LBB19_98:
 	addi r13, r0, 0
 	bne r11, r13, .LBB19_99
 	jal r0, .LBB19_16
 .LBB19_99:
-	addi r9, r30, -32 | addi r13, r0, 48
-	add r9, r8, r9 | addi r10, r0, 0
+	addi r9, r30, -32 | addi r13, r0, 48 | addi r10, r0, 0
+	add r9, r8, r9
 	lbu r11, -1(r9) | addi r9, r0, 1
 	beq r11, r13, .LBB19_16
 # %bb.100:
-	lw r11, 8(r25) | addi r10, r0, 0
-	addi r9, r0, 1
+	lw r11, 8(r25) | addi r10, r0, 0 | addi r9, r0, 1
 	blt r8, r11, .LBB19_16
 # %bb.101:
 	addi r9, r0, 48
@@ -1636,13 +1620,12 @@ vsa_emit_str$win:
 	psel r9, r8, r26, p1 | addi r8, r0, 0
 .LBB20_1:                               # =>This Inner Loop Header: Depth=1
 	add r10, r9, r8 | addi r11, r0, 1
-	lbu r10, 0(r10) | add r8, r8, r11
-	addi r11, r0, 0
+	lbu r10, 0(r10) | add r8, r8, r11 | addi r11, r0, 0
 	bne r10, r11, .LBB20_1
 # %bb.2:
-	addi r11, r0, -1 | lw r10, 8(r25)
-	add r8, r8, r11 | addi r13, r0, 1
-	pcmp.r p1, r10, r8, ltu | addi r12, r0, 0
+	addi r11, r0, -1 | lw r10, 8(r25) | addi r13, r0, 1
+	add r8, r8, r11 | addi r12, r0, 0
+	pcmp.r p1, r10, r8, ltu
 	psel r10, r10, r8, p1 | lw r8, 4(r25)
 	sub r11, r8, r10 | pcmp.r p2, r10, r8, lt
 	psel r8, r11, r12, p2 | lbu r11, 0(r25)
@@ -1654,10 +1637,9 @@ vsa_emit_str$win:
 # %bb.4:
 	addi r12, r0, 0 | addi r11, r8, 0
 .LBB20_5:                               # =>This Inner Loop Header: Depth=1
-	addi r16, r11, 0 | addi r17, r0, 0
-	addi r13, r12, 0 | sub r12, r16, r17
-	addi r11, r0, -1 | sltiu r12, r12, 1
-	lw r18, 12(r24) | add r11, r16, r11
+	addi r16, r11, 0 | addi r17, r0, 0 | addi r13, r12, 0
+	sub r12, r16, r17 | addi r11, r0, -1
+	sltiu r12, r12, 1 | lw r18, 12(r24) | add r11, r16, r11
 	sub r12, r13, r12
 	beq r18, r17, .LBB20_7
 # %bb.6:                                #   in Loop: Header=BB20_5 Depth=1
@@ -1671,8 +1653,11 @@ vsa_emit_str$win:
 # %bb.8:                                #   in Loop: Header=BB20_5 Depth=1
 	lw r18, 8(r24) | lw r19, 4(r24)
 	pcmp.r p2, r18, r19, geu
-	add r17, r17, r18 ? !p2 | addi r18, r0, 32 ? !p2
-	sb r18, 0(r17) ? !p2
+	notp p3, p2
+	notp p4, p2
+	add r17, r17, r18 ? p3 | addi r18, r0, 32 ? p4
+	notp p5, p2
+	sb r18, 0(r17) ? p5
 .LBB20_10:                              #   in Loop: Header=BB20_5 Depth=1
 	lw r17, 8(r24) | addi r18, r0, 1 | pcmp.i p1, r13, 0, eq
 	add r17, r17, r18 | sltu r16, r18, r16
@@ -1689,8 +1674,8 @@ vsa_emit_str$win:
 	addi r11, r0, 0
 	addi r12, r11, 0
 .LBB20_13:                              # =>This Inner Loop Header: Depth=1
-	add r13, r9, r11 | lw r16, 12(r24)
-	addi r17, r0, 0 | lbu r13, 0(r13)
+	add r13, r9, r11 | lw r16, 12(r24) | addi r17, r0, 0
+	lbu r13, 0(r13)
 	beq r16, r17, .LBB20_15
 # %bb.14:                               #   in Loop: Header=BB20_13 Depth=1
 	lui r16, 65536
@@ -1703,8 +1688,10 @@ vsa_emit_str$win:
 # %bb.16:                               #   in Loop: Header=BB20_13 Depth=1
 	lw r17, 8(r24) | lw r18, 4(r24)
 	pcmp.r p2, r17, r18, geu
-	add r16, r16, r17 ? !p2
-	sb r13, 0(r16) ? !p2
+	notp p3, p2
+	add r16, r16, r17 ? p3
+	notp p4, p2
+	sb r13, 0(r16) ? p4
 .LBB20_18:                              #   in Loop: Header=BB20_13 Depth=1
 	lw r13, 8(r24) | addi r16, r0, 1
 	add r13, r13, r16 | add r11, r11, r16
@@ -1726,10 +1713,9 @@ vsa_emit_str$win:
 # %bb.21:
 	addi r9, r0, 0
 .LBB20_22:                              # =>This Inner Loop Header: Depth=1
-	addi r11, r8, 0 | addi r12, r0, 0
-	addi r10, r9, 0 | sub r9, r11, r12
-	addi r8, r0, -1 | sltiu r9, r9, 1
-	lw r13, 12(r24) | add r8, r11, r8
+	addi r11, r8, 0 | addi r12, r0, 0 | addi r10, r9, 0
+	sub r9, r11, r12 | addi r8, r0, -1
+	sltiu r9, r9, 1 | lw r13, 12(r24) | add r8, r11, r8
 	sub r9, r10, r9
 	beq r13, r12, .LBB20_24
 # %bb.23:                               #   in Loop: Header=BB20_22 Depth=1
@@ -1743,8 +1729,11 @@ vsa_emit_str$win:
 # %bb.25:                               #   in Loop: Header=BB20_22 Depth=1
 	lw r13, 8(r24) | lw r16, 4(r24)
 	pcmp.r p2, r13, r16, geu
-	add r12, r12, r13 ? !p2 | addi r13, r0, 32 ? !p2
-	sb r13, 0(r12) ? !p2
+	notp p3, p2
+	notp p4, p2
+	add r12, r12, r13 ? p3 | addi r13, r0, 32 ? p4
+	notp p5, p2
+	sb r13, 0(r12) ? p5
 .LBB20_27:                              #   in Loop: Header=BB20_22 Depth=1
 	lw r12, 8(r24) | addi r13, r0, 1 | pcmp.i p1, r10, 0, eq
 	add r12, r12, r13 | sltu r11, r13, r11
@@ -1765,9 +1754,9 @@ vsa_utoa10_64:                          # @vsa_utoa10_64
 # %bb.0:
 	win 1
 vsa_utoa10_64$win:
-	addi r8, r0, 4 | addi r14, r30, -32
+	addi r8, r0, 4 | addi r14, r30, -32 | addi r10, r0, 0
 	srl r9, r26, r8 | lui r8, 16
-	addi r8, r8, 0 | addi r10, r0, 0
+	addi r8, r8, 0
 	bltu r26, r8, .LBB21_2
 # %bb.1:
 	lui r10, 65535 | lui r8, 1
@@ -1788,23 +1777,20 @@ vsa_utoa10_64$win:
 	beq r9, r8, .LBB21_4
 # %bb.3:
 	addi r11, r0, 2 | addi r8, r0, 1
-	add r8, r10, r8 | sll r10, r10, r11
-	addi r11, r30, -32
+	add r8, r10, r8 | sll r10, r10, r11 | addi r11, r30, -32
 	add r10, r11, r10
-	sw r9, 0(r10) | lui r10, 1
-	addi r9, r0, 8 | addi r10, r10, -256
-	sll r9, r26, r9
+	sw r9, 0(r10) | lui r10, 1 | addi r9, r0, 8
+	addi r10, r10, -256 | sll r9, r26, r9
 	and r9, r9, r10 | addi r10, r0, 24
 	srl r10, r25, r10
 	or r10, r9, r10
 	jal r0, .LBB21_5
 .LBB21_4:
-	addi r8, r0, 8 | lui r9, 1
-	sll r8, r26, r8 | addi r9, r9, -256
+	lui r9, 1 | addi r8, r0, 8 | lui r11, 16
+	addi r9, r9, -256 | sll r8, r26, r8 | addi r11, r11, 0
 	and r8, r8, r9 | addi r9, r0, 24
-	srl r9, r25, r9 | lui r11, 16
-	or r10, r8, r9 | addi r8, r0, 1
-	addi r9, r0, 0 | addi r11, r11, 0
+	srl r9, r25, r9
+	or r10, r8, r9 | addi r8, r0, 1 | addi r9, r0, 0
 	bltu r26, r11, .LBB21_8
 .LBB21_5:
 	addi r9, r30, -32 | addi r11, r8, 0
@@ -1830,8 +1816,7 @@ vsa_utoa10_64$win:
 	beq r10, r8, .LBB21_10
 # %bb.9:
 	addi r11, r0, 2 | addi r8, r0, 1
-	add r8, r9, r8 | sll r9, r9, r11
-	addi r11, r30, -32
+	add r8, r9, r8 | sll r9, r9, r11 | addi r11, r30, -32
 	add r9, r11, r9
 	sw r10, 0(r9) | addi r9, r8, 0
 .LBB21_10:
@@ -1840,14 +1825,12 @@ vsa_utoa10_64$win:
 	and r8, r8, r10 | addi r10, r0, 1
 	blt r9, r10, .LBB21_16
 # %bb.11:                               # %.preheader4
-	addi r11, r9, 0 | addi r13, r0, 3
-	addi r10, r30, -32
+	addi r11, r9, 0 | addi r13, r0, 3 | addi r10, r30, -32
 	blt r11, r13, .LBB21_15
 # %bb.12:
 	setrot 0, 0, 0, 0, 0, 0
-	addi r23, r8, 0 | addi r17, r10, 0
-	addi r19, r11, 0 | addi r12, r0, 8
-	addi r13, r0, 1 | setrot 0, 8, 0, 0, 0, 0
+	addi r23, r8, 0 | addi r17, r10, 0 | addi r19, r11, 0
+	addi r12, r0, 8 | addi r13, r0, 1 | setrot 0, 8, 0, 0, 0, 0
 .LBB21_13:                              # =>This Inner Loop Header: Depth=1
 	lw r16, 0(r17) | lui r18, 274878
 	slli r16, r16, 12 | addi r18, r18, -381
@@ -1882,8 +1865,7 @@ vsa_utoa10_64$win:
 	beq r8, r10, .LBB21_18
 # %bb.17:
 	addi r11, r0, 2 | addi r10, r0, 1
-	add r10, r9, r10 | sll r9, r9, r11
-	addi r11, r30, -32
+	add r10, r9, r10 | sll r9, r9, r11 | addi r11, r30, -32
 	add r9, r11, r9
 	sw r8, 0(r9) | addi r9, r10, 0
 .LBB21_18:
@@ -1892,14 +1874,12 @@ vsa_utoa10_64$win:
 	and r8, r25, r8
 	blt r9, r10, .LBB21_24
 # %bb.19:                               # %.preheader2
-	addi r11, r9, 0 | addi r13, r0, 3
-	addi r10, r30, -32
+	addi r11, r9, 0 | addi r13, r0, 3 | addi r10, r30, -32
 	blt r11, r13, .LBB21_23
 # %bb.20:
 	setrot 0, 0, 0, 0, 0, 0
-	addi r23, r8, 0 | addi r17, r10, 0
-	addi r19, r11, 0 | addi r12, r0, 8
-	addi r13, r0, 1 | setrot 0, 8, 0, 0, 0, 0
+	addi r23, r8, 0 | addi r17, r10, 0 | addi r19, r11, 0
+	addi r12, r0, 8 | addi r13, r0, 1 | setrot 0, 8, 0, 0, 0, 0
 .LBB21_21:                              # =>This Inner Loop Header: Depth=1
 	lw r16, 0(r17) | lui r18, 274878
 	slli r16, r16, 12 | addi r18, r18, -381
@@ -1934,8 +1914,7 @@ vsa_utoa10_64$win:
 	beq r8, r10, .LBB21_27
 # %bb.25:
 	addi r11, r0, 2 | addi r10, r0, 1
-	add r10, r9, r10 | sll r9, r9, r11
-	addi r11, r30, -32
+	add r10, r9, r10 | sll r9, r9, r11 | addi r11, r30, -32
 	add r9, r11, r9
 	sw r8, 0(r9) | addi r9, r10, 0
 .LBB21_26:
@@ -1950,12 +1929,12 @@ vsa_utoa10_64$win:
 	sw r8, -32(r30)
 .LBB21_29:
 	addi r8, r0, -1 | addi r18, r0, 0
-	add r10, r9, r8 | addi r8, r0, 1
+	add r10, r9, r8 | addi r8, r0, 1 | addi r19, r18, 0
 	add r11, r24, r8 | addi r8, r0, 2
 	add r12, r24, r8 | addi r8, r0, 3
 	add r13, r24, r8 | addi r8, r0, 4
 	add r16, r24, r8 | addi r8, r0, 5
-	add r17, r24, r8 | addi r19, r18, 0
+	add r17, r24, r8
 .LBB21_30:                              # =>This Loop Header: Depth=1
                                         #     Child Loop BB21_32 Depth 2
 	addi r8, r0, 2 | addi r20, r30, -32
@@ -1965,15 +1944,15 @@ vsa_utoa10_64$win:
 	beq r18, r10, .LBB21_31
 	jal r0, .LBB21_33
 .LBB21_31:                              #   in Loop: Header=BB21_30 Depth=1
-	addi r8, r0, 0 | addi r21, r0, 48
-	addi r22, r0, 1 | addi r23, r24, 0
+	addi r8, r0, 0 | addi r21, r0, 48 | addi r22, r0, 1
+	addi r23, r24, 0
 	beq r20, r8, .LBB21_34
 .LBB21_32:                              #   Parent Loop BB21_30 Depth=1
                                         # =>  This Inner Loop Header: Depth=2
-	lui r8, 838861 | addi r21, r20, 0
-	addi r8, r8, -819 | addi r20, r0, 3
-	mulhu r8, r21, r8 | addi r22, r0, 10
-	srl r20, r8, r20 | addi r23, r0, 48
+	lui r8, 838861 | addi r21, r20, 0 | addi r20, r0, 3
+	addi r8, r8, -819 | addi r22, r0, 10 | addi r23, r0, 48
+	mulhu r8, r21, r8
+	srl r20, r8, r20
 	mul r8, r20, r22
 	sub r8, r21, r8
 	or r23, r8, r23 | addi r8, r0, 1
@@ -1982,8 +1961,8 @@ vsa_utoa10_64$win:
 	bltu r21, r22, .LBB21_35
 	jal r0, .LBB21_32
 .LBB21_33:                              #   in Loop: Header=BB21_30 Depth=1
-	lui r8, 838861 | addi r21, r0, 3
-	addi r8, r8, -819 | add r25, r24, r19
+	lui r8, 838861 | addi r21, r0, 3 | add r25, r24, r19
+	addi r8, r8, -819
 	mulhu r8, r20, r8
 	srl r22, r8, r21 | addi r8, r0, 10
 	mul r21, r22, r8
@@ -1995,8 +1974,8 @@ vsa_utoa10_64$win:
 	mul r25, r25, r8
 	sub r22, r22, r25 | add r25, r11, r19
 	or r22, r22, r21
-	sb r22, 0(r25) | lui r22, 335544
-	addi r22, r22, 1311 | addi r25, r0, 5
+	sb r22, 0(r25) | lui r22, 335544 | addi r25, r0, 5
+	addi r22, r22, 1311
 	mulhu r22, r20, r22
 	srl r22, r22, r25
 	mulhu r26, r22, r23
@@ -2011,10 +1990,10 @@ vsa_utoa10_64$win:
 	mul r27, r27, r8
 	sub r26, r26, r27 | add r27, r13, r19
 	or r26, r26, r21
-	sb r26, 0(r27) | lui r26, 858993
-	addi r26, r26, 1881 | addi r27, r0, 13
-	mulhu r26, r20, r26 | srl r20, r20, r25
-	srl r26, r26, r27 | addi r25, r0, 19
+	sb r26, 0(r27) | lui r26, 858993 | addi r27, r0, 13
+	addi r26, r26, 1881
+	mulhu r26, r20, r26 | srl r20, r20, r25 | addi r25, r0, 19
+	srl r26, r26, r27
 	mulhu r23, r26, r23
 	mul r23, r23, r8
 	sub r23, r26, r23 | add r26, r16, r19

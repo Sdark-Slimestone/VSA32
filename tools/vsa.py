@@ -814,10 +814,16 @@ def pack_block(block, width=128):
                     return False
                 if pr['mul'] and cnt['mul']:
                     return False
+                # guard 非空的 B 不能与专用槽（P/X）同包
+                if e['guard'] and cnt['D'] > 0:
+                    return False
             else:  # P and X share the single dedicated slot
                 if cnt['D'] >= 1:
                     return False
                 if pr['ctrlX'] and cnt['ctrlX']:
+                    return False
+                # 专用槽不能与带 guard 的 B 同包
+                if any(x.get('guard', 0) for x in cur):
                     return False
             if pr['reads'] & cur_w:
                 return False
@@ -916,10 +922,16 @@ def schedule_block(block, width=128):
                 return False
             if props[i]['mul'] and cnt['mul']:
                 return False
+            # guard 非空的 B 不能与专用槽（P/X）同包
+            if block[i]['guard'] and cnt['D'] > 0:
+                return False
         else:  # P and X share the single dedicated slot
             if cnt['D'] >= 1:
                 return False
             if props[i]['ctrlX'] and cnt['ctrlX']:
+                return False
+            # 专用槽不能与带 guard 的 B 同包
+            if any(block[j]['guard'] for j in cur):
                 return False
         return True
 

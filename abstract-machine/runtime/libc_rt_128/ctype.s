@@ -6,8 +6,8 @@
 isdigit:                                # @isdigit
 # %bb.0:
 	win 1
-	addi r8, r0, -48 | addi r9, r0, 10
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -48 | addi r9, r0, 10 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	win -1
 	jalr r0, r15, 0
@@ -20,8 +20,8 @@ isdigit:                                # @isdigit
 islower:                                # @islower
 # %bb.0:
 	win 1
-	addi r8, r0, -97 | addi r9, r0, 26
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -97 | addi r9, r0, 26 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	win -1
 	jalr r0, r15, 0
@@ -34,8 +34,8 @@ islower:                                # @islower
 isupper:                                # @isupper
 # %bb.0:
 	win 1
-	addi r8, r0, -65 | addi r9, r0, 26
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -65 | addi r9, r0, 26 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	win -1
 	jalr r0, r15, 0
@@ -48,8 +48,8 @@ isupper:                                # @isupper
 isalpha:                                # @isalpha
 # %bb.0:
 	win 1
-	addi r8, r0, -33 | addi r9, r0, -65
-	and r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -33 | addi r9, r0, -65 | addi r14, r30, 0
+	and r8, r24, r8
 	add r8, r8, r9 | addi r9, r0, 26
 	sltu r24, r8, r9
 	win -1
@@ -63,13 +63,13 @@ isalpha:                                # @isalpha
 isalnum:                                # @isalnum
 # %bb.0:
 	win 1
-	addi r8, r0, -33 | addi r9, r0, -65
-	and r8, r24, r8 | addi r10, r0, -48
+	addi r9, r0, -65 | addi r8, r0, -33 | addi r10, r0, 10
+	and r8, r24, r8 | addi r14, r30, 0
 	add r8, r8, r9 | addi r9, r0, 26
-	add r10, r24, r10 | addi r11, r0, 10 | pcmp.r p2, r8, r9, ltu
-	pcmp.r p1, r10, r11, ltu | addi r8, r0, 1 | addi r14, r30, 0
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	sltu r8, r8, r9 | addi r9, r0, -48
+	add r9, r24, r9
+	sltu r9, r9, r10
+	or r24, r9, r8
 	win -1
 	jalr r0, r15, 0
 .Lfunc_end4:
@@ -81,11 +81,10 @@ isalnum:                                # @isalnum
 isblank:                                # @isblank
 # %bb.0:
 	win 1
-	addi r9, r0, 9 | addi r8, r0, 32
-	pcmp.r p2, r24, r9, eq | addi r14, r30, 0
-	pcmp.r p1, r24, r8, eq | addi r8, r0, 1
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	addi r8, r0, 32 | addi r9, r0, 9 | addi r14, r30, 0
+	sub r8, r24, r8 | sub r9, r24, r9
+	sltiu r8, r8, 1 | sltiu r9, r9, 1
+	or r24, r8, r9
 	win -1
 	jalr r0, r15, 0
 .Lfunc_end5:
@@ -97,11 +96,10 @@ isblank:                                # @isblank
 iscntrl:                                # @iscntrl
 # %bb.0:
 	win 1
-	addi r9, r0, 127 | addi r8, r0, 32
-	pcmp.r p2, r24, r9, eq | addi r14, r30, 0
-	pcmp.r p1, r24, r8, ltu | addi r8, r0, 1
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	addi r9, r0, 127 | addi r8, r0, 32 | addi r14, r30, 0
+	sub r9, r24, r9 | sltu r8, r24, r8
+	sltiu r9, r9, 1
+	or r24, r8, r9
 	win -1
 	jalr r0, r15, 0
 .Lfunc_end6:
@@ -113,8 +111,8 @@ iscntrl:                                # @iscntrl
 isgraph:                                # @isgraph
 # %bb.0:
 	win 1
-	addi r8, r0, -33 | addi r9, r0, 94
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -33 | addi r9, r0, 94 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	win -1
 	jalr r0, r15, 0
@@ -127,8 +125,8 @@ isgraph:                                # @isgraph
 isprint:                                # @isprint
 # %bb.0:
 	win 1
-	addi r8, r0, -32 | addi r9, r0, 95
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -32 | addi r9, r0, 95 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	win -1
 	jalr r0, r15, 0
@@ -141,17 +139,17 @@ isprint:                                # @isprint
 ispunct:                                # @ispunct
 # %bb.0:
 	win 1
-	addi r8, r0, -127 | addi r10, r0, -94
-	add r9, r24, r8 | addi r14, r30, 0
-	addi r8, r0, 0 | bltu r9, r10, .LBB9_2
+	addi r8, r0, -127 | addi r10, r0, -94 | addi r14, r30, 0
+	add r9, r24, r8 | addi r8, r0, 0
+	bltu r9, r10, .LBB9_2
 # %bb.1:
-	addi r8, r0, 95 | addi r9, r0, -91
-	and r8, r24, r8 | addi r10, r0, -58
+	addi r9, r0, -91 | addi r8, r0, 95 | addi r10, r0, -10
+	and r8, r24, r8
 	add r8, r8, r9 | addi r9, r0, -26
-	add r10, r24, r10 | addi r11, r0, -10 | pcmp.r p2, r8, r9, ltu
-	pcmp.r p1, r10, r11, ltu | addi r8, r0, 1
-	andp p3, p1, p2
-	psel r8, r8, r0, p3
+	sltu r8, r8, r9 | addi r9, r0, -58
+	add r9, r24, r9
+	sltu r9, r9, r10
+	and r8, r9, r8
 .LBB9_2:
 	addi r24, r8, 0
 	win -1
@@ -165,11 +163,10 @@ ispunct:                                # @ispunct
 isspace:                                # @isspace
 # %bb.0:
 	win 1
-	addi r9, r0, -9 | addi r8, r0, 32
-	add r9, r24, r9 | addi r10, r0, 5 | pcmp.r p1, r24, r8, eq
-	pcmp.r p2, r9, r10, ltu | addi r8, r0, 1 | addi r14, r30, 0
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	addi r8, r0, 32 | addi r9, r0, -9 | addi r10, r0, 5
+	sub r8, r24, r8 | add r9, r24, r9 | addi r14, r30, 0
+	sltiu r8, r8, 1 | sltu r9, r9, r10
+	or r24, r8, r9
 	win -1
 	jalr r0, r15, 0
 .Lfunc_end10:
@@ -181,13 +178,13 @@ isspace:                                # @isspace
 isxdigit:                               # @isxdigit
 # %bb.0:
 	win 1
-	addi r10, r0, -33 | addi r8, r0, -48
-	and r10, r24, r10 | addi r11, r0, -65
-	add r8, r24, r8 | addi r9, r0, 10
-	add r10, r10, r11 | addi r11, r0, 6 | pcmp.r p1, r8, r9, ltu
-	pcmp.r p2, r10, r11, ltu | addi r8, r0, 1 | addi r14, r30, 0
-	orp p3, p1, p2
-	psel r24, r8, r0, p3
+	addi r9, r0, 10 | addi r8, r0, -48 | addi r10, r0, -65
+	add r8, r24, r8 | addi r14, r30, 0
+	sltu r8, r8, r9 | addi r9, r0, -33
+	and r9, r24, r9
+	add r9, r9, r10 | addi r10, r0, 6
+	sltu r9, r9, r10
+	or r24, r8, r9
 	win -1
 	jalr r0, r15, 0
 .Lfunc_end11:
@@ -199,9 +196,9 @@ isxdigit:                               # @isxdigit
 tolower:                                # @tolower
 # %bb.0:
 	win 1
-	addi r8, r0, -91 | addi r9, r0, 32
+	addi r8, r0, -91 | addi r9, r0, 32 | addi r14, r30, 0
 	add r8, r24, r8 | add r9, r24, r9
-	pcmp.i p1, r8, -26, ltu | addi r14, r30, 0
+	pcmp.i p1, r8, -26, ltu
 	psel r24, r24, r9, p1
 	win -1
 	jalr r0, r15, 0
@@ -214,9 +211,9 @@ tolower:                                # @tolower
 toupper:                                # @toupper
 # %bb.0:
 	win 1
-	addi r8, r0, -123 | addi r9, r0, -32
+	addi r8, r0, -123 | addi r9, r0, -32 | addi r14, r30, 0
 	add r8, r24, r8 | add r9, r24, r9
-	pcmp.i p1, r8, -26, ltu | addi r14, r30, 0
+	pcmp.i p1, r8, -26, ltu
 	psel r24, r24, r9, p1
 	win -1
 	jalr r0, r15, 0

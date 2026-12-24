@@ -8,8 +8,8 @@ isdigit:                                # @isdigit
 	win 1
 	.globl isdigit$win
 isdigit$win:
-	addi r8, r0, -48 | addi r9, r0, 10
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -48 | addi r9, r0, 10 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end0:
@@ -23,8 +23,8 @@ islower:                                # @islower
 	win 1
 	.globl islower$win
 islower$win:
-	addi r8, r0, -97 | addi r9, r0, 26
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -97 | addi r9, r0, 26 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end1:
@@ -38,8 +38,8 @@ isupper:                                # @isupper
 	win 1
 	.globl isupper$win
 isupper$win:
-	addi r8, r0, -65 | addi r9, r0, 26
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -65 | addi r9, r0, 26 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end2:
@@ -53,8 +53,8 @@ isalpha:                                # @isalpha
 	win 1
 	.globl isalpha$win
 isalpha$win:
-	addi r8, r0, -33 | addi r9, r0, -65
-	and r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -33 | addi r9, r0, -65 | addi r14, r30, 0
+	and r8, r24, r8
 	add r8, r8, r9 | addi r9, r0, 26
 	sltu r24, r8, r9
 	jalr r0, r31, 0 | win -1
@@ -69,11 +69,11 @@ isalnum:                                # @isalnum
 	win 1
 	.globl isalnum$win
 isalnum$win:
-	addi r9, r0, -65 | addi r8, r0, -33
-	and r8, r24, r8 | addi r10, r0, 10
+	addi r9, r0, -65 | addi r8, r0, -33 | addi r10, r0, 10
+	and r8, r24, r8 | addi r14, r30, 0
 	add r8, r8, r9 | addi r9, r0, 26
 	sltu r8, r8, r9 | addi r9, r0, -48
-	add r9, r24, r9 | addi r14, r30, 0
+	add r9, r24, r9
 	sltu r9, r9, r10
 	or r24, r9, r8
 	jalr r0, r31, 0 | win -1
@@ -88,10 +88,10 @@ isblank:                                # @isblank
 	win 1
 	.globl isblank$win
 isblank$win:
-	addi r8, r0, 32 | addi r9, r0, 9
+	addi r8, r0, 32 | addi r9, r0, 9 | addi r14, r30, 0
 	sub r8, r24, r8 | sub r9, r24, r9
 	sltiu r8, r8, 1 | sltiu r9, r9, 1
-	addi r14, r30, 0 | or r24, r8, r9
+	or r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end5:
 	.size	isblank, .Lfunc_end5-isblank
@@ -104,9 +104,9 @@ iscntrl:                                # @iscntrl
 	win 1
 	.globl iscntrl$win
 iscntrl$win:
-	addi r9, r0, 127 | addi r8, r0, 32
+	addi r9, r0, 127 | addi r8, r0, 32 | addi r14, r30, 0
 	sub r9, r24, r9 | sltu r8, r24, r8
-	sltiu r9, r9, 1 | addi r14, r30, 0
+	sltiu r9, r9, 1
 	or r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end6:
@@ -120,8 +120,8 @@ isgraph:                                # @isgraph
 	win 1
 	.globl isgraph$win
 isgraph$win:
-	addi r8, r0, -33 | addi r9, r0, 94
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -33 | addi r9, r0, 94 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end7:
@@ -135,8 +135,8 @@ isprint:                                # @isprint
 	win 1
 	.globl isprint$win
 isprint$win:
-	addi r8, r0, -32 | addi r9, r0, 95
-	add r8, r24, r8 | addi r14, r30, 0
+	addi r8, r0, -32 | addi r9, r0, 95 | addi r14, r30, 0
+	add r8, r24, r8
 	sltu r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end8:
@@ -150,13 +150,12 @@ ispunct:                                # @ispunct
 	win 1
 	.globl ispunct$win
 ispunct$win:
-	addi r8, r0, -127 | addi r10, r0, -94
-	add r9, r24, r8 | addi r14, r30, 0
-	addi r8, r0, 0
+	addi r8, r0, -127 | addi r10, r0, -94 | addi r14, r30, 0
+	add r9, r24, r8 | addi r8, r0, 0
 	bltu r9, r10, .LBB9_2
 # %bb.1:
-	addi r9, r0, -91 | addi r8, r0, 95
-	and r8, r24, r8 | addi r10, r0, -10
+	addi r9, r0, -91 | addi r8, r0, 95 | addi r10, r0, -10
+	and r8, r24, r8
 	add r8, r8, r9 | addi r9, r0, -26
 	sltu r8, r8, r9 | addi r9, r0, -58
 	add r9, r24, r9
@@ -176,10 +175,9 @@ isspace:                                # @isspace
 	win 1
 	.globl isspace$win
 isspace$win:
-	addi r8, r0, 32 | addi r9, r0, -9
-	sub r8, r24, r8 | add r9, r24, r9
-	addi r10, r0, 5 | sltiu r8, r8, 1
-	sltu r9, r9, r10 | addi r14, r30, 0
+	addi r8, r0, 32 | addi r9, r0, -9 | addi r10, r0, 5
+	sub r8, r24, r8 | add r9, r24, r9 | addi r14, r30, 0
+	sltiu r8, r8, 1 | sltu r9, r9, r10
 	or r24, r8, r9
 	jalr r0, r31, 0 | win -1
 .Lfunc_end10:
@@ -193,10 +191,10 @@ isxdigit:                               # @isxdigit
 	win 1
 	.globl isxdigit$win
 isxdigit$win:
-	addi r9, r0, 10 | addi r8, r0, -48
-	addi r10, r0, -65 | add r8, r24, r8
+	addi r9, r0, 10 | addi r8, r0, -48 | addi r10, r0, -65
+	add r8, r24, r8 | addi r14, r30, 0
 	sltu r8, r8, r9 | addi r9, r0, -33
-	and r9, r24, r9 | addi r14, r30, 0
+	and r9, r24, r9
 	add r9, r9, r10 | addi r10, r0, 6
 	sltu r9, r9, r10
 	or r24, r8, r9
@@ -212,9 +210,9 @@ tolower:                                # @tolower
 	win 1
 	.globl tolower$win
 tolower$win:
-	addi r8, r0, -91 | addi r9, r0, 32
+	addi r8, r0, -91 | addi r9, r0, 32 | addi r14, r30, 0
 	add r8, r24, r8 | add r9, r24, r9
-	pcmp.i p1, r8, -26, ltu | addi r14, r30, 0
+	pcmp.i p1, r8, -26, ltu
 	psel r24, r24, r9, p1
 	jalr r0, r31, 0 | win -1
 .Lfunc_end12:
@@ -228,9 +226,9 @@ toupper:                                # @toupper
 	win 1
 	.globl toupper$win
 toupper$win:
-	addi r8, r0, -123 | addi r9, r0, -32
+	addi r8, r0, -123 | addi r9, r0, -32 | addi r14, r30, 0
 	add r8, r24, r8 | add r9, r24, r9
-	pcmp.i p1, r8, -26, ltu | addi r14, r30, 0
+	pcmp.i p1, r8, -26, ltu
 	psel r24, r24, r9, p1
 	jalr r0, r31, 0 | win -1
 .Lfunc_end13:
