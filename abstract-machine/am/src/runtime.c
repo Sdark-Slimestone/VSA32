@@ -31,8 +31,10 @@ void putch(char ch) {
 
 // 由 trap.s 调用：c 指向栈上保存的 Context。
 //  - mcause==11 (ecall)：mepc += 32，r17==-1 -> EVENT_YIELD，否则 EVENT_SYSCALL
-//  - 定时器中断 (0x80000007)：调用 __vsa_timer_hook（RT-Thread tick），不进
-//    AM 事件处理；ecall/中断的上下文切换都由 user_handler 返回的新 Context* 完成
+//  - 定时器中断 (0x80000007)：若注册了 __vsa_timer_hook（RT-Thread tick），
+//    走 hook + 中断内切换；否则作为 EVENT_IRQ_TIMER 分发给 user_handler
+//    （thread-os 借此实现抢占式调度）。ecall/中断的上下文切换都由
+//    user_handler 返回的新 Context* 完成
 Context *__vsa_irq_handle(Context *c) {
   uint32_t cause = c->mcause;
   if (cause == 11u) {
@@ -46,9 +48,21 @@ Context *__vsa_irq_handle(Context *c) {
   }
   if (cause & 0x80000000u) {
     if (cause == 0x80000007u) {
-      if (__vsa_timer_hook)
+      if (__vsa_timer_hook) {
+        /* 已注册 timer hook（RT-Thread 等）：维持原路径，不向 user_handler
+         * 派发事件，避免 ev_handler 收到未处理的 EVENT_IRQ_TIMER。 */
         __vsa_timer_hook();
-      return __vsa_irq_switch(c);
+        return __vsa_irq_switch(c);
+      }
+      if (user_handler) {
+        /* 未注册 timer hook：把定时器中断交给 AM handler（抢占式调度）。 */
+        Event ev = {0};
+        ev.event = EVENT_IRQ_TIMER;
+        ev.cause = cause;
+        ev.ref = c->mepc;
+        c = user_handler(ev, c);
+      }
+      return c;
     }
     if (user_handler) {
       Event ev = {0};
