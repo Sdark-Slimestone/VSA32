@@ -32,14 +32,13 @@ for t in c_test1 c_manyargs c_varargs c_float c_float_varargs c_libc c_libc_str 
   bash run_c.sh "$SRC/$t.c" "$VSA32_BUILD/${t}_128_o0" -O0 $MODE > "$VSA32_BUILD/${t}_128_o0.log" 2>&1
   tail -3 "$VSA32_BUILD/${t}_128_o0.log"
 done
-# c_fapb is the exception: its hand-written prefetch microprogram is written
-# for a 16-entry APB FIFO, while the ISA default geometry is 8 areas x 8 deep
-# (the Python reference simulator hardcodes APB_DEPTH = 8).  So it only runs on
-# the C emulator with VSA32_APB_DEPTH=16, without the Python cross-check.
+# c_fapb's hand-written prefetch microprogram targets 8x8 rows with the default
+# 8-area x 8-deep APB FIFO, so it runs like the other tests (C emulator, and the
+# Python cross-check when $MODE is --both).
 for opt in -O1 -O0; do
   tag=$(echo "$opt" | tr -d '-')
-  echo "=== c_fapb ($opt, 128, apb-depth 16) ==="
-  VSA32_APB_DEPTH=16 bash run_c.sh "$SRC/c_fapb.c" "$VSA32_BUILD/c_fapb_128_$tag" $opt > "$VSA32_BUILD/c_fapb_128_$tag.log" 2>&1
+  echo "=== c_fapb ($opt, 128) ==="
+  bash run_c.sh "$SRC/c_fapb.c" "$VSA32_BUILD/c_fapb_128_$tag" $opt $MODE > "$VSA32_BUILD/c_fapb_128_$tag.log" 2>&1
   tail -3 "$VSA32_BUILD/c_fapb_128_$tag.log"
 done
 echo "REGRESS128 ALL PASS"

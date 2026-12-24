@@ -5,7 +5,7 @@
 #     -vsa32-prefetch-relaxed, checking the default bundles stay
 #     338645 / 656907 / 388153;
 #  2) builds c_prefetch*, c_swp3 (on/off) and c_fapb variants:
-#       micro = 16x16 row prefetch microprogram (default c_fapb)
+#       micro = 8x8 row prefetch microprogram (default c_fapb)
 #       plain = -DFAPB_PLAIN -vsa32-disable-prefetch (ordinary memory reads)
 #       auto  = -DFAPB_PLAIN -vsa32-prefetch-relaxed (auto fixed-flow stream)
 #  3) runs eval_apb_fapb.py: memory profiles sram/ysyx/psram/flash, latency
@@ -84,11 +84,11 @@ if [ "$BUILD" != "0" ]; then
     build_c test "$t" off "$VSA/tests/$t.c" "-vsa32-disable-prefetch" ""
     build_c test "$t" on "$VSA/tests/$t.c" "" ""
   done
-  # Isolated 16x16 run_2d (FAPB_AB): microprogram vs plain reads vs auto stream
+  # Isolated 8x8 run_2d (FAPB_AB): microprogram vs plain reads vs auto stream
   build_c fapb c_fapb micro "$VSA/tests/c_fapb.c" "" "-DFAPB_AB"
   build_c fapb c_fapb plain "$VSA/tests/c_fapb.c" "-vsa32-disable-prefetch" "-DFAPB_AB -DFAPB_PLAIN"
   build_c fapb c_fapb auto "$VSA/tests/c_fapb.c" "-vsa32-prefetch-relaxed" "-DFAPB_AB -DFAPB_PLAIN"
-  # Full c_fapb (16x16 + multi-area + EAP/BAP restart checks)
+  # Full c_fapb (8x8 + multi-area + EAP/BAP restart checks)
   build_c fapb c_fapb full "$VSA/tests/c_fapb.c" "" ""
   for n in test6 test7 test8; do
     bin="$VSA/test128_${n}.bin"
