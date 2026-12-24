@@ -27,16 +27,22 @@
 
 ## 关键设计
 
-1. **无窗口平铺 ABI（`-vsa32-nowin`）**：OS/内核/线程全部以平铺寄存器编译，
-   不再有 `win ±1`。参数 r8-r13、返回 r8、sp=r14、ra=r15、fp=r30；g1-g7
-   callee-saved。上下文切换 = 保存/恢复 32 个 GPR + mepc/mstatus/mcause。
-   `vliw/llvm/cpp/VSA32FrameLowering.cpp` 的 nowin 帧：先 `sp -= Alloc`（含
-   额外 16B），在 `sp+8` 存调用者 fp、`sp+12` 存 ra；尾声先恢复再 `sp += Alloc`。
-   中断陷阱帧建在当前 sp 之下，不会覆盖保存槽。
-2. **trap 入口**（`am/src/trap.s`）：trap 到 `__vsa_trap_vector`，在当前线程
-   栈上开 144B Context（gpr[32], mcause, mstatus, mepc），保存全部寄存器与
-   CSR，调用 C `__vsa_irq_handle(Context*)`，返回的 Context* 可能来自另一线程
-   （上下文切换），恢复寄存器与 mepc/mstatus 后 `mret`。
+1. **ABI**：RT-Thread 移植仍用**无窗口平铺 ABI（`-vsa32-nowin`）**：不再有
+   `win ±1`。参数 r8-r13、返回 r8、sp=r14、ra=r15、fp=r30；g1-g7 callee-saved。
+   AM kernels（`am-kernels/kernels`，含 `yield-os`/`thread-os`）默认用
+   **winpair 窗口 ABI**（`-vsa32-winpair` + `crt0_128_winpair_am.s`、`--win-pair`），
+   两者不能混链。`vliw/llvm/cpp/VSA32FrameLowering.cpp` 的 nowin 帧：先
+   `sp -= Alloc`（含额外 16B），在 `sp+8` 存调用者 fp、`sp+12` 存 ra；尾声先
+   恢复再 `sp += Alloc`。中断陷阱帧建在当前 sp 之下，不会覆盖保存槽。
+2. **trap 入口**（`am/src/trap.s`）：trap 到 `__vsa_trap_vector`（mtvec/mret
+   不改变硬件窗口号 `cw`），在当前线程栈上开 752B 帧（16B 对齐），保存
+   gpr[0..31]、mcause/mstatus/mepc（前 140B 与原布局一致）、陷阱入口的
+   `saved_cw`（`winbase`）和 SREG 8..13 旋转配置；关闭数值/谓词旋转后逐窗口
+   保存 8 个物理窗口的 `shared[0..8]`、`locals[0..7]` 与打包谓词
+   （`Context` 752B，定义见 `am/include/am.h`）。随后调用 C
+   `__vsa_irq_handle(Context*)`；返回的 Context* 可能来自另一线程，恢复全部
+   窗口、旋转配置、目标 `winbase`、GPR 与 mepc/mstatus 后 `mret`。nowin 下
+   `cw` 恒为 0，同一套保存/恢复仍然正确。
 3. **AM 事件 / 上下文切换**（`am/src/runtime.c` + `rtthread/port.c`）：
    ecall（`a7=r17=-1`）→ EVENT_YIELD → 用户 handler 返回新 Context*；
    线程内 `rt_hw_context_switch(from,to)` = 设置 from/to 指针后 `yield()`。
@@ -94,6 +100,10 @@
 - `run_ctest.sh tests/c_csr_irq.c`：双仿真器输出
   `C_CSR_IRQ PASS ticks=3 yields=2`，cycles=2075，exit 0（旧记录 2077 是
   早期版本的周期数，最新默认 C 回归与 golden 为 2075）。
+- 更新（2026-12-25，`trap.s` 扩展为全窗口上下文保存/恢复 + 752B 帧后）：
+  `run_ctest.sh am-kernels/tests/vsa32-tests/c_csr_irq.c --both` 双仿真器输出
+  仍为 `C_CSR_IRQ PASS ticks=3 yields=2`，cycles=4169（C/Python 一致），exit 0；
+  周期增加来自陷阱帧保存/恢复全部窗口的开销。
 
 ## 同步
 
@@ -205,7 +215,7 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
 
 ## 13. ysyx AM kernels 迁移（hello / typing-game / snake）
 
-- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 默认按内核选择 ABI：普通内核 winpair，`yield-os`/`thread-os` 用 flat/nowin（上下文切换只保存当前窗口，见 `am/src/trap.s`）；可用 `VSA32_WIN_PAIR=0|1` 覆盖。
+- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 所有内核默认 winpair（含 `yield-os`/`thread-os`：`am/src/trap.s` 的上下文切换已能保存/恢复全部 8 个物理寄存器窗口与旋转/谓词状态）；可用 `VSA32_WIN_PAIR=0|1` 覆盖回 nowin。
 - 顶层目标：
   ```bash
   cd ~/vsa32
@@ -236,6 +246,7 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
   ```bash
   VSA32_WIN_PAIR=0 make vsa32-fceux-char   # 或 vsa32-cpu-tests / vsa32-kernel / vsa32-c
   ```
+- `yield-os`/`thread-os` 不再单独回退 nowin：`am/src/trap.s` 在 winpair 下保存/恢复全部 8 个物理窗口与数值/谓词旋转状态（Context 752B），多任务上下文切换在窗口 ABI 下正确工作（`run_kernel.sh yield-os` 默认 winpair 输出 `ABABAB...`），运行器与顶层 Makefile 的 nowin 特例已移除。
 - 例外：RT-Thread 移植（`run_rtthread*.sh`、`run_fceux_rtos.sh`）当前仍用 `-vsa32-nowin`，因为它的上下文切换/异常入口还没接寄存器窗口状态的保存恢复；把 RT-Thread 的 context switch 接到窗 ABI 是后续工作。
 - FCEUX-AM 缓存：window 对象缓存在 `build/fceux_rtos/fceux_s_win`，nowin 缓存仍在 `fceux_s`，两者互不覆盖。
 

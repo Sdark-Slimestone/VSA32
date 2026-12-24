@@ -9,8 +9,7 @@ VSA32_BENCH            ?= $(VSA32_HOME)/am-kernels/benchmarks
 VSA32_TIMING           ?= $(VSA32_HOME)/timing
 VSA32_WIDTH            ?= 128
 VSA32_WIN_PAIR         ?= 1
-# AM kernels that context-switch need the flat/nowin ABI (see am/src/trap.s).
-VSA32_KERNEL_WIN_PAIR  ?= $(if $(filter yield-os thread-os,$(NAME)),0,$(VSA32_WIN_PAIR))
+VSA32_KERNEL_WIN_PAIR  ?= $(VSA32_WIN_PAIR)
 VSA32_TARGET_MEM       ?= off
 VSA32_PREFETCH_POLICY  ?= off
 VSA32_DISABLE_IFCOV    ?= 0

@@ -307,7 +307,7 @@ bash build_softfloat.sh
 
 ## 13. ysyx AM kernels 迁移（hello / typing-game / snake）
 
-- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 用 VSA32-128 nowin 编译运行。
+- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 用 VSA32-128 winpair 编译运行（`yield-os`/`thread-os` 也是：`trap.s` 已保存/恢复全部物理窗口与旋转/谓词状态）；`VSA32_WIN_PAIR=0` 可回退 nowin。
 - 顶层目标：
   ```bash
   cd ~/vsa32

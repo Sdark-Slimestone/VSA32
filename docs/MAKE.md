@@ -155,7 +155,7 @@ make vsa32-kernel NAME=bad-apple MAXCYCLES=3000000
 
 - 已移植 kernel：`hello`、`typing-game`、`snake`、`hell-game`、`timer-test`、`yield-os`、`thread-os`、`demo`（8 个演示子程序，`MAINARGS=1..8`：ant/galton/hanoi/life/aclock/cmatrix/donut/bf）、`slider`、`blockchain`、`litenes`、`bad-apple`。（ysyx 的 `nemu` 目录只是“在 NEMU 平台跑”的包装，不是 AM 程序，未移植。）
 - `NVBOARD=1` 开图形窗口；`MAXCYCLES` 传 `--max`；`MAINARGS` 传 `VSA32_MAINARGS`（默认等于 `NAME`）；`GAME` 仅用于 FCEUX。
-- ABI：无上下文切换的内核默认 winpair；`yield-os`/`thread-os` 默认 flat/nowin（`trap.s` 的上下文切换只保存当前窗口，winpair 下多线程会共享/覆盖调用者窗口）。可用 `VSA32_WIN_PAIR=0|1` 或 `KERNEL_WIN_PAIR`（make）覆盖。
+- ABI：所有内核（含 `yield-os`/`thread-os`）默认 winpair；AM `trap.s` 的上下文切换会保存/恢复全部 8 个物理寄存器窗口（`shared`/`locals`/谓词）及数值/谓词旋转配置（`Context` 扩展为 752B，`kcontext` 同步初始化），因此多线程在窗口 ABI 下也能正确切换。可用 `VSA32_WIN_PAIR=0|1` 或 `VSA32_KERNEL_WIN_PAIR`（make）覆盖回 nowin。
 - kernel 默认使用 host 实时时钟（`-DVSA_FCEUX_REALTIME`，AM_TIMER_UPTIME 走 RTIME 0x10100020），所以 snake 步进、typing-game FPS、bad-apple/slider/demo 动画按真实时间节奏；想回周期计时可自行去掉该宏重编。
 - 底层：`am-kernels/kernels/run_kernel.sh <name> [--nvboard] [--max N]`；支持递归 `.c/.cpp/.S`、C++ 去异常/RTTI、`.incbin`、`.set`；输出 `build/kernel_<name>/all.bin`。
 - `bad-apple` 需要先由 `jntm.mp4` 用 ffmpeg 生成 `build/video.frame`、`build/audio.pcm`（已生成；清理后可重跑 `work/port_bad_apple.py` 或见目录内 README）。
