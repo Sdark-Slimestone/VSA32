@@ -124,48 +124,51 @@ static int decode_base(uint32_t w, BIns *d) {
   }
 }
 
-// ------------------------------------------------------- P 车道解码
+// ------------------------------------------------------- 专用槽 lite 解码 (v0.19 3B+1)
 
-static int decode_p(uint32_t body, PIns *d) {
-  int tag = (int)((body >> 24) & 0xF);
-  uint32_t f = body & 0xFFFFFFu;
+// 只处理 P 类 tag 1..5（lite 快路径）；其余 tag 返回 -1 让 lite 回退
+// reference。d->tag 映射回执行段的旧编号（pcmp.r=1, pcmp.i=2, pop=3, psel=4）。
+static int decode_lite_s(uint32_t s23, PIns *d) {
+  int tag = (int)(s23 >> 19);
+  uint32_t f = s23 & 0x7FFFFu;
+  if (tag < 1 || tag > 5) return -1;
   memset(d, 0, sizeof(*d));
-  d->tag = tag;
   if (tag == 1) {   // pcmp.r
-    if (f & 0xFF) return -1;
-    d->cond = (int)((f >> 21) & 7);
-    d->pd = (int)((f >> 18) & 7);
-    d->rs1 = (int)((f >> 13) & 31);
-    d->rs2 = (int)((f >> 8) & 31);
+    if (f & 0x7u) return -1;
+    d->tag = 1;
+    d->cond = (int)((f >> 16) & 7);
+    d->pd = (int)((f >> 13) & 7);
+    d->rs1 = (int)((f >> 8) & 31);
+    d->rs2 = (int)((f >> 3) & 31);
     return 0;
   }
   if (tag == 2) {   // pcmp.i
-    if (f & 1) return -1;
-    d->cond = (int)((f >> 21) & 7);
-    d->pd = (int)((f >> 18) & 7);
-    d->rs1 = (int)((f >> 13) & 31);
-    d->imm = vsa_sext((f >> 1) & 0xFFF, 12);
+    d->tag = 2;
+    d->cond = (int)((f >> 16) & 7);
+    d->pd = (int)((f >> 13) & 7);
+    d->rs1 = (int)((f >> 8) & 31);
+    d->imm = vsa_sext(f & 0xFFu, 8);
     return 0;
   }
-  if (tag == 3) {   // pop
-    if (f & 0xFFF) return -1;
-    d->popop = (int)((f >> 21) & 7);
-    if (d->popop == 7) return -1;
-    d->pd = (int)((f >> 18) & 7);
-    d->ps1 = (int)((f >> 15) & 7);
-    d->ps2 = (int)((f >> 12) & 7);
+  if (tag == 3 || tag == 4) {  // psel / psel_n
+    if (f & 1u) return -1;
+    d->tag = 4;
+    d->pd = (int)((f >> 16) & 7);
+    d->rs1 = (int)((f >> 11) & 31);
+    d->rs2 = (int)((f >> 6) & 31);
+    d->rd = (int)((f >> 1) & 31);
+    d->inv = (tag == 4);
     return 0;
   }
-  if (tag == 4) {   // psel
-    if (f & 0x1F) return -1;
-    d->pd = (int)((f >> 21) & 7);
-    d->inv = (int)((f >> 20) & 1);
-    d->rs1 = (int)((f >> 15) & 31);
-    d->rs2 = (int)((f >> 10) & 31);
-    d->rd = (int)((f >> 5) & 31);
-    return 0;
-  }
-  return -1;
+  // tag == 5: pop
+  if (f & 0x7Fu) return -1;
+  d->tag = 3;
+  d->popop = (int)((f >> 16) & 7);
+  if (d->popop == 7) return -1;
+  d->pd = (int)((f >> 13) & 7);
+  d->ps1 = (int)((f >> 10) & 7);
+  d->ps2 = (int)((f >> 7) & 7);
+  return 0;
 }
 
 

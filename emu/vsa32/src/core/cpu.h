@@ -105,8 +105,8 @@ extern int vsa_mem_stall;   // --mem-stall N (default 0 = baseline timing)
 // VSA32-128 fixed 16B package layout.
 extern int vsa_width;           // always 128
 extern int vsa_bsz;             // 32 or 16 bytes per package
-extern int vsa_nb, vsa_np, vsa_nx;
-extern int vsa_p_off, vsa_x_off, vsa_l_off, vsa_l_bits;
+extern int vsa_nb;
+extern int vsa_s_off, vsa_s_bits;   // v0.19: dedicated slot [127:105]
 extern uint32_t vsa_pc_inc, vsa_pc_mask;
 extern int vsa_apb_areas;
 extern int vsa_apb_depth;
@@ -127,7 +127,7 @@ int load_program(const char *filename, uint32_t base_addr);
 
 // 执行 1 个 bundle（返回 0 继续，1 停机/终止）
 int isa_exec_once(void);
-int lite_exec_once(void);   // --lite lightweight interpreter (falls back for X/SYS)
+int lite_exec_once(void);   // --lite lightweight interpreter (falls back for non-fast dedicated-slot ops / traps)
 
 // 内存（平坦 32-bit，小端）
 uint32_t mem_read(uint32_t addr, int len);
