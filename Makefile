@@ -9,6 +9,8 @@ VSA32_BENCH            ?= $(VSA32_HOME)/am-kernels/benchmarks
 VSA32_TIMING           ?= $(VSA32_HOME)/timing
 VSA32_WIDTH            ?= 128
 VSA32_WIN_PAIR         ?= 1
+# AM kernels that context-switch need the flat/nowin ABI (see am/src/trap.s).
+VSA32_KERNEL_WIN_PAIR  ?= $(if $(filter yield-os thread-os,$(NAME)),0,$(VSA32_WIN_PAIR))
 VSA32_TARGET_MEM       ?= off
 VSA32_PREFETCH_POLICY  ?= off
 VSA32_DISABLE_IFCOV    ?= 0
@@ -129,7 +131,7 @@ vsa32-fceux-char:
 vsa32-kernel:
 	@test -n "$(NAME)" || { echo "用法: make vsa32-kernel NAME=hello|typing-game|snake [NVBOARD=1]"; exit 1; }
 	@args="$(NAME)"; [ "$(NVBOARD)" = "1" ] && args="$$args --nvboard"; [ -n "$(MAXCYCLES)" ] && args="$$args --max $(MAXCYCLES)"; \
-	 MAINARGS="$(MAINARGS)" $(VSA32_ENV) VSA32_NVBOARD=$(NVBOARD) bash "$(VSA32_HOME)/am-kernels/kernels/run_kernel.sh" $$args
+	 MAINARGS="$(MAINARGS)" $(VSA32_ENV) VSA32_NVBOARD=$(NVBOARD) VSA32_WIN_PAIR=$(VSA32_KERNEL_WIN_PAIR) bash "$(VSA32_HOME)/am-kernels/kernels/run_kernel.sh" $$args
 
 vsa32-clean:
 	@if [ "$(VSA32_BUILD)" = "/" ] || [ "$(VSA32_BUILD)" = "/home/sdark" ] || [ -z "$(VSA32_BUILD)" ]; then \

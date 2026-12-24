@@ -205,7 +205,7 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
 
 ## 13. ysyx AM kernels 迁移（hello / typing-game / snake）
 
-- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 用 VSA32-128 nowin 编译运行。
+- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 默认按内核选择 ABI：普通内核 winpair，`yield-os`/`thread-os` 用 flat/nowin（上下文切换只保存当前窗口，见 `am/src/trap.s`）；可用 `VSA32_WIN_PAIR=0|1` 覆盖。
 - 顶层目标：
   ```bash
   cd ~/vsa32
