@@ -72,7 +72,8 @@ sw i6, 128(o0)
 sw i7, 132(o0) | srwr winbase, o1
 srrd o0, vwin_sp
 sw i0, 72(o0) | addi o1, g0, 1
-sw i1, 76(o0) | psel o2, o1, g0, p1 | psel o3, o1, g0, p2
+sw i1, 76(o0) | psel o2, o1, g0, p1
+psel o3, o1, g0, p2
 sw i2, 80(o0)
 sw i3, 84(o0)
 sw i4, 88(o0)
@@ -88,7 +89,7 @@ sb o3, 69(o0)
 sb o2, 70(o0) | srrd o2, rot_num_base
 sw o2, 136(o0) | srrd o2, rot_num_size
 sw o2, 140(o0) | srrd o2, rot_num_cur
-addi o3, g0, 0 | addi o4, g0, 8 | sw o2, 144(o0)
+B1: addi o3, g0, 0 | B2: addi o4, g0, 8 | B0: sw o2, 144(o0)
 srwr rot_num_base, o3
 srwr rot_num_size, o4
 srwr rot_num_cur, o3
@@ -138,7 +139,7 @@ lw o2, 140(o0)
 srwr rot_num_size, o2
 lw o2, 144(o0)
 srwr rot_num_cur, o2
-addi o1, g0, 7 | lb o2, 64(o0) | lw i0, 72(o0)
+B2: addi o1, g0, 7 | B0: lb o2, 64(o0) | B1: lw i0, 72(o0)
 lw i1, 76(o0) | lw i2, 80(o0) | pcmp.r p1, o2, g0, ne
 lb o2, 65(o0) | lw i3, 84(o0)
 lw i4, 88(o0) | lw i5, 92(o0) | pcmp.r p2, o2, g0, ne
@@ -147,7 +148,8 @@ lw i7, 100(o0) | pcmp.r p3, o2, g0, ne | lb o2, 67(o0)
 pcmp.r p4, o2, g0, ne | lb o2, 68(o0)
 pcmp.r p5, o2, g0, ne | lb o2, 69(o0)
 pcmp.r p6, o2, g0, ne | lb o2, 70(o0)
-pcmp.r p7, o2, g0, ne | srwr winbase, o1
+pcmp.r p7, o2, g0, ne
+srwr winbase, o1
 srrd o0, vwin_sp
 lw o1, 104(o0)
 addi i0, o1, 0 | lw o1, 108(o0)

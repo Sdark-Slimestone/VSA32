@@ -81,7 +81,12 @@ ok4:
     li   g3, 0x33
     mv   l1, g3
 # taken branch bundle + rot num_t(2): cur 2->3
-    B0: jal g0, br6 ? p1 | X0: rot 2
+# (3B+1: a guarded B cannot share the dedicated slot with ROT, so the
+#  condition is re-expressed as an unguarded conditional branch; g1==g2
+#  (both 1, set here) is true => branch taken, rot num_t advances cur)
+    li   g1, 1
+    li   g2, 1
+    B0: beq g1, g2, br6 | X0: rot 2
     X0: sys 5
 br6:
     li   g4, 0x33
@@ -97,7 +102,9 @@ ok5:
     li   g4, 5
     pcmp.r p7, g3, g4, lt
 # not-taken branch bundle + rot num_f(1): cur 3->4
-    B0: jal g0, br_bad ? p7 | X0: rot 1
+# (guarded jal + dedicated slot is illegal in 3B+1; blt g3,g4 with
+#  g3==g4==5 is false => not taken, same condition as p7)
+    B0: blt g3, g4, br_bad | X0: rot 1
     li   g4, 0x44
     pcmp.r p2, l0, g4, eq
     B0: jal g0, ok6 ? p2

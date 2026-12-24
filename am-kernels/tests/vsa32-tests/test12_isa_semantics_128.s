@@ -45,7 +45,8 @@ _start:
     # ---------- guard-false B lane: skipped, no write ----------
     addi g3, g0, 0x11
     addi g4, g0, 0x22
-    B0: addi g3, g0, 0x33 ? !p1 | B1: addi g4, g0, 0x44
+    pcmp.r p2, g0, g0, ne
+    B0: addi g3, g0, 0x33 ? p2 | B1: addi g4, g0, 0x44
     addi g5, g0, 0x11
     bne g3, g5, fail
     addi g5, g0, 0x44
