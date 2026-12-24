@@ -1,4 +1,4 @@
-# VSA32 指令集手册（v0.16，含 SETROT）
+# VSA32 指令集手册（v0.19，3B + 专用槽）
 
 本文档描述当前 `~/vsa32` 工程中实现的 VSA32 指令集、编码、寄存器、异常与平台约定。
 参考实现：`tools/vsa.py`（汇编器/参考仿真器）、`emu/vsa32`（C 仿真器）、LLVM `VSA32` 后端（`llc`）。
@@ -6,10 +6,10 @@
 ## 1. 概述
 
 - 32 位通用寄存器、32 位地址空间、32 位定长指令字。
-- 指令以 **bundle（包）** 为单位执行，固定 **128 位**包宽：16 字节/包，2 个 B 车道 + 1 个 P 车道 + 1 个 X 车道。
+- 指令以 **bundle（包）** 为单位执行，固定 **128 位**包宽：16 字节/包，3 个 B 槽 + 1 个 23 位专用槽（P/X 合一）。
 - 字节序：小端。PC 以 16 字节包对齐；`JAL`/分支目标按 `vsa_pc_mask` 对齐。
 - 包内所有车道按 **先把结果写到 next 状态、包末统一提交** 的语义执行；同步异常取消整包；中断在包边界采样。
-- 版本号：v0.16 在 v0.15 基础上新增 X 车道 `SETROT`（tag 13）；`SRWR/SRRD` 访问旋转 SREG 的旧路径继续保留以兼容运行库/虚拟窗口 handler/旧二进制。
+- 版本号：v0.16 在 v0.15 基础上新增 X 车道 `SETROT`（tag 13），v0.19 起 `SETROT` 为专用槽 tag 15；`SRWR/SRRD` 访问旋转 SREG 的旧路径继续保留以兼容运行库/虚拟窗口 handler/旧二进制。
 
 ## 2. 包格式
 
@@ -17,21 +17,22 @@
 
 | 位域 | 内容 |
 |---|---|
-| [35:0] | B0：低 32 位 B 指令，[35:32] guard |
-| [71:36] | B1：低 32 位 B 指令，[71:68] guard |
-| [99:72] | P0：28 位 P 车道 |
-| [119:100] | X0：20 位 X 车道 |
-| [127:120] | L 字段（8 位，必须为 0） |
+| `[34:0]` | B0：指令 `[31:0]`，guard `[34:32]` |
+| `[69:35]` | B1：指令 `[66:35]`，guard `[69:67]` |
+| `[104:70]` | B2：指令 `[101:70]`，guard `[104:102]` |
+| `[127:105]` | 专用槽：tag `[127:124]`（4 位）+ 字段 `f[123:105]`（19 位，`f[i]` 对应包 bit `105+i`） |
+
+三个 B 槽按 35 位步长紧排（B0 从 bit0、B1 从 bit35、B2 从 bit70 起），无 L 字段、无槽间保留位；专用槽恒占高 23 位。
 
 ### 2.2 规则与限制
 
-- B 车道固定分工（v0.17）：**B0 全功能**（ALU、load/store、MUL/DIV、branch/JAL/JALR、0x73 SYSTEM/CSR）；**B1 只允许 ALU、load/store、guard**，禁止 MUL/DIV、控制转移和 0x73 SYSTEM/CSR。违反槽位角色触发 ILLEGAL trap 3，EINFO=0xC0+lane（lane 1）。
-- B 车道资源：每个包最多 1 条控制转移，最多 2 条访存，最多 1 条乘法/除法类指令；这些资源限制与槽位角色限制同时生效。
-- X 车道：每个包最多 1 条控制类 X 指令（含 `WIN/WAIT/SYS/ERET/SRRD/SRWR/ROT/SETROT/BAP/EAP`）；APB 类（`MOVA/PFSTRM/PFEND`）最多 2 条。
-- `WIN` 默认独占包；win-pair 模式下只允许精确的 `jal r15,target | win 1` 和 `jalr r0,r31,0 | win -1` 两种组合（均无 guard、其余槽为空）。`BAP/EAP` 必须独占包。
-- `B` 车道 `0x73` SYSTEM/CSR 指令必须独占包（任何 guard 下的非空槽都算占位）。
-- guard 取 0 表示无条件执行；否则为 `p1..p7`（bit3 可置 1 表示取反）。guard 为假的 B 车道相当于空槽；分支 guard 为假按 not-taken 处理。
-- L 字段非 0、非法编码、资源超限均由仿真器按异常处理（旧式 trap 或 RISC-V 风格 trap，取决于入口配置）。
+- B 槽位角色（v0.19）：**B0 全功能**（ALU-R/I、load/store、MUL/DIV、branch/JAL/JALR、0x73 SYSTEM/CSR）；**B1 只允许 ALU-R/I（不含 M 组）、load/store、guard**，禁止控制转移（opcode 5/6/7）、0x73 SYSTEM/CSR 和 M 组乘除；**B2 只允许 ALU-R/I（不含 M 组）和 guard**（在 B1 基础上再禁 load/store）。角色违规触发 ILLEGAL trap 3，`EINFO = 0xC0 + lane`（B1→0xC1，B2→0xC2）。
+- 每包资源：不再有每包资源计数上限；槽位角色即约束（控制转移与 M 组只能出现在 B0，访存只能在 B0/B1）。
+- 专用槽每包至多 1 条指令（P 类与 X 类共用同一槽与 4 位 tag 空间），不存在 APB 多占；P 类与 X 类不可同包。
+- 独占：`WIN`、`BAP`、`EAP` 必须独占包；`0x73` SYSTEM/CSR 必须独占包且只能放在 B0。winpair 例外仅两条：`B0: jal r15,target` + `win 1` 或 `B0: jalr r0,r31,0` + `win -1`，要求 B0 无 guard、B1/B2 的 guard 也为 0 且其余槽全空（`raw_slots==2`）。`WAIT` 不独占；`SYS`/`ERET` 不独占但不得与 B 控制流同包（EINFO 0x31）。
+- 物理槽判定：B 槽以 `word[6:0]≠0`、专用槽以 `tag≠0` 计占位，与 guard 真假无关；`raw_slots = (word[6:0]≠0 的 B 槽数) + (专用槽 tag≠0 ? 1 : 0)`。物理空槽为 B 槽 `word[6:0]==0`、专用槽 `tag==0`（且 `f` 必须为 0，tag=0 但 f≠0 非法报 EINFO 0x20）。执行语义空：guard 为假的 B 槽不解码、不检查非法编码、不读操作数、无副作用，但在独占包判定上仍占物理槽位；独占包与带 guard 的 B 槽判定都按物理字段/物理槽计数。
+- guard：3 位谓词号，取 0 表示无条件（`? p0` 等价 0），1..7 表示谓词 `p1..p7`；取消 bit3 取反位（`? !pN` 汇编报错）。guard 为假的 B 槽只是执行语义上跳过，仍占物理槽位；带非零 guard 的 B 槽不得与专用槽同包，EINFO 0x50。
+- 非法编码、槽位角色违规、guard 与专用槽同包、独占包违规均触发非法指令 trap 3（L 字段已删除，无槽间保留位）。
 
 ## 3. 寄存器与特殊状态
 
@@ -48,16 +49,16 @@
 | `i0..i7` / `r24..r31` | 当前窗口输入：`shared[cw][0..7]` |
 
 - 硬件窗口总数默认 8：用户窗口 `0..6`，窗口 `7` 保留给异常处理程序；`cw` 为当前窗口号。
-- 仿真器扩展：`--windows N` / `VSA32_WINDOWS=N`（8..16，默认 8），用户窗口为 `0..N-2`，`N-1` 为陷阱窗。`--lite` 只快路径执行 B/P，其余 X/异常自动回退旧解释器。
+- 仿真器扩展：`--windows N` / `VSA32_WINDOWS=N`（8..16，默认 8），用户窗口为 `0..N-2`，`N-1` 为陷阱窗。`--lite` 快路径执行 B 槽与专用槽 P 类（含 WIN/WAIT），其余专用槽指令/异常自动回退旧解释器。
 - 虚拟窗口（`sreg[7]=vwin_depth != 0` 时）：`WIN +/-1` 不直接改 `cw`，产生 cause 6 虚拟窗口 trap；运行时 handler 在窗口 7 把当前窗口的 locals/谓词/o/i/旋转配置保存到 `0x87F00000` 向下 160B 帧栈，支持 1024 层。
 - `WIN 0` 无效果。窗口上溢/下溢在硬件模式下分别产生 cause 1 / cause 2。
 
 ### 3.2 谓词寄存器
 
 - 谓词 `p0..p7`：`p0` 恒 1；每个硬件窗口有独立的 8 位 `pbank[cw]`（v0.18 缩减）。
-- 谓词旋转通过 `sreg[11..13]`（base/size/cur）映射 `p1..p7` 到 32 位谓词 bank 的位下标：
+- 谓词旋转通过 `sreg[11..13]`（base/size/cur）映射 `p1..p7` 到 8 位谓词 bank 的位下标：
   `bit = base + ((p - 1 + cur) mod size)`。
-- 合法旋转配置（v0.18）：数值/谓词都只支持 `base=0, size=8, cur<8`；每窗 8 个 local 槽、8-bit 谓词 bank。`SETROT` 仍可写 16/32 等旧编码，但硬件按无效配置处理（旋转关闭、恒等映射、ROT 不推进，不 trap）。
+- 合法旋转配置：数值/谓词都只支持 `base=0`；`SETROT` 只能编码 `base=0`、`size∈{0,8}`；`size=0` 时 `cur` 必须为 0（旧 16/32 配置不再可编码，违反按专用槽非法指令 trap）。每窗 8 个 local 槽、8-bit 谓词 bank；`size=8` 时 `cur<8`。
 
 ### 3.3 特殊寄存器（SREG，8 位编号）
 
@@ -77,7 +78,7 @@
 | 11..13 | ROT_PRED_BASE/SIZE/CUR | 谓词旋转配置 |
 | 14 | VWIN_SP | 虚拟窗口帧栈指针 |
 | 15..63 | 保留 | 读 0，写忽略 |
-| 64+4*a+0..3 | APB 区 a 的 BASE/STRIDE/COUNT/CTRL | 默认 a=0..7（8 区）；预取流配置 |
+| 64+4*a+0..3 | APB 区 a 的 BASE/STRIDE/COUNT/CTRL | 默认 a=0..7（8 区）；区域号在指令中为 3 位（0..7）；预取流配置 |
 | 192..199 | AAU_STATUS[a] | 默认 a=0..7；只读，bit0 active / bit1 done / bit2 err |
 | 224..255 | 保留 | 读 0，写忽略 |
 
@@ -92,9 +93,10 @@
 
 ### 4.1 B 车道（32 位）
 
-**槽位角色（v0.17）**：B0 为全功能槽；B1 为轻量槽，只允许 ALU（含移位/逻辑/立即数，不含 M 组乘除）、load/store 和 guard；控制转移（BRANCH/JAL/JALR）与 MUL/DIV 只能出现在 B0。`0x73` SYSTEM/CSR 仍须独占整个包，且只能放在 B0。非法槽位角色触发 trap cause 3，EINFO = 0xC0 + lane。
-- B0：ALU-R/I、LOAD/STORE、BRANCH/JAL/JALR、MUL/DIV、SYSTEM(独占)
-- B1..：ALU-R/I（不含 M 组）、LOAD/STORE、guard
+**槽位角色（v0.19）**：非法槽位角色触发 trap cause 3，EINFO = 0xC0 + lane（B1→0xC1，B2→0xC2）。
+- B0：全功能——ALU-R/I、LOAD/STORE、BRANCH/JAL/JALR、MUL/DIV、`0x73` SYSTEM/CSR(独占整包)
+- B1：ALU-R/I（不含 M 组）、LOAD/STORE、guard；禁止控制转移（opcode 5/6/7）、`0x73` 和 M 组乘除
+- B2：ALU-R/I（不含 M 组）、guard；在 B1 基础上再禁 load/store
 
 B 指令采用与 RV32I/M 相同的字段位置：`opcode[6:0] | rd[11:7] | funct3[14:12] | rs1[19:15] | rs2[24:20] | funct7[31:25]`（立即数按各格式）。VSA32 使用自定义主 opcode：
 
@@ -114,58 +116,49 @@ B 指令采用与 RV32I/M 相同的字段位置：`opcode[6:0] | rd[11:7] | func
 - 访存支持非对齐标量访问；不支持的 funct3/funct7 编码判非法。
 - 带 guard 的写回类指令是编译器 if-conversion 生成的 guarded 变体：guard 为假则不写 rd、不访存、不产生分支跳转。
 
-### 4.2 P 车道（28 位）
+### 4.2 专用槽编码（tag [127:124]、f [123:105]）
 
-P 车道：`tag[27:24]` + `f[23:0]`。
+专用槽占 23 位：`tag[127:124]`（4 位）+ `f[123:105]`（19 位，`f[i]` 对应包 bit `105+i`）。每包至多 1 条专用槽指令；P 类（tag 1..5）与 X 类（tag 6..15）共用同一槽与 4 位 tag 空间，不可同包；物理空槽为 `tag==0` 且 `f==0`。
 
-| tag | 指令 | f 字段 |
+| tag | 指令与编码（f 字段） | 保留位/非法 |
 |---|---|---|
-| 1 | pcmp.r | 保留低 8 位为 0；`cond[23:21]`、`pd[20:18]`、`rs1[17:13]`、`rs2[12:8]` |
-| 2 | pcmp.i | 低 1 位为 0；`cond[23:21]`、`pd[20:18]`、`rs1[17:13]`、`imm[12:1]`（12 位有符号） |
-| 3 | pop | 低 12 位为 0；`popop[23:21]`、`pd[20:18]`、`ps1[17:15]`、`ps2[14:12]` |
-| 4 | psel | 低 5 位为 0；`pd[23:21]`、`inv[20]`、`rs1[19:15]`、`rs2[14:10]`、`rd[9:5]` |
+| 1 | `pcmp.r`：`cond=f[18:16]`、`pd=f[15:13]`、`rs1=f[12:8]`、`rs2=f[7:3]` | `f&7` 须为 0（EINFO 0x10） |
+| 2 | `pcmp.i`：`cond=f[18:16]`、`pd=f[15:13]`、`rs1=f[12:8]`、`imm=f[7:0]`（8 位有符号 −128..127） | 全部 19 位占用 |
+| 3 | `psel`（inv=0）：`pd=f[18:16]`、`rs1=f[15:11]`、`rs2=f[10:6]`、`rd=f[5:1]` | `f[0]` 须为 0（0x10） |
+| 4 | `psel_n`（inv=1，即 `psel rd,rs1,rs2,!pN`）：字段同 tag 3 | `f[0]` 须为 0（0x10） |
+| 5 | `pop`（andp/orp/xorp/notp/movp/andnp/ornp）：`popop=f[18:16]`（0..6）、`pd=f[15:13]`、`ps1=f[12:10]`、`ps2=f[9:7]` | `f&0x7F` 须为 0，`popop=7` 非法（0x10） |
+| 6 | `win d`：`winc=f[1:0]`（0→0，1→+1，3→−1） | `f>>2` 须为 0，`winc=2` 非法（0x20） |
+| 7 | `wait`：`mask=f[3:0]` | `f>>4` 须为 0（0x20） |
+| 8 | `sys`：`code=f[11:0]`（12 位 0..4095） | `f>>12` 须为 0（0x20） |
+| 9 | `eret`（`sub=f[18]=0`）/ `eap`（`sub=f[18]=1`）共用 tag | `f&0x3FFFF` 须为 0（0x20） |
+| 10 | `srrd rd,sreg`（`sub=0`）/ `srwr sreg,rs1`（`sub=1`）：`sub=f[18]`、`reg=f[17:13]`、`sreg=f[12:5]` | `f&0x1F` 须为 0（0x20） |
+| 11 | `mova rd,area,sx`：`rd=f[18:14]`、`area=f[13:11]`（3 位 0..7）、`sx=f[10]` | `f&0x3FF` 须为 0（0x20） |
+| 12 | `pfstrm`（`sub=0`）/`pfend`（`sub=1`）：`sub=f[18]`、`area=f[2:0]`（0..7） | `f&0x3FFF8` 须为 0（0x20） |
+| 13 | `rot flags`：`flags=f[3:0]` | `f>>4` 须为 0（0x20） |
+| 14 | `bap rs1`：`rs1=f[18:14]` | `f&0x3FFF` 须为 0（0x20） |
+| 15 | `setrot`：`f[7]=n_en`、`f[6:4]=ncur`、`f[3]=p_en`、`f[2:0]=pcur` | `f>>8` 须为 0 且满足 cur 约束（0x20） |
 
-- 条件码 `cond`：0=EQ，1=NE，4=LT，5=GE，6=LTU，7=GEU（2/3 保留）。
-- `popop`：0=AND，1=OR，2=XOR，3=NOT(ps1)，4=MOV(ps1)，5=ps1&!ps2，6=ps1|!ps2，7 非法。
-- `psel`：`p = pred_read(pd) ^ inv`；`rd = p ? rs1 : rs2`。`PSEL_N` 即 `inv=1`。
-- 伪指令/助记符：`andp/orp/xorp/andnp/ornp/notp/movp` 映射到对应 `pop` 编码。
+- 条件码 `cond`：0=EQ，1=NE，4=LT，5=GE，6=LTU，7=GEU（2/3 保留，编码为 2/3 报 0x10）。
+- `popop`：0=AND，1=OR，2=XOR，3=NOT(ps1)，4=MOV(ps1)，5=ps1&!ps2，6=ps1|!ps2，7 非法。`andp/orp/xorp/andnp/ornp/notp/movp` 为对应伪指令/助记符。
+- `psel`：`p = pred_read(pd) ^ inv`；`rd = p ? rs1 : rs2`。`inv` 由 tag 区分（tag 3=0，tag 4=1），`psel_n` 即 `inv=1`。
+- `win`：`cw += winc`（仅 0/+1/−1）；`wait` 为包级顺序屏障（mask 位：ALL/ST/LD/PF，参考模型无额外周期）；`sys` 为旧式退出/调用（`TRAPVEC=0` 时停机，exit=code）；`eret` 从 `TRAPVEC` 旧式陷阱返回并恢复 `cw`。
+- `srrd/srwr` 读写 8 位编号 SREG（区域号在指令中为 3 位 0..7）；`mova` 从 APB 区队列取数；`pfstrm/pfend` 启停固定预取流；`bap` 从 `rs1` 启动 AAU 微程序、`eap` 停止 AAU。
+- `rot`：flags 位含义 bit0=数值(not taken)、bit1=数值(taken)、bit2=谓词(not taken)、bit3=谓词(taken)。
 
-### 4.3 X 车道（20 位）
+#### SETROT（专用槽 tag 15）
 
-X 车道：`tag[19:16]` + `f[15:0]`。
-
-| tag | 指令 | f 编码与语义 |
-|---|---|---|
-| 1 | WIN | `f[3:0]=0`，`imm[11:0] = sext(f[15:4])`；`cw += imm` |
-| 2 | WAIT | `f[15:4]=0`，`mask=f[3:0]`；功能模型中为顺序屏障 no-op |
-| 3 | SYS | `f[15:12]=0`，`code=f[11:0]`；旧式退出/调用（`TRAPVEC=0` 时停机，exit=code） |
-| 4 | ERET | `f=0`；从 `TRAPVEC` 旧式陷阱返回，恢复 `cw` |
-| 5 | SRRD | `f[2:0]=0`，`rd=f[15:11]`，`sreg=f[10:3]`；读 SREG |
-| 6 | SRWR | `f[2:0]=0`，`rs1=f[15:11]`，`sreg=f[10:3]`；写 SREG |
-| 7 | MOVA | `f[4:0]=0`，`rd=f[15:11]`，`area=f[10:6]`，`sx=f[5]`；从 APB 队列取数 |
-| 8 | PFSTRM | `f[15:5]=0`，`area=f[4:0]`；启动固定预取流 |
-| 9 | PFEND | `f[15:5]=0`，`area=f[4:0]`；停止固定预取流 |
-| 10 | ROT | `f[3:0]=flags`，`f[15:4]=0`；flags 位含义：bit0=数值(not taken)，bit1=数值(taken)，bit2=谓词(not taken)，bit3=谓词(taken) |
-| 11 | BAP | `f[10:0]=0`，`rs1=f[15:11]`；从 `rs1` 启动 AAU 微程序（必须独占包） |
-| 12 | EAP | `f=0`；停止 AAU |
-| 13 | **SETROT** | 见下节；一次写入 6 个旋转配置 SREG |
-
-#### SETROT（v0.16 新增，tag 13）
-
-`SETROT` 仍占 20 位 X 槽，`f[15:0]` 全部用于配置：
+`SETROT` 只使用 `f[7:0]`：
 
 | 位域 | 含义 |
 |---|---|
-| `f[0]` | 数值 base：0→0，1→8 |
-| `f[2:1]` | 数值 size 编码：0=0（关闭旋转），1=8，2=16，3=非法 |
-| `f[6:3]` | 数值 cur（4 位，0..15） |
-| `f[8:7]` | 谓词 base 编码：0..3 → 0/8/16/24 |
-| `f[10:9]` | 谓词 size 编码：0=0（关闭旋转），1=8，2=16，3=32 |
-| `f[15:11]` | 谓词 cur（5 位，0..31） |
+| `f[7]` | 数值使能 `n_en`：`size = 8·n_en`（0 或 8） |
+| `f[6:4]` | 数值 cur `ncur`（0..7） |
+| `f[3]` | 谓词使能 `p_en`：`size = 8·p_en`（0 或 8） |
+| `f[2:0]` | 谓词 cur `pcur`（0..7） |
 
-- 语义（包提交时原子写入）：`sreg[8]=num_base, sreg[9]=num_size, sreg[10]=num_cur, sreg[11]=pred_base, sreg[12]=pred_size, sreg[13]=pred_cur`。
-- 合法性：当 size=0 时 cur 必须为 0；当 size>0 时 `base+size` 不得超过 16（数值）/32（谓词）且 `cur < size`；否则按非法 X 指令 trap。
-- 汇编语法：`setrot <nbase>, <nsize>, <ncur>, <pbase>, <psize>, <pcur>`，例如：
+- `f[18:8]` 必须为 0；数值/谓词 base 恒为 0。`SETROT` 只能编码 `base=0`、`size∈{0,8}`；`size=0` 时 `cur` 必须为 0（旧 16/32 配置不再可编码）；违反按专用槽非法指令 trap，EINFO=0x20。
+- 语义（包提交时原子写入）：`sreg[8]=0, sreg[9]=8·n_en, sreg[10]=ncur, sreg[11]=0, sreg[12]=8·p_en, sreg[13]=pcur`。
+- 汇编语法：`setrot <nbase>, <nsize>, <ncur>, <pbase>, <psize>, <pcur>`，base 必须为 0、size 只能为 0 或 8、size=0 时 cur=0；例如：
   ```text
   setrot 0, 8, 0, 0, 8, 0
   setrot 0, 0, 0, 0, 0, 0    # 全部关闭（复位）
@@ -179,21 +172,21 @@ X 车道：`tag[19:16]` + `f[15:0]`。
 - 若 `rot_pred_valid` 合法且对应 flag 有效，则 `sreg[13] = (sreg[13] + 1) mod sreg[12]`。
 - 非法配置时不 trap，对应旋转关闭（恒等映射）且 CUR 不推进。
 
-### 4.4 汇编语法与伪指令
+### 4.3 汇编语法与伪指令
 
-- 显式包：同行用 `|` 分隔，可带车道前缀 `B0:`/`B1:`/`P0:`/`X0:`；也可以用 `{ ... }` 跨行写一个包。
-- guard：B 指令后加 `? p1` 或 `? !p1`。
+- 显式包：同行用 `|` 分隔，前缀 `B0:`/`B1:`/`B2:` + `P0:` 或 `X0:`（同一专用槽，二者不可同包）；也可以用 `{ ... }` 跨行写一个包。
+- guard：B 指令后加 `instr ? p1`（`p0` 等价无条件，取消 `!pN` 取反；`? !pN` 汇编报错）。
 - `--pack` 模式：一行一条标量指令，由汇编器贪心装箱；C/benchmark 流程由 `llc` 直接输出显式包，不经过 `--pack`。
 - 常见伪指令/别名：`li/la/call/ret/j/fence/jalwp/retwp`；`pseudo li/la` 可能展开为多条；`sign-ext`/数据段指令 `.section/.data/.rodata/.bss/.byte/.short/.word/.long/.quad/.zero/.space/.ascii/.asciz/.string/.p2align`。
 - 长分支/长调用超出范围时，汇编器/后端会改用反向条件分支 + 跳转或 `auipc_hi/addi_lo` 松弛；winpair 的直接调用使用 `$win` 入口标记。
 
 ## 5. 执行模型
 
-- 每个 bundle 先读取旧状态 `old`，在 `next` 上按 **B 车道（B0..B1）→ P 车道（P0）→ X 车道（X0）** 顺序执行；同包内读操作一律读 `old`，写操作写 `next`，包末原子提交。
+- 每个 bundle 先读取旧状态 `old`，在 `next` 上按 **B 槽（B0→B1→B2）→ 专用槽（P 类或 X 类，至多一条）** 顺序执行；同包内读操作一律读 `old`，写操作写 `next`，包末原子提交。
 - 控制流：顺序 `nextpc = pc + 16`；分支/JAL/JALR 目标按 `vsa_pc_mask` 对齐。
 - 同步异常在包末精确提交：任一车道出错则整包取消（普通内存写延迟到包末提交，故不会被取消的包写出；MMIO 写也延迟）。中断在 bundle 边界采样，优先于该包的同步异常。
 - 旧式 trap（`TRAPVEC`）用于 `SYS` 退出、虚拟窗口 handler、APB 错误/数据缺失等；RISC-V 风格异常（`mtvec`）用于 `0x73` CSR/ECALL/EBREAK/MRET、非法指令等；两者共享部分 cause 编码。
-- 主要旧式 trap：cause 1=窗口上溢，2=窗口下溢，3=非法编码/结构（EINFO 见测试），4=预取数据缺失（EINFO=area），5=预取/AAU 错误（area），6=虚拟窗口推进（EINFO=±1）。
+- 主要旧式 trap：cause 1=窗口上溢，2=窗口下溢，3=非法编码/结构（EINFO：0/1/2=B0/B1/B2 解码失败；0x10/0x20=专用槽非法；0x31=SYS/ERET 与 B 控制流冲突；0x41/0x4B/0x4C=WIN/BAP/EAP 独占违规；0x50=带 guard 的 B 与专用槽同包；0x73=0x73 非独占；0xC1/0xC2=B1/B2 角色违规），4=预取数据缺失（EINFO=area），5=预取/AAU 错误（area），6=虚拟窗口推进（EINFO=±1）。
 - 内存访问：
   - RAM：`0x80000000..0x87FFFFFF`（128 MiB），支持非对齐标量访问。
   - CLINT：`0x02000000..0x0200C000`；`mtimecmp=0x02004000`，`mtime=0x0200BFF8`。
@@ -202,7 +195,7 @@ X 车道：`tag[19:16]` + `f[15:0]`。
   - RTIME：`0x10100020..0x10100030`，host 单调时钟微秒（+0 锁存，64 位小端）。
   - GPU：帧缓冲 `0x30000000..0x3012C000`（640×480 RGB32），控制窗口 `0x30200000..0x30200040`（x/y/pixels/w/h/sync/trigger；见 `abstract-machine/am/src/runtime.c`）。
   - MMIO 之外访问不产生异常：load 返回 0，store 丢弃。
-- 预取（APB/AAU）：8 个区，每区 8×32-bit FIFO；`aau_base/stride/count/ctrl` 位于 SREG 64..191；`CTRL[1:0]` 宽度 0=1B/1=2B/2=4B/3=保留；`MOVA` 取队列数据，空队列等待，源已结束则 cause 4；`PFSTRM/PFEND` 固定流，`BAP/EAP` 可编程微程序（最多 32 条 8 字节指令，操作码 0..9，预算 4096 步）。预取引擎与主流水独立，共享端口时主核优先。
+- 预取（APB/AAU）：8 个区（指令内区域号 3 位，0..7），每区 8×32-bit FIFO（与 `APB_DEPTH=8` 一致）；`aau_base/stride/count/ctrl` 位于 SREG 64..95；`CTRL[1:0]` 宽度 0=1B/1=2B/2=4B/3=保留；`MOVA` 取队列数据，空队列等待，源已结束则 cause 4；`PFSTRM/PFEND` 固定流，`BAP/EAP` 可编程微程序（最多 32 条 8 字节指令，操作码 0..9，预算 4096 步）。预取引擎与主流水独立，共享端口时主核优先。
 
 ## 6. ABI 与编译约定
 
@@ -214,7 +207,7 @@ X 车道：`tag[19:16]` + `f[15:0]`。
 
 ## 7. 仿真器实现说明（非 ISA 语义）
 
-- `vsa32 --lite`：B/P 快路径直接执行，当前 `WIN/WAIT` 也可快路径；其他 X 车道、SYS/CSR、非法编码、陷阱回退参考解释器 `exec.c`。`--stats`/`--timing`/`--trace-pc` 自动走高精度参考解释器。
+- `vsa32 --lite`：B 槽与专用槽 P 类快路径直接执行，当前 `WIN/WAIT` 也可快路径；其余专用槽指令（X 类中的 SYS/ERET/SRRD/SRWR/MOVA/PFSTRM/PFEND/ROT/BAP/EAP）、B SYSTEM/CSR、非法编码、陷阱回退参考解释器 `exec.c`。`--stats`/`--timing`/`--trace-pc` 自动走高精度参考解释器。
 - `--windows N`：仅 C 仿真器扩展，改变硬件窗口数量；`N>8` 时若触发窗口 trap，guest `__vsa_winpair_handler` 仍按 8 窗口硬编码 6/7 号窗，因此该扩展只对不会溢出的程序（如 FCEUX 最大 11 层，用 N=16）安全。
 - `--timing --mem-profile ysyx` 是周期评估模型（5 级、取指 1/load 48/store 36、分支预测等），不改变功能语义；`--mem-stall` 是简化内存停顿开关。
 - `VSA32_WIN_STATS=1` 输出 `max_vwin_depth/pushes/pops`，`max_vwin_depth+6` 为包含 main 的调用深度（默认 8 窗口下实测 FCEUX 峰值 11 层）。
@@ -225,7 +218,8 @@ X 车道：`tag[19:16]` + `f[15:0]`。
 - C 仿真器：`emu/vsa32/vsa32 --width 128 <bin>`；常用选项 `--lite`、`--win-pair/--no-win-pair`、`--windows N`、`--max N`、`--nvboard`、`--tty-input`、`--input FILE`、`--timing`、`--mem-profile ysyx`、`--stats`。
 - 编译器：`llc -march=vsa32 -mcpu=generic -vsa32-width=128 [-vsa32-winpair|-vsa32-nowin]`。
 - 回归：`make vsa32-test`（汇编/ISA，C+Python 双仿真）、`make vsa32-regress`（C 回归）、`make vsa32-cpu-tests`（39 个 ysyx cpu-tests）、`make vsa32-bench`、`make vsa32-timing`。
-- 变更记录：v0.15 加入旋转/APB/AAU/CSR 与 winpair；v0.16 新增 `SETROT`、可调硬件窗口数量与 `VSA32_WIN_STATS`；v0.17 固定 B 槽位角色（B0 全功能，B1.. 仅 ALU/load-store/guard，控制与 MUL/DIV 仅 B0）；v0.18 旋转区缩减为每窗 8 个 local / 8-bit 谓词 bank，仅支持 base=0,size=8。
+- 变更记录：v0.15 加入旋转/APB/AAU/CSR 与 winpair；v0.16 新增 `SETROT`、可调硬件窗口数量与 `VSA32_WIN_STATS`；v0.17 固定 B 槽位角色（B0 全功能，B1.. 仅 ALU/load-store/guard，控制与 MUL/DIV 仅 B0）；v0.18 旋转区缩减为每窗 8 个 local / 8-bit 谓词 bank，仅支持 base=0,size=8；v0.19：128 位包改为 3B+1 专用槽；guard 缩为 3 位（无取反）；L 字段删除；P/X 合并到 4 位 tag 空间；pcmp.i 立即数 8 位；WIN 增量限 {0,±1}；区域号 3 位；SETROT 8 位；删除每包资源计数上限，仅保留槽位角色与独占包检查。
+- 二进制兼容性：v0.19 与旧 2B+1P+1X 布局二进制不兼容（旧 X0 在新专用槽 `tag=0` 处会被当空槽丢弃、旧 L 高 4 位会变成新 tag 等），必须全量重编，不可混用。
 
 ## 贡献与署名
 
