@@ -177,7 +177,7 @@ bash build_softfloat.sh
   - `AM_INPUT_KEYBRD` 从 `0x10100000` 取事件并用 SDL scancode→AM 键码表映射（0=AM_KEY_NONE）。
   - `AM_GPU_CONFIG/STATUS/FBDRAW`：640×480、RGB32，FBDRAW 用批量寄存器一次拷贝矩形；`sync` 触发 NVBoard 呈现。
   - `AM_AUDIO_CONFIG.present=false`（FCEUX 关闭声音）。
-- **nowin OS/RT-Thread 编译 `runtime.c` 必须带 `-DVSA32_PC_INC=16`**。它决定 ECALL 返回时 mepc += 16 字节；错的 bundle 会使 `yield()`/定时器切回后跑飞。
+- **nowin OS/RT-Thread 编译 `runtime.c` 必须带 `-DVSA32_PC_INC=16`**。它决定 ECALL 返回时 mepc += 16 字节（宏默认为 32，会跳过紧邻的 16B 尾声包）；错的 bundle 会使 `yield()`/定时器切回后跑飞。`run_rtthread_128.sh`、`run_fceux_rtos.sh`、`run_kernel.sh`、`run_yieldos.sh`、`run_ctest.sh`、`run_rtthread.sh`、`run_fceux_am.sh`、`run_cpu_tests.sh` 均已传该宏。
 - `oslink.py` 修复弱符号覆盖：丢弃重复弱定义时只重命名弱定义标签/directive，不重命名同文件内的调用点；这样 `__vsa_irq_switch`/`vsa_coop_yield`/`rt_hw_console_output` 才能被强定义真正覆盖（此前同文件调用会绑到死弱桩）。
 
 ### 8.3 RT-Thread 交互
@@ -308,7 +308,7 @@ bash build_softfloat.sh
 
 ## 13. ysyx AM kernels 迁移（hello / typing-game / snake）
 
-- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 用 VSA32-128 winpair 编译运行（`VSA32_WIN_PAIR=0` 可回退 nowin），但多任务内核 `yield-os`/`thread-os` 固定默认 nowin（不受 `VSA32_WIN_PAIR` 影响，`VSA32_MT_WIN_PAIR=1` 可强行 winpair 对照）。
+- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 默认用 VSA32-128 winpair 编译运行（`VSA32_WIN_PAIR=0` 可回退 nowin），但多任务内核 `yield-os`/`thread-os` 固定 nowin（不受 `VSA32_WIN_PAIR` 影响，也没有切回窗口 ABI 的开关）。
 - 顶层目标：
   ```bash
   cd ~/vsa32
@@ -325,7 +325,7 @@ bash build_softfloat.sh
 
 ## 14. 默认编译开启寄存器窗口（window + win-pair）
 
-- 默认值：`VSA32_WIN_PAIR=1`（`env.sh`、顶层 Makefile、`run_c.sh`、bench、FCEUX-AM、AM kernels、cpu-tests 都默认开启）。例外：AM 多任务内核 `yield-os`/`thread-os` 固定默认 nowin（`-vsa32-nowin` + `am/src/crt0.s`、不带 `--win-pair`），`VSA32_WIN_PAIR=1` 也切不过去；要强行窗口对照用 `VSA32_MT_WIN_PAIR=1`（默认 `0`）。
+- 默认值：`VSA32_WIN_PAIR=1`（`env.sh`、顶层 Makefile、`run_c.sh`、bench、FCEUX-AM、AM kernels、cpu-tests 都默认开启）。例外：AM 多任务内核 `yield-os`/`thread-os` 固定 nowin（`-vsa32-nowin` + `am/src/crt0.s`、不带 `--win-pair`），`VSA32_WIN_PAIR=1` 也切不过去，且没有强行窗口对照的开关。
 - 具体行为（128 位）：
   - `llc` 加 `-vsa32-winpair`（不再传 `-vsa32-nowin`）
   - 启动代码用 `abstract-machine/os/crt0_128_winpair_am.s`（在 window crt0 基础上补了 `la r8, vsa_mainargs`，并导出 `__vsa_winpair_handler` 以便 oslink 不重命名）
@@ -340,7 +340,7 @@ bash build_softfloat.sh
   VSA32_WIN_PAIR=0 make vsa32-fceux-char   # 或 vsa32-cpu-tests / vsa32-kernel / vsa32-c
   ```
 - 例外：RT-Thread 移植（`run_rtthread*.sh`、`run_fceux_rtos.sh`）当前仍用 `-vsa32-nowin`，因为它的上下文切换/异常入口还没接寄存器窗口状态的保存恢复；把 RT-Thread 的 context switch 接到窗 ABI 是后续工作。
-- 同样默认 nowin 的还有 AM 多任务内核 `yield-os`/`thread-os`（`run_kernel.sh`、顶层 Makefile 对它们选 nowin，`VSA32_MT_WIN_PAIR=1` 可强行 winpair 对照）：作者决定多任务固定用无窗口调用约定，避免每切一个线程就保存/恢复全部 8 个物理窗口（每线程 752B 保存区，中断/测试周期开销 2075→4171）。
+- 同样固定 nowin 的还有 AM 多任务内核 `yield-os`/`thread-os`（`run_kernel.sh`、顶层 Makefile 对它们选 nowin，没有切回窗口 ABI 的开关）：作者决定多任务固定用无窗口调用约定，避免每切一个线程就保存/恢复全部 8 个物理窗口（每线程 752B 保存区，中断/测试周期开销 2075→4171）；`am/src/trap.s` 已回退为只存 `gpr[0..31]`/`mcause`/`mstatus`/`mepc` 的轻量版（`Context` 140B、trap 帧 144B，`c_csr_irq` 实测 2144）。
 - FCEUX-AM 缓存：window 对象缓存在 `build/fceux_rtos/fceux_s_win`，nowin 缓存仍在 `fceux_s`，两者互不覆盖。
 
 

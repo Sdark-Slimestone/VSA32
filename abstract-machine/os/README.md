@@ -30,21 +30,20 @@
 1. **ABI**：RT-Thread 移植仍用**无窗口平铺 ABI（`-vsa32-nowin`）**：不再有
    `win ±1`。参数 r8-r13、返回 r8、sp=r14、ra=r15、fp=r30；g1-g7 callee-saved。
    AM 多任务内核（`yield-os`/`thread-os`）同样固定用 **nowin**（`-vsa32-nowin` +
-   `am/src/crt0.s`，不带 `--win-pair`；`VSA32_MT_WIN_PAIR=1` 可强行 winpair 做对照）；
+   `am/src/crt0.s`，不带 `--win-pair`，没有切回窗口 ABI 的覆盖开关）；
    其余 AM kernels（`am-kernels/kernels`）默认用 **winpair 窗口 ABI**
    （`-vsa32-winpair` + `crt0_128_winpair_am.s`、`--win-pair`）。窗口 ABI 与 nowin ABI
    不能混链。`vliw/llvm/cpp/VSA32FrameLowering.cpp` 的 nowin 帧：先
    `sp -= Alloc`（含额外 16B），在 `sp+8` 存调用者 fp、`sp+12` 存 ra；尾声先
    恢复再 `sp += Alloc`。中断陷阱帧建在当前 sp 之下，不会覆盖保存槽。
-2. **trap 入口**（`am/src/trap.s`）：trap 到 `__vsa_trap_vector`（mtvec/mret
-   不改变硬件窗口号 `cw`），在当前线程栈上开 752B 帧（16B 对齐），保存
-   gpr[0..31]、mcause/mstatus/mepc（前 140B 与原布局一致）、陷阱入口的
-   `saved_cw`（`winbase`）和 SREG 8..13 旋转配置；关闭数值/谓词旋转后逐窗口
-   保存 8 个物理窗口的 `shared[0..8]`、`locals[0..7]` 与打包谓词
-   （`Context` 752B，定义见 `am/include/am.h`）。随后调用 C
-   `__vsa_irq_handle(Context*)`；返回的 Context* 可能来自另一线程，恢复全部
-   窗口、旋转配置、目标 `winbase`、GPR 与 mepc/mstatus 后 `mret`。nowin 下
-   `cw` 恒为 0，同一套保存/恢复仍然正确。
+2. **trap 入口**（`am/src/trap.s`，86 行轻量版）：trap 到 `__vsa_trap_vector`
+   （mtvec/mret 不改变硬件窗口号 `cw`），在当前线程栈上开 144B 帧（16B 对齐），
+   只保存/恢复当前上下文必需的 `gpr[0..31]`、`mcause`、`mstatus`、`mepc`
+   （`Context` 140B：`gpr[32]`@0、`mcause`@128、`mstatus`@132、`mepc`@136，定义见
+   `am/include/am.h`）。随后调用 C `__vsa_irq_handle(Context*)`；返回的 Context*
+   可能来自另一线程，恢复 GPR 与 mepc/mstatus 后 `mret`。nowin 下 `cw` 恒为 0，
+   这套保存/恢复即够用；曾有一版无条件保存/恢复 8 个物理窗口的
+   `shared`/`locals`/打包谓词与 SREG 8..13 旋转配置（`Context` 752B），已回退。
 3. **AM 事件 / 上下文切换**（`am/src/runtime.c` + `rtthread/port.c`）：
    ecall（`a7=r17=-1`）→ EVENT_YIELD → 用户 handler 返回新 Context*；
    线程内 `rt_hw_context_switch(from,to)` = 设置 from/to 指针后 `yield()`。
@@ -100,12 +99,12 @@
   C 仿真器打印 599986（`--max` 按 bundle/步数计，截止时 cycle 少 14）；两者
   UART 文本逐字节一致，脚本只比较文本，不要求两者 cycles 相等。
 - `run_ctest.sh tests/c_csr_irq.c`：双仿真器输出
-  `C_CSR_IRQ PASS ticks=3 yields=2`，cycles=2075，exit 0（旧记录 2077 是
-  早期版本的周期数，最新默认 C 回归与 golden 为 2075）。
-- 更新（2026-12-25，`trap.s` 扩展为全窗口上下文保存/恢复 + 752B 帧后）：
+  `C_CSR_IRQ PASS ticks=3 yields=2`，cycles=2144，exit 0（历史值：早期版本 2077、
+  轻量 trap.s 时代 2075、全窗口保存版 4171）。
+- 更新（2026-12-25，`trap.s` 已回退为只存 GPR 的轻量版 + 140B `Context`）：
   `run_ctest.sh am-kernels/tests/vsa32-tests/c_csr_irq.c --both` 双仿真器输出
-  仍为 `C_CSR_IRQ PASS ticks=3 yields=2`，cycles=4169（C/Python 一致），exit 0；
-  周期增加来自陷阱帧保存/恢复全部窗口的开销。
+  仍为 `C_CSR_IRQ PASS ticks=3 yields=2`，cycles=2144（C/Python 一致），exit 0；
+  全窗口保存 + 752B 帧期间曾测到 4169/4171，回退后接近历史轻量值 2075。
 
 ## 同步
 
@@ -124,7 +123,7 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
 
 - C 仿真器：`vsa32 --nvboard`；设备/环境变量/按键见工作区 `vliw/使用手册.md` §8。
 - AM IOE：`am/include/amdev.h`、`am/include/klib-macros.h`、`am/src/runtime.c`（TIMER_UPTIME/INPUT_KEYBRD/GPU_FBDRAW/AUDIO stub）。
-- OS/RT-Thread 编译必须加 `-DVSA32_PC_INC=16`；`run_rtthread_128.sh` 已处理。
+- nowin 下编译 `runtime.c` 必须加 `-DVSA32_PC_INC=16`（ecall 包 16B，宏默认 32 会跳过紧邻的 16B 尾声包）；`run_rtthread_128.sh`、`run_fceux_rtos.sh`、`run_kernel.sh`、`run_yieldos.sh`、`run_ctest.sh`、`run_rtthread.sh`、`run_fceux_am.sh`、`run_cpu_tests.sh` 均已传该宏。
 - `run_fceux_rtos.sh`：把 FCEUX-AM（`~/vsa32/fceux-am`）作为 RT-Thread 线程跑在 VSA32-128 + NVBoard 上；开机先到 `msh />`，手动输入 `mario`（别名 `fceux`）启动，自动加载 `mario` ROM；输出 `~/vsa32/build/fceux_rtos/all.bin`。
 - `run_fceux_am.sh`：裸机 AM 直接跑 FCEUX（无 RTOS），开机即 FCEUX；`fceux_am_main.c` 包装 C++ `main(const char*)`，crt0 传 `vsa_mainargs="mario"`；输出 `~/vsa32/build/fceux_am/all.bin`。和 NEMU FCEUX-AM 同路线，但瓶颈仍是 VSA32 解释器，实测只比 RTOS 版快约 6%。
 - `FCEUX_CHAR=1 ./run_fceux_am.sh` / `make vsa32-fceux-char`：无 NVBoard/SDL 的字符终端版；FCEUX 去掉 `-DHAS_GUI` 走 ASCII 60×128 输出（关掉 FCEUI_SetShowFPS），键盘由仿真器 `--tty-input`（`vsa_c/src/tty_input.c`）从 stdin 读取并合成 SDL scancode 事件；输出 `~/vsa32/build/fceux_am_char/all.bin`。
@@ -217,7 +216,7 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
 
 ## 13. ysyx AM kernels 迁移（hello / typing-game / snake）
 
-- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 其余内核默认 winpair，可用 `VSA32_WIN_PAIR=0|1` 覆盖；多任务内核 `yield-os`/`thread-os` 固定默认 nowin（不受 `VSA32_WIN_PAIR` 影响，`VSA32_MT_WIN_PAIR=1` 可强行 winpair 对照）。
+- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 其余内核默认 winpair，可用 `VSA32_WIN_PAIR=0|1` 覆盖；多任务内核 `yield-os`/`thread-os` 固定 nowin（不受 `VSA32_WIN_PAIR` 影响，也没有切回窗口 ABI 的开关）。
 - 顶层目标：
   ```bash
   cd ~/vsa32
@@ -248,7 +247,7 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
   ```bash
   VSA32_WIN_PAIR=0 make vsa32-fceux-char   # 或 vsa32-cpu-tests / vsa32-kernel / vsa32-c
   ```
-- 多任务内核 `yield-os`/`thread-os` 固定默认 nowin：`run_kernel.sh` 与顶层 Makefile 对这两个 kernel 选 `-vsa32-nowin` + `am/src/crt0.s`、不加 `--win-pair`，`VSA32_WIN_PAIR=1`/`VSA32_KERNEL_WIN_PAIR=1` 都不会把它们切到窗口 ABI；如需窗口方式对照，用显式反向开关 `VSA32_MT_WIN_PAIR=1`（`VSA32_MT_WIN_PAIR=1 bash am-kernels/kernels/run_kernel.sh yield-os` 或 `make vsa32-kernel NAME=yield-os VSA32_MT_WIN_PAIR=1`，默认 `0`）。`am/src/trap.s` 目前仍是无条件保存/恢复全部 8 个物理窗口与数值/谓词旋转状态（Context 752B），是否回退成只存 GPR 的轻量版本仍在评估；nowin 下上下文切换靠 ecall/定时器中断返回新线程的 `Context*` 恢复 GPR。改回 nowin 的原因：多任务固定用无窗口调用约定，避免每切一个线程保存全部 8 个物理窗口（每线程 752B 保存区，中断/测试周期开销 2075→4171）。实测：`make vsa32-kernel NAME=yield-os` 打印 `[kernel] ABI: nowin` 输出 `ABABAB...`；`VSA32_MT_WIN_PAIR=1` 时打印 `[kernel] ABI: winpair`。
+- 多任务内核 `yield-os`/`thread-os` 固定 nowin：`run_kernel.sh` 与顶层 Makefile 对这两个 kernel 选 `-vsa32-nowin` + `am/src/crt0.s`、不加 `--win-pair`，`VSA32_WIN_PAIR=1`/`VSA32_KERNEL_WIN_PAIR=1` 都不会把它们切到窗口 ABI，也没有强行 winpair 的反向开关（多任务必须 nowin）。`am/src/trap.s` 为 86 行轻量版，只保存/恢复 `gpr[0..31]`、`mcause`、`mstatus`、`mepc`（`Context` 140B、trap 帧 144B）；曾扩成无条件保存全部 8 个物理窗口与数值/谓词旋转状态（`Context` 752B），现已回退。nowin 下上下文切换靠 ecall/定时器中断返回新线程的 `Context*` 恢复 GPR。固定 nowin 的原因：多任务用无窗口调用约定，避免每切一个线程保存全部 8 个物理窗口（每线程 752B 保存区，中断/测试周期开销 2075→4171；回退轻量 trap.s 后 `c_csr_irq` 实测 2144）。
 - 例外：RT-Thread 移植（`run_rtthread*.sh`、`run_fceux_rtos.sh`）当前仍用 `-vsa32-nowin`，因为它的上下文切换/异常入口还没接寄存器窗口状态的保存恢复；把 RT-Thread 的 context switch 接到窗 ABI 是后续工作。（AM 多任务内核同样默认 nowin，但原因不同：见上一条。）
 - ISA 布局（2B+1P+1X → 3B+1）对 OS/运行库的影响与坑见 `docs/VSA32-3B1-改造说明.md`（无版本位、必须全量重编、两套预编运行库按 ABI 选择）。
 - FCEUX-AM 缓存：window 对象缓存在 `build/fceux_rtos/fceux_s_win`，nowin 缓存仍在 `fceux_s`，两者互不覆盖。

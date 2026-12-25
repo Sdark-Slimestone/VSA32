@@ -33,7 +33,7 @@ done
 if [ -n "$INPUT" ]; then
   INPUT=$(cd "$(dirname "$INPUT")" && pwd)/$(basename "$INPUT")
 fi
-CFLAGS="-O1 -I$HERE/../am/include -S -emit-llvm -target riscv32-unknown-elf -march=rv32im -mabi=ilp32 -ffreestanding -fno-builtin -fno-common -Wno-everything"
+CFLAGS="-O1 -I$HERE/../am/include -S -emit-llvm -target riscv32-unknown-elf -march=rv32im -mabi=ilp32 -ffreestanding -fno-builtin -fno-common -Wno-everything -DVSA32_PC_INC=16"
 LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-nowin -verify-machineinstrs $WIDTH_LLC"
 
 echo "[yieldos] compile C -> LLVM IR -> VSA32 asm"

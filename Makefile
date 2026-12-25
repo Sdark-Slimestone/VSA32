@@ -10,7 +10,6 @@ VSA32_TIMING           ?= $(VSA32_HOME)/timing
 VSA32_WIDTH            ?= 128
 VSA32_WIN_PAIR         ?= 1
 VSA32_KERNEL_WIN_PAIR  ?= $(VSA32_WIN_PAIR)
-VSA32_MT_WIN_PAIR      ?= 0
 VSA32_TARGET_MEM       ?= off
 VSA32_PREFETCH_POLICY  ?= off
 VSA32_DISABLE_IFCOV    ?= 0
@@ -51,7 +50,7 @@ vsa32-help:
 	@echo "  make vsa32-fceux-char [GAME=mario|...]  裸机 AM FCEUX 字符终端版（无 NVBoard/SDL）"
 	@echo "  make vsa32-kernel NAME=hello|typing-game|snake|demo|timer-test|... [NVBOARD=1] [MAXCYCLES=N] [MAINARGS=..]"
 	@echo "                                          ysyx AM kernels（hello/typing-game/snake）"
-	@echo "                                          yield-os/thread-os 默认 nowin（VSA32_MT_WIN_PAIR=1 强行 winpair），其余默认 winpair"
+	@echo "                                          yield-os/thread-os 固定 nowin（无开关覆盖），其余默认 winpair"
 	@echo "  make vsa32-clean                        清空 $(VSA32_BUILD)"
 	@echo ""
 	@echo "子项目：abstract-machine/ am-kernels/ nemu/ nvboard/ fceux-am/ rt-thread-am/ llvm/ tools/ timing/ docs/"
@@ -132,7 +131,7 @@ vsa32-fceux-char:
 vsa32-kernel:
 	@test -n "$(NAME)" || { echo "用法: make vsa32-kernel NAME=hello|typing-game|snake [NVBOARD=1]"; exit 1; }
 	@args="$(NAME)"; [ "$(NVBOARD)" = "1" ] && args="$$args --nvboard"; [ -n "$(MAXCYCLES)" ] && args="$$args --max $(MAXCYCLES)"; \
-	 MAINARGS="$(MAINARGS)" $(VSA32_ENV) VSA32_NVBOARD=$(NVBOARD) VSA32_WIN_PAIR=$(VSA32_KERNEL_WIN_PAIR) VSA32_MT_WIN_PAIR=$(VSA32_MT_WIN_PAIR) bash "$(VSA32_HOME)/am-kernels/kernels/run_kernel.sh" $$args
+	 MAINARGS="$(MAINARGS)" $(VSA32_ENV) VSA32_NVBOARD=$(NVBOARD) VSA32_WIN_PAIR=$(VSA32_KERNEL_WIN_PAIR) bash "$(VSA32_HOME)/am-kernels/kernels/run_kernel.sh" $$args
 
 vsa32-clean:
 	@if [ "$(VSA32_BUILD)" = "/" ] || [ "$(VSA32_BUILD)" = "/home/sdark" ] || [ -z "$(VSA32_BUILD)" ]; then \

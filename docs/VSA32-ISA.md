@@ -200,7 +200,7 @@ B 指令采用与 RV32I/M 相同的字段位置：`opcode[6:0] | rd[11:7] | func
 ## 6. ABI 与编译约定
 
 - **窗口 ABI**（`-vsa32-winpair` 默认）：函数入口执行 `WIN +1`，出口执行 `WIN -1`；调用者参数放 `o0..o5`（r8..r13），被调方在 `i0..i5`（r24..r29）读参数；返回值在 `r8`（被调方 `i0`）；`r30 (i6)` 帧指针、`r14 (o6)` 栈指针；`g1..g7` 被调方保存；局部/谓词按窗口私有；超过 6 个固定参数走栈；16 字节栈对齐；i64/f64 占两个 4 字节片段；变参走栈。
-- **无窗口 ABI**（`-vsa32-nowin`，用于 RT-Thread/旧 OS 构建）：不执行 `WIN`，无窗口深度限制；参数/返回寄存器同上；函数按需保存寄存器；与窗口 ABI 不能混链。AM 多任务 kernel（`yield-os`/`thread-os`）当前默认仍走窗口 ABI（`am/src/trap.s` 保存/恢复全部物理窗口与旋转/谓词状态，`Context` 752B），需要时用 `VSA32_WIN_PAIR=0` 回退 nowin；RT-Thread 移植仍固定 `-vsa32-nowin`。
+- **无窗口 ABI**（`-vsa32-nowin`，用于 RT-Thread/旧 OS 构建）：不执行 `WIN`，无窗口深度限制；参数/返回寄存器同上；函数按需保存寄存器；与窗口 ABI 不能混链。AM 多任务 kernel（`yield-os`/`thread-os`）固定 `-vsa32-nowin`（无覆盖开关），其 `am/src/trap.s` 已回退为只保存/恢复当前 GPR 与 CSR 的轻量版（`Context` 140B）；RT-Thread 移植仍固定 `-vsa32-nowin`。
 - **win-pair**：128 位窗口模式下直接调用/返回可合并为 `jal r15,target | win 1` / `jalr r0,r31,0 | win -1`；配套启动代码 `crt0_128_winpair.s`（或 AM 版 `crt0_128_winpair_am.s`）提供 `__vsa_winpair_handler`；间接调用不配对，仍用普通 `WIN +1/-1`。
 - **旋转/SWP**：编译器 SWP 用 ROT + 旋转局部寄存器做软件流水；当前 128 位下默认 `VSA32_WIN_PAIR=1`、`VSA32_TARGET_MEM=off`（自动预取默认关闭）、自动 if-conversion/谓词/SWP；`SETROT` 用于配置/复位旋转，`ROT` 用于推进。
 - **软件栈/运行库**：`abstract-machine/runtime` 提供 crt0、虚拟窗口 handler、按需链接的 libc/softfloat；库有独占/winpair 两种窗口变体，必须与编译选项同档。

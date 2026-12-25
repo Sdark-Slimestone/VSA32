@@ -22,7 +22,7 @@ BOTH=${BOTH:-0}
 if [ "${2:-}" = "--both" ] || [ "${2:-}" = "--sim" ] || [ "${1:-}" = "--both" ]; then BOTH=1; fi
 CFLAGS="-O1 -I$VSA32_RUNTIME/include -I$HERE/../am/include -S -emit-llvm \
  -target riscv32-unknown-elf -march=rv32im -mabi=ilp32 -ffreestanding \
- -fno-builtin -fno-common -Wno-everything"
+ -fno-builtin -fno-common -Wno-everything -DVSA32_PC_INC=16"
 LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-nowin -verify-machineinstrs $WIDTH_LLC"
 
 clang $CFLAGS "$T" -o "$B/t.ll"

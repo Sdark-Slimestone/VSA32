@@ -50,7 +50,7 @@ INC="-I$PORT -I$R/include -I$R/components/finsh \
  -I$R/components/utilities/libadt -I$R/components/utilities/utest \
  -I$HERE/../runtime/include -I$HERE/../am/include"
 CFLAGS="-O2 $INC -S -emit-llvm -target riscv32-unknown-elf -march=rv32im -mabi=ilp32 \
- -ffreestanding -fno-builtin -fno-common -D__RTTHREAD__ -include errno.h -Wno-everything"
+ -ffreestanding -fno-builtin -fno-common -D__RTTHREAD__ -include errno.h -Wno-everything -DVSA32_PC_INC=16"
 LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-nowin $WIDTH_LLC"
 
 conc=""
