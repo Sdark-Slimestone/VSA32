@@ -146,6 +146,7 @@ bash build_softfloat.sh
 - 全部为软件仿真，无真实硬件/缓存；`--timing` 是评估模型，不是硬件规格。
 - 自动异步预取 slow 档在慢内存多笔在途模型下有收益，一包一拍简单模型下可能变慢；nowin/OS 自动关闭。
 - 窗口 ABI 与 nowin ABI 不能混链；所有应用/运行库必须同档同 ABI。
+- 128 位包是 3B+1 布局且**没有版本位**：旧的 2B+1P+1X 二进制不会必然报错，可能静默跑错；换 ISA 后必须 `make vsa32-libc` + `FCEUX_REBUILD=1` + 清 `build/` 全量重编（见 `docs/VSA32-3B1-改造说明.md`）。
 - fapb/PFSTRM 微程序仍需手写，没有自动生成器。
 
 
@@ -355,7 +356,7 @@ bash build_softfloat.sh
   - nowin 对照：13 帧 / 3.70s ≈ **3.52 fps**
   - `--windows 8`（100M cycles）：仅 8 帧 / 13.54s ≈ **0.59 fps**，`max_vwin_depth=5`（深度 11 层），`pushes=441,972`（窗口溢出 trap 44 万次）
 - 校准：`main + 10` 层递归 → `max_vwin_depth=5`；`main + 15` 层 → `max_vwin_depth=10`，即 `包含 main 的调用深度 = max_vwin_depth + 6`。
-- 注意：`N>8` 时若程序调用深度超过 N-1 触发窗口 trap，现有 guest `__vsa_winpair_handler` 仍按 8 窗口硬编码 6/7 号窗口，不匹配；因此深调用且会溢出的程序应使用 N=8 或后续把 handler 参数化。FCEUX 峰值 11 层，用 N=16 不溢出，安全。
+- 当时的限制（v0.16）：`N>8` 时若调用深度超过 N-1 触发窗口 trap，handler 按 8 窗口硬编码 6/7 号窗口。**现已改为用 `trap_cw` 动态定位用户顶窗/陷阱窗**，8..16 窗下溢出路径都可用（见 §21.3、§22.5）。FCEUX 峰值 11 层，用 N=16 不溢出。
 - 用法：
   ```bash
   VSA32_WINDOWS=16 VSA32_WIN_PAIR=1 make vsa32-fceux-char
@@ -387,7 +388,7 @@ bash build_softfloat.sh
 
 ## 17. SETROT 单条旋转配置指令（第一次试验）
 
-- 新增 X 车道 tag 13 `SETROT`（20 位 X 槽不变）：一次写入数值旋转和谓词旋转的 base/size/cur 共 6 个 SREG；字段编码：
+- 【历史编码，v0.16 的 20 位 X 槽】新增 X 车道 tag 13 `SETROT`：一次写入数值旋转和谓词旋转的 base/size/cur 共 6 个 SREG。3B+1（v0.19）起 `SETROT` 是**专用槽 tag 15、字段只占 `f[7:0]`**，只支持 `base=0`、`size∈{0,8}`（`size=0` 时 `cur=0`），其余组合编码不出来并按非法指令 trap（EINFO `0x20`）；现行编码见 `docs/VSA32-ISA.md` §4.2。当时的字段编码：
   ```
   [19:16] tag=13
   [15:11] pred cur (5)
@@ -414,6 +415,7 @@ bash build_softfloat.sh
 - ISA 指令集手册：`docs/VSA32-ISA.md`
 - Make/工程构建使用手册：`docs/MAKE.md`
 - 开发交接与实验记录：`docs/VSA32-128-交接文档.md`
+- 3B+1 改造说明（旧 2B+1P+1X → 3B+1 的动机、字段对照、错误码、坑、提交记录）：`docs/VSA32-3B1-改造说明.md`
 - 操作系统/FCEUX 说明：`abstract-machine/os/README.md`
 - ysyxSoC RTL 接入与核心交接：`docs/YSYXSOC-INTEGRATION.md`
 
@@ -609,7 +611,7 @@ vsa_eap();
 - `pfstrm` 对已 active 区再次启动、或 `ctrl&3==3` → trap cause 5。
 - 取的数比 `count` 多 → FIFO 空且源结束，`MOVA` 触发 trap cause 4（EINFO=area）。
 - `MOVA` 读出的值不对 → 检查 `aau_stride`（字节）、`aau_count`（元素数）、`aau_ctrl`（1/2/4 字节）和数组对齐。
-- 手写时把 `--pack` 去掉后要自己保证 X 车道独占/配对，建议先用 `--pack` 跑通，再看 `--list` 生成结果。
+- 手写时把 `--pack` 去掉后要自己保证专用槽（X 类）的独占/配对，建议先用 `--pack` 跑通，再看 `--list` 生成结果。
 
 ### 19.7 快速自检
 
@@ -618,7 +620,7 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 ```
 
 
-**B 车道固定分工（v0.17）**：B0 为全功能槽（ALU/访存/MUL/DIV/控制流/SYSTEM），B1 只做 ALU/load-store/guard（禁止 MUL/DIV、branch/JAL/JALR 和 SYSTEM）。非法槽位角色触发 ILLEGAL trap 3，EINFO=0xC0+lane。
+**B 槽固定分工（v0.19，3B+1）**：B0 全功能（ALU/访存/MUL/DIV/控制流/SYSTEM）；B1 只做 ALU-R/I（不含 M 组）/load-store/guard，禁止 MUL/DIV、branch/JAL/JALR、SYSTEM；B2 在 B1 的基础上再禁 load/store（只做 ALU-R/I + guard）。非法槽位角色触发 ILLEGAL trap 3，`EINFO = 0xC0 + lane`（lane=B 槽下标：B1→0xC1，B2→0xC2）。每包资源计数上限已删除，只保留槽位角色与独占包检查。
 
 ## 20. AAU/数组加速与 D-cache 稀释实验结论
 
@@ -686,7 +688,7 @@ make vsa32-test BOTH=0     # 包含 test6/test7/test8/test14 等
 
 ### 21.3 已知限制
 
-- handler 仍按 8 窗布局硬编码用户窗 6 / 陷阱窗 7；如果以后 RTL 采用 9~16 窗并触发虚拟窗口 overflow，需要先把 handler 参数化（或限制只在 8 窗使用虚拟窗口）。
+- 当时 handler 按 8 窗布局硬编码用户窗 6 / 陷阱窗 7；**现状已参数化**：handler 用 `trap_cw` 动态定位用户顶窗与陷阱窗（`srrd o1, trap_cw`），9~16 窗下的虚拟窗口 overflow 路径都可用。
 - 进一步优化空间：handler 自身重新排包、帧布局压缩（160B→约 96~128B）、lazy spill / 隐藏溢出缓冲。
 
 

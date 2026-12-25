@@ -49,7 +49,7 @@
 | `i0..i7` / `r24..r31` | 当前窗口输入：`shared[cw][0..7]` |
 
 - 硬件窗口总数默认 8：用户窗口 `0..6`，窗口 `7` 保留给异常处理程序；`cw` 为当前窗口号。
-- 仿真器扩展：`--windows N` / `VSA32_WINDOWS=N`（8..16，默认 8），用户窗口为 `0..N-2`，`N-1` 为陷阱窗。`--lite` 快路径执行 B 槽与专用槽 P 类（含 WIN/WAIT），其余专用槽指令/异常自动回退旧解释器。
+- 仿真器扩展：`--windows N` / `VSA32_WINDOWS=N`（8..16，默认 8），用户窗口为 `0..N-2`，`N-1` 为陷阱窗。`--lite` 快路径执行 B 槽与专用槽 P 类，外加 X 类里的 `WIN`/`WAIT`，其余专用槽指令/异常自动回退旧解释器。
 - 虚拟窗口（`sreg[7]=vwin_depth != 0` 时）：`WIN +/-1` 不直接改 `cw`，产生 cause 6 虚拟窗口 trap；运行时 handler 在窗口 7 把当前窗口的 locals/谓词/o/i/旋转配置保存到 `0x87F00000` 向下 160B 帧栈，支持 1024 层。
 - `WIN 0` 无效果。窗口上溢/下溢在硬件模式下分别产生 cause 1 / cause 2。
 
@@ -78,7 +78,7 @@
 | 11..13 | ROT_PRED_BASE/SIZE/CUR | 谓词旋转配置 |
 | 14 | VWIN_SP | 虚拟窗口帧栈指针 |
 | 15..63 | 保留 | 读 0，写忽略 |
-| 64+4*a+0..3 | APB 区 a 的 BASE/STRIDE/COUNT/CTRL | 默认 a=0..7（8 区）；区域号在指令中为 3 位（0..7）；预取流配置 |
+| 64+4*a+0..3 | APB 区 a 的 BASE/STRIDE/COUNT/CTRL | 固定 8 区 a=0..7；区域号在指令中为 3 位（0..7）；预取流配置（C 仿真器的 `VSA32_APB_AREAS`/`VSA32_APB_DEPTH` 只是调试开关，默认 8/8；指令里区域号编不出 >7） |
 | 192..199 | AAU_STATUS[a] | 默认 a=0..7；只读，bit0 active / bit1 done / bit2 err |
 | 224..255 | 保留 | 读 0，写忽略 |
 
@@ -186,7 +186,7 @@ B 指令采用与 RV32I/M 相同的字段位置：`opcode[6:0] | rd[11:7] | func
 - 控制流：顺序 `nextpc = pc + 16`；分支/JAL/JALR 目标按 `vsa_pc_mask` 对齐。
 - 同步异常在包末精确提交：任一车道出错则整包取消（普通内存写延迟到包末提交，故不会被取消的包写出；MMIO 写也延迟）。中断在 bundle 边界采样，优先于该包的同步异常。
 - 旧式 trap（`TRAPVEC`）用于 `SYS` 退出、虚拟窗口 handler、APB 错误/数据缺失等；RISC-V 风格异常（`mtvec`）用于 `0x73` CSR/ECALL/EBREAK/MRET、非法指令等；两者共享部分 cause 编码。
-- 主要旧式 trap：cause 1=窗口上溢，2=窗口下溢，3=非法编码/结构（EINFO：0/1/2=B0/B1/B2 解码失败；0x10/0x20=专用槽非法；0x31=SYS/ERET 与 B 控制流冲突；0x41/0x4B/0x4C=WIN/BAP/EAP 独占违规；0x50=带 guard 的 B 与专用槽同包；0x73=0x73 非独占；0xC1/0xC2=B1/B2 角色违规），4=预取数据缺失（EINFO=area），5=预取/AAU 错误（area），6=虚拟窗口推进（EINFO=±1）。
+- 主要旧式 trap：cause 1=窗口上溢，2=窗口下溢，3=非法编码/结构（EINFO：0/1/2=B0/B1/B2 解码失败；0x10/0x20=专用槽非法；0x31=SYS/ERET 与 B 控制流冲突；0x41/0x4B/0x4C=WIN/BAP/EAP 独占违规；0x50=带 guard 的 B 与专用槽同包；0x73=0x73 非独占；0xC0+lane=槽位角色违规，lane 为 B 槽下标（B1→0xC1，B2→0xC2）；旧错误码 0x100（L 字段非 0）、0x30（每包 X 控制类超限）、0xB0+4*控制转移数+访存数（每包资源超限）已随 3B+1 删除），4=预取数据缺失（EINFO=area），5=预取/AAU 错误（area），6=虚拟窗口推进（EINFO=±1）。
 - 内存访问：
   - RAM：`0x80000000..0x87FFFFFF`（128 MiB），支持非对齐标量访问。
   - CLINT：`0x02000000..0x0200C000`；`mtimecmp=0x02004000`，`mtime=0x0200BFF8`。
@@ -200,7 +200,7 @@ B 指令采用与 RV32I/M 相同的字段位置：`opcode[6:0] | rd[11:7] | func
 ## 6. ABI 与编译约定
 
 - **窗口 ABI**（`-vsa32-winpair` 默认）：函数入口执行 `WIN +1`，出口执行 `WIN -1`；调用者参数放 `o0..o5`（r8..r13），被调方在 `i0..i5`（r24..r29）读参数；返回值在 `r8`（被调方 `i0`）；`r30 (i6)` 帧指针、`r14 (o6)` 栈指针；`g1..g7` 被调方保存；局部/谓词按窗口私有；超过 6 个固定参数走栈；16 字节栈对齐；i64/f64 占两个 4 字节片段；变参走栈。
-- **无窗口 ABI**（`-vsa32-nowin`，用于 RT-Thread/旧 OS 构建）：不执行 `WIN`，无窗口深度限制；参数/返回寄存器同上；函数按需保存寄存器；与窗口 ABI 不能混链。
+- **无窗口 ABI**（`-vsa32-nowin`，用于 RT-Thread/旧 OS 构建）：不执行 `WIN`，无窗口深度限制；参数/返回寄存器同上；函数按需保存寄存器；与窗口 ABI 不能混链。AM 多任务 kernel（`yield-os`/`thread-os`）当前默认仍走窗口 ABI（`am/src/trap.s` 保存/恢复全部物理窗口与旋转/谓词状态，`Context` 752B），需要时用 `VSA32_WIN_PAIR=0` 回退 nowin；RT-Thread 移植仍固定 `-vsa32-nowin`。
 - **win-pair**：128 位窗口模式下直接调用/返回可合并为 `jal r15,target | win 1` / `jalr r0,r31,0 | win -1`；配套启动代码 `crt0_128_winpair.s`（或 AM 版 `crt0_128_winpair_am.s`）提供 `__vsa_winpair_handler`；间接调用不配对，仍用普通 `WIN +1/-1`。
 - **旋转/SWP**：编译器 SWP 用 ROT + 旋转局部寄存器做软件流水；当前 128 位下默认 `VSA32_WIN_PAIR=1`、`VSA32_TARGET_MEM=off`（自动预取默认关闭）、自动 if-conversion/谓词/SWP；`SETROT` 用于配置/复位旋转，`ROT` 用于推进。
 - **软件栈/运行库**：`abstract-machine/runtime` 提供 crt0、虚拟窗口 handler、按需链接的 libc/softfloat；库有独占/winpair 两种窗口变体，必须与编译选项同档。
@@ -208,7 +208,7 @@ B 指令采用与 RV32I/M 相同的字段位置：`opcode[6:0] | rd[11:7] | func
 ## 7. 仿真器实现说明（非 ISA 语义）
 
 - `vsa32 --lite`：B 槽与专用槽 P 类快路径直接执行，当前 `WIN/WAIT` 也可快路径；其余专用槽指令（X 类中的 SYS/ERET/SRRD/SRWR/MOVA/PFSTRM/PFEND/ROT/BAP/EAP）、B SYSTEM/CSR、非法编码、陷阱回退参考解释器 `exec.c`。`--stats`/`--timing`/`--trace-pc` 自动走高精度参考解释器。
-- `--windows N`：仅 C 仿真器扩展，改变硬件窗口数量；`N>8` 时若触发窗口 trap，guest `__vsa_winpair_handler` 仍按 8 窗口硬编码 6/7 号窗，因此该扩展只对不会溢出的程序（如 FCEUX 最大 11 层，用 N=16）安全。
+- `--windows N`：仅 C 仿真器扩展，改变硬件窗口数量；`N>8` 时 guest `__vsa_winpair_handler` 用 `trap_cw` 动态定位用户顶窗与陷阱窗（不再硬编码 6/7 号窗），溢出路径在 8..16 窗下都可用；FCEUX 最大 11 层，用 N=16 不溢出。
 - `--timing --mem-profile ysyx` 是周期评估模型（5 级、取指 1/load 48/store 36、分支预测等），不改变功能语义；`--mem-stall` 是简化内存停顿开关。
 - `VSA32_WIN_STATS=1` 输出 `max_vwin_depth/pushes/pops`，`max_vwin_depth+6` 为包含 main 的调用深度（默认 8 窗口下实测 FCEUX 峰值 11 层）。
 
@@ -218,7 +218,8 @@ B 指令采用与 RV32I/M 相同的字段位置：`opcode[6:0] | rd[11:7] | func
 - C 仿真器：`emu/vsa32/vsa32 --width 128 <bin>`；常用选项 `--lite`、`--win-pair/--no-win-pair`、`--windows N`、`--max N`、`--nvboard`、`--tty-input`、`--input FILE`、`--timing`、`--mem-profile ysyx`、`--stats`。
 - 编译器：`llc -march=vsa32 -mcpu=generic -vsa32-width=128 [-vsa32-winpair|-vsa32-nowin]`。
 - 回归：`make vsa32-test`（汇编/ISA，C+Python 双仿真）、`make vsa32-regress`（C 回归）、`make vsa32-cpu-tests`（39 个 ysyx cpu-tests）、`make vsa32-bench`、`make vsa32-timing`。
-- 变更记录：v0.15 加入旋转/APB/AAU/CSR 与 winpair；v0.16 新增 `SETROT`、可调硬件窗口数量与 `VSA32_WIN_STATS`；v0.17 固定 B 槽位角色（B0 全功能，B1.. 仅 ALU/load-store/guard，控制与 MUL/DIV 仅 B0）；v0.18 旋转区缩减为每窗 8 个 local / 8-bit 谓词 bank，仅支持 base=0,size=8；v0.19：128 位包改为 3B+1 专用槽；guard 缩为 3 位（无取反）；L 字段删除；P/X 合并到 4 位 tag 空间；pcmp.i 立即数 8 位；WIN 增量限 {0,±1}；区域号 3 位；SETROT 8 位；删除每包资源计数上限，仅保留槽位角色与独占包检查。
+- 改造说明（2B+1P+1X → 3B+1 的动机、字段对照、坑与提交记录）：`docs/VSA32-3B1-改造说明.md`。
+- 变更记录：v0.15 加入旋转/APB/AAU/CSR 与 winpair；v0.16 新增 `SETROT`、可调硬件窗口数量与 `VSA32_WIN_STATS`；v0.17 固定 B 槽位角色（B0 全功能，B1.. 仅 ALU/load-store/guard，控制与 MUL/DIV 仅 B0）；v0.18 旋转区缩减为每窗 8 个 local / 8-bit 谓词 bank，仅支持 base=0,size=8；v0.19：128 位包改为 3B+1 专用槽；guard 缩为 3 位（无取反）；L 字段删除；P/X 合并到 4 位 tag 空间；pcmp.i 立即数 8 位；WIN 增量限 {0,±1}；区域号 3 位；SETROT 8 位；删除每包资源计数上限，仅保留槽位角色与独占包检查；错误码重排为 `0x50`/`0xC0+lane`/`0x31`/`0x10`/`0x20`，删除 `0x100`/`0x30`/`0xB0` 族。
 - 二进制兼容性：v0.19 与旧 2B+1P+1X 布局二进制不兼容（旧 X0 在新专用槽 `tag=0` 处会被当空槽丢弃、旧 L 高 4 位会变成新 tag 等），必须全量重编，不可混用。
 
 ## 贡献与署名
