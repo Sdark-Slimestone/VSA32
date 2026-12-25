@@ -40,9 +40,10 @@ jalr_target:
     andi  g4, g6, 15
     bne   g4, g0, fail
 
-    # --- P lane + X lane in one 128-bit package -----------------------------
+    # --- dedicated slot: P-class in one package, X-class (WAIT) in the next ---
     li    g5, 11
-    addi  g6, g0, 0 | pcmp.i p1, g5, 11, eq | X0: wait 1
+    addi  g6, g0, 0 | pcmp.i p1, g5, 11, eq
+    X0: wait 1
     B0: addi g6, g0, 0x21 ? p1
     addi  g7, g0, 0x21
     bne   g6, g7, fail

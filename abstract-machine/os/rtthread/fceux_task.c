@@ -7,6 +7,15 @@
 
 extern int fceux_cpp_main(const char *romname) __asm__("_Z4mainPKc");
 
+/* FCEUX's main sits >1 MiB after this RT-Thread port in the combined image;
+ * a direct jal cannot reach it (RISC-V JAL range is +/-1 MiB) and the VSA32
+ * assembler does not relax far calls.  Call through a volatile pointer so the
+ * compiler emits an indirect jalr with a full-range auipc/addi address load. */
+static int fceux_call_main(const char *romname) {
+  int (*volatile entry)(const char *) = fceux_cpp_main;
+  return entry(romname);
+}
+
 #ifndef VSA_FCEUX_STACK_SIZE
 #define VSA_FCEUX_STACK_SIZE (128 * 1024)
 #endif
@@ -15,7 +24,7 @@ static char fceux_rom_name[64] = "mario";
 
 static void fceux_thread_entry(void *parameter) {
   const char *rom = (parameter && *(const char *)parameter) ? (const char *)parameter : "mario";
-  int ret = fceux_cpp_main(rom);
+  int ret = fceux_call_main(rom);
   rt_kprintf("[fceux] main returned %d\n", ret);
 }
 

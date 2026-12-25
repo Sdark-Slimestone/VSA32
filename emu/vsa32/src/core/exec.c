@@ -129,124 +129,123 @@ static int decode_base(uint32_t w, BIns *d) {
   }
 }
 
-// ------------------------------------------------------- P 车道解码
+// ------------------------------------------------------- 专用槽解码 (v0.19 3B+1)
 
-static int decode_p(uint32_t body, PIns *d) {
-  int tag = (int)((body >> 24) & 0xF);
-  uint32_t f = body & 0xFFFFFFu;
-  memset(d, 0, sizeof(*d));
-  d->tag = tag;
-  if (tag == 1) {   // pcmp.r
-    if (f & 0xFF) return -1;
-    d->cond = (int)((f >> 21) & 7);
-    d->pd = (int)((f >> 18) & 7);
-    d->rs1 = (int)((f >> 13) & 31);
-    d->rs2 = (int)((f >> 8) & 31);
-    return 0;
-  }
-  if (tag == 2) {   // pcmp.i
-    if (f & 1) return -1;
-    d->cond = (int)((f >> 21) & 7);
-    d->pd = (int)((f >> 18) & 7);
-    d->rs1 = (int)((f >> 13) & 31);
-    d->imm = vsa_sext((f >> 1) & 0xFFF, 12);
-    return 0;
-  }
-  if (tag == 3) {   // pop
-    if (f & 0xFFF) return -1;
-    d->popop = (int)((f >> 21) & 7);
+// 专用槽 23 位：tag = s23 >> 19（新编号 1..15），f = s23 & 0x7FFFF。
+// P 类（tag 1..5）填 *d 并令 *is_p = 1，d->tag 映射回原执行 switch 的旧编号
+// （pcmp.r=1, pcmp.i=2, pop=3, psel=4）；X 类（tag 6..15）填 *x 并令 *is_p = 0，
+// x->tag 映射回旧编号（WIN=1, WAIT=2, SYS=3, ERET=4, SRRD=5, SRWR=6, MOVA=7,
+// PFSTRM=8, PFEND=9, ROT=10, BAP=11, EAP=12, SETROT=13）。返回 0 成功 / -1 非法。
+static int decode_dedicated(uint32_t s23, PIns *d, XIns *x, int *is_p) {
+  int tag = (int)(s23 >> 19);
+  uint32_t f = s23 & 0x7FFFFu;
+  if (tag >= 1 && tag <= 5) {
+    memset(d, 0, sizeof(*d));
+    *is_p = 1;
+    if (tag == 1) {   // pcmp.r
+      if (f & 0x7u) return -1;
+      d->tag = 1;
+      d->cond = (int)((f >> 16) & 7);
+      d->pd = (int)((f >> 13) & 7);
+      d->rs1 = (int)((f >> 8) & 31);
+      d->rs2 = (int)((f >> 3) & 31);
+      return 0;
+    }
+    if (tag == 2) {   // pcmp.i
+      d->tag = 2;
+      d->cond = (int)((f >> 16) & 7);
+      d->pd = (int)((f >> 13) & 7);
+      d->rs1 = (int)((f >> 8) & 31);
+      d->imm = vsa_sext(f & 0xFFu, 8);
+      return 0;
+    }
+    if (tag == 3 || tag == 4) {  // psel / psel_n
+      if (f & 1u) return -1;
+      d->tag = 4;
+      d->pd = (int)((f >> 16) & 7);
+      d->rs1 = (int)((f >> 11) & 31);
+      d->rs2 = (int)((f >> 6) & 31);
+      d->rd = (int)((f >> 1) & 31);
+      d->inv = (tag == 4);
+      return 0;
+    }
+    // tag == 5: pop
+    if (f & 0x7Fu) return -1;
+    d->tag = 3;
+    d->popop = (int)((f >> 16) & 7);
     if (d->popop == 7) return -1;
-    d->pd = (int)((f >> 18) & 7);
-    d->ps1 = (int)((f >> 15) & 7);
-    d->ps2 = (int)((f >> 12) & 7);
+    d->pd = (int)((f >> 13) & 7);
+    d->ps1 = (int)((f >> 10) & 7);
+    d->ps2 = (int)((f >> 7) & 7);
     return 0;
   }
-  if (tag == 4) {   // psel
-    if (f & 0x1F) return -1;
-    d->pd = (int)((f >> 21) & 7);
-    d->inv = (int)((f >> 20) & 1);
-    d->rs1 = (int)((f >> 15) & 31);
-    d->rs2 = (int)((f >> 10) & 31);
-    d->rd = (int)((f >> 5) & 31);
-    return 0;
-  }
-  return -1;
-}
-
-// ------------------------------------------------------- X 车道解码
-
-static int decode_x(uint32_t body, XIns *d) {
-  int tag = (int)((body >> 16) & 0xF);
-  uint32_t f = body & 0xFFFFu;
-  memset(d, 0, sizeof(*d));
-  d->tag = tag;
+  memset(x, 0, sizeof(*x));
+  *is_p = 0;
   switch (tag) {
-    case 1:   // WIN
-      if (f & 0xF) return -1;
-      d->imm = vsa_sext(f >> 4, 12);
+    case 6: {   // WIN
+      if (f >> 2) return -1;
+      int w = (int)(f & 3u);
+      if (w == 2) return -1;
+      x->tag = 1;
+      x->imm = (w == 1) ? 1 : (w == 3 ? -1 : 0);
       return 0;
-    case 2:   // WAIT
+    }
+    case 7:   // WAIT
       if (f >> 4) return -1;
-      d->mask = (int)(f & 0xF);
+      x->tag = 2;
+      x->mask = (int)(f & 0xFu);
       return 0;
-    case 3:   // SYS
+    case 8:   // SYS
       if (f >> 12) return -1;
-      d->code = (int)(f & 0xFFF);
+      x->tag = 3;
+      x->code = (int)(f & 0xFFFu);
       return 0;
-    case 4:   // ERET
-      return (f == 0) ? 0 : -1;
-    case 5:   // SRRD: [15:11] rd, [10:3] sreg(8), [2:0] 0
-      if (f & 0x7u) return -1;
-      d->rd = (int)((f >> 11) & 31);
-      d->sreg = (int)((f >> 3) & 0xFF);
+    case 9:   // ERET / EAP
+      if (f & 0x3FFFFu) return -1;
+      x->tag = (f >> 18) ? 12 : 4;
       return 0;
-    case 6:   // SRWR: [15:11] rs1, [10:3] sreg(8), [2:0] 0
-      if (f & 0x7u) return -1;
-      d->rs1 = (int)((f >> 11) & 31);
-      d->sreg = (int)((f >> 3) & 0xFF);
-      return 0;
-    case 7:   // MOVA: [15:11] rd, [10:6] area(5), [5] sx, [4:0] 0
+    case 10: {  // SRRD / SRWR
       if (f & 0x1Fu) return -1;
-      d->rd = (int)((f >> 11) & 31);
-      d->area = (int)((f >> 6) & 31);
-      d->sx = (int)((f >> 5) & 1);
+      int r = (int)((f >> 13) & 31);
+      int sreg = (int)((f >> 5) & 0xFF);
+      if (f >> 18) { x->tag = 6; x->rs1 = r; }  // SRWR
+      else         { x->tag = 5; x->rd = r; }   // SRRD
+      x->sreg = sreg;
       return 0;
-    case 8:   // PFSTRM: [4:0] area(5), [15:5] 0
-      if (f >> 5) return -1;
-      d->area = (int)(f & 31);
+    }
+    case 11:  // MOVA
+      if (f & 0x3FFu) return -1;
+      x->tag = 7;
+      x->rd = (int)((f >> 14) & 31);
+      x->area = (int)((f >> 11) & 7);
+      x->sx = (int)((f >> 10) & 1);
       return 0;
-    case 9:   // PFEND: [4:0] area(5), [15:5] 0
-      if (f >> 5) return -1;
-      d->area = (int)(f & 31);
+    case 12:  // PFSTRM / PFEND
+      if (f & 0x3FFF8u) return -1;
+      x->tag = (f >> 18) ? 9 : 8;
+      x->area = (int)(f & 7u);
       return 0;
-    case 10:  // ROT
+    case 13:  // ROT
       if (f >> 4) return -1;
-      d->flags = (int)(f & 0xF);
+      x->tag = 10;
+      x->flags = (int)(f & 0xFu);
       return 0;
-    case 11:  // BAP: [15:11] rs1, [10:0] 0
-      if (f & 0x7FFu) return -1;
-      d->rs1 = (int)((f >> 11) & 31);
+    case 14:  // BAP
+      if (f & 0x3FFFu) return -1;
+      x->tag = 11;
+      x->rs1 = (int)((f >> 14) & 31);
       return 0;
-    case 12:  // EAP: all 0
-      return (f == 0) ? 0 : -1;
-    case 13: { // SETROT: combined numeric/predicate rotation config
-      int nbase = (f & 1) ? 8 : 0;
-      int nsc = (int)((f >> 1) & 3u);
-      if (nsc == 3) return -1;
-      int nsize = nsc == 0 ? 0 : (nsc == 1 ? 8 : 16);
-      int ncur = (int)((f >> 3) & 0xFu);
-      int pbase = (int)((f >> 7) & 3u) * 8;
-      int psc = (int)((f >> 9) & 3u);
-      int psize = psc == 0 ? 0 : (psc == 1 ? 8 : (psc == 2 ? 16 : 32));
-      int pcur = (int)((f >> 11) & 0x1Fu);
-      if (nsize > 0) {
-        if (nbase + nsize > 16 || ncur >= nsize) return -1;
-      } else if (ncur != 0) return -1;
-      if (psize > 0) {
-        if (pbase + psize > 32 || pcur >= psize) return -1;
-      } else if (pcur != 0) return -1;
-      d->nbase = nbase; d->nsize = nsize; d->ncur = ncur;
-      d->pbase = pbase; d->psize = psize; d->pcur = pcur;
+    case 15: {  // SETROT: combined numeric/predicate rotation config
+      if (f >> 8) return -1;
+      int n_en = (int)((f >> 7) & 1);
+      int ncur = (int)((f >> 4) & 7);
+      int p_en = (int)((f >> 3) & 1);
+      int pcur = (int)(f & 7);
+      if (!n_en && ncur) return -1;
+      if (!p_en && pcur) return -1;
+      x->tag = 13;
+      x->nbase = 0; x->nsize = n_en ? 8 : 0; x->ncur = n_en ? ncur : 0;
+      x->pbase = 0; x->psize = p_en ? 8 : 0; x->pcur = p_en ? pcur : 0;
       return 0;
     }
     default:
@@ -534,9 +533,9 @@ static void timing_analyze(VsaPlan *p, BIns *bops, int nbops, PIns *pops,
   }
   // guard predicate reads (including guard-false lanes)
   for (int k = 0; k < vsa_nb; k++) {
-    uint32_t guard = (uint32_t)(bits64(braw, 36 * k + 32, 4) & 0xFu);
+    uint32_t guard = (uint32_t)bits64(braw, (k * 35) + 32, 3);
     if (guard) {
-      int pi = (int)(guard & 7u);
+      int pi = (int)guard;
       if (pi && nr < 63) { r_kind[nr] = 1; r_idx[nr++] = pi; }
     }
   }
@@ -836,59 +835,51 @@ int isa_exec_once(void) {
   int pump_info = 0;
 
   BIns bops[4];
-  int nbops = 0, ctrlB = 0, memB = 0, mulB = 0;
-  PIns pops[2];
+  int nbops = 0, ctrlB = 0;
+  PIns pops[1] = {{0}};
   int npops = 0;
-  XIns xops[2];
-  int nxops = 0, ctrlX = 0;
+  XIns xops[1] = {{0}};
+  int nxops = 0;
   unsigned long long st_guarded = 0, st_guarded_nop = 0;
   unsigned long long st_bcc = 0, st_jal = 0, st_jalr = 0, st_taken = 0;
   unsigned long long st_pcmp = 0, st_psel = 0, st_pop = 0;
   unsigned long long st_win = 0, st_loads = 0, st_stores = 0, st_mova = 0;
 
-  // L 字段必须为 0（128: 8-bit@120）
-  if (bits64(b, vsa_l_off, vsa_l_bits) != 0) {
-    trap_cause = 3;
-    trap_info = 0x100;
-    goto do_trap;
-  }
-
-  // v0.15: structural (guard-independent) non-empty slot bookkeeping, used
-  // only by the "must be alone" rules (B 0x73 and X WIN/BAP/EAP).
-  int raw_slots = 0, raw_b073 = 0;
+  // v0.19: structural (guard-independent) non-empty slot bookkeeping, used
+  // only by the "must be alone" rules (B 0x73, X WIN/BAP/EAP) and the
+  // guard/dedicated-slot conflict (0x50).  Layout: B0[34:0] B1[69:35]
+  // B2[104:70] (32-bit instr + 3-bit guard), dedicated slot [127:105].
+  static const int b_lo[3] = {0, 35, 70};
+  int raw_slots = 0, raw_b073 = 0, guard_nz = 0, has_s = 0;
+  uint64_t sl = bits64(b, 105, 23);
+  uint32_t stag = (uint32_t)(sl >> 19);
+  if (stag != 0) { raw_slots++; has_s = 1; }
   for (int k = 0; k < vsa_nb; k++) {
-    uint32_t w = (uint32_t)bits64(b, 36 * k, 32);
+    uint32_t w = (uint32_t)bits64(b, b_lo[k], 32);
     if ((w & 0x7Fu) != 0) {
       raw_slots++;
       if ((w & 0x7Fu) == 0x73u) raw_b073 = 1;
+      if (bits64(b, b_lo[k] + 32, 3)) guard_nz = 1;
     }
   }
-  for (int k = 0; k < vsa_np; k++)
-    if ((bits64(b, vsa_p_off + 28 * k, 28) >> 24) & 0xF) raw_slots++;
-  for (int k = 0; k < vsa_nx; k++)
-    if ((bits64(b, vsa_x_off + 20 * k, 20) >> 16) & 0xF) raw_slots++;
 
-  // ---- 解码 B 车道
+  // ---- 解码 B 车道（同一 k 循环内：先角色检查，再 guard，再 decode）
   for (int k = 0; k < vsa_nb; k++) {
-    uint64_t lane = bits64(b, 36 * k, 36);
-    uint32_t guard = (uint32_t)((lane >> 32) & 0xFu);
-    uint32_t word = (uint32_t)(lane & 0xFFFFFFFFu);
+    uint32_t word = (uint32_t)bits64(b, b_lo[k], 32);
+    uint32_t guard = (uint32_t)bits64(b, b_lo[k] + 32, 3);
     if ((word & 0x7Fu) == 0) continue;
     if (k > 0) {
       unsigned _op = word & 0x7Fu;
       unsigned _f7 = (word >> 25) & 0x7Fu;
       if (_op == 5 || _op == 6 || _op == 7 || _op == 0x73 ||
-          (_op == 1 && _f7 == 1)) {
+          (_op == 1 && _f7 == 1) || (k == 2 && (_op == 3 || _op == 4))) {
         trap_cause = 3;
-        trap_info = 0xC0 + k;  // B1..B3 only ALU/load-store/guard
+        trap_info = 0xC0 + k;  // B1..B2 only ALU/load-store/guard
         goto do_trap;
       }
     }
     if (guard) {
-      int pidx = (int)(guard & 7u);
-      int inv = (int)((guard >> 3) & 1u);
-      int val = pred_read(&old, pidx);
-      if (inv) val ^= 1;
+      int val = pred_read(&old, (int)guard);
       if (!val) {
         st_guarded_nop++;
         continue;
@@ -902,62 +893,42 @@ int isa_exec_once(void) {
       goto do_trap;
     }
     if (d.op >= 5 && d.op <= 7) ctrlB++;
-    if (d.op == 3 || d.op == 4) memB++;
-    if (d.op == 1 && d.f7 == 1) mulB++;
     d.lane = k;
     bops[nbops++] = d;
   }
-  if (ctrlB > 1 || memB > 2 || mulB > 1) {
-    trap_cause = 3;
-    trap_info = 0xB0 + ctrlB * 4 + memB;
-    goto do_trap;
-  }
 
-  // ---- 解码 P 车道
-  for (int k = 0; k < vsa_np; k++) {
-    uint64_t lane = bits64(b, vsa_p_off + 28 * k, 28);
-    uint32_t tag = (uint32_t)((lane >> 24) & 0xFu);
-    if (tag == 0) continue;
-    PIns d;
-    if (decode_p((uint32_t)lane, &d) != 0) {
+  // ---- 解码专用槽（单 P/X 槽：tag[22:19] + fields[18:0]）
+  if (stag == 0) {
+    if ((sl & 0x7FFFFu) != 0) {
       trap_cause = 3;
-      trap_info = 0x10 + k;
+      trap_info = 0x20;
       goto do_trap;
     }
-    pops[npops++] = d;
-  }
-
-  // ---- 解码 X 车道
-  for (int k = 0; k < vsa_nx; k++) {
-    uint64_t lane = bits64(b, vsa_x_off + 20 * k, 20);
-    uint32_t tag = (uint32_t)((lane >> 16) & 0xFu);
-    if (tag == 0) continue;
-    XIns d;
-    if (decode_x((uint32_t)lane, &d) != 0) {
+  } else {
+    PIns pd; XIns xd; int is_p = 0;
+    if (decode_dedicated((uint32_t)sl, &pd, &xd, &is_p) != 0) {
       trap_cause = 3;
-      trap_info = 0x20 + k;
+      trap_info = (stag <= 5) ? 0x10 : 0x20;
       goto do_trap;
     }
-    if (d.tag == 1 || d.tag == 2 || d.tag == 3 || d.tag == 4 ||
-        d.tag == 5 || d.tag == 6 || d.tag == 10 || d.tag == 11 || d.tag == 12 ||
-        d.tag == 13)
-      ctrlX++;
-    d.lane = k;
-    xops[nxops++] = d;
+    if (is_p) { pops[npops++] = pd; }
+    else      { xd.lane = 0; xops[nxops++] = xd; }
   }
-  if (ctrlX > 1) {
-    trap_cause = 3;
-    trap_info = 0x30;
-    goto do_trap;
-  }
+  // SYS/ERET 与 B 控制转移不能同包
   if (ctrlB > 0) {
     for (int i = 0; i < nxops; i++) {
-      if (xops[i].tag == 3 || xops[i].tag == 4) {  // SYS/ERET 与 B 控制转移不能同包
+      if (xops[i].tag == 3 || xops[i].tag == 4) {
         trap_cause = 3;
         trap_info = 0x31;
         goto do_trap;
       }
     }
+  }
+  // v0.19: 物理非空且带非零 guard 的 B 车道不能与非空专用槽同包
+  if (has_s && guard_nz) {
+    trap_cause = 3;
+    trap_info = 0x50;
+    goto do_trap;
   }
   // v0.12/v0.15: B 车道 SYSTEM (opcode 0x73) must be the only non-empty slot,
   // regardless of guard (structural check; guard-false companions count).
@@ -979,10 +950,11 @@ int isa_exec_once(void) {
         if (vsa_win_pair && raw_slots == 2 &&
             nbops == 1 && npops == 0 && nxops == 1 &&
             xops[0].tag == 1 && bops[0].lane == 0) {
-          uint32_t guard = (uint32_t)(bits64(b, 32, 4) & 0xFu);
-          uint32_t guard_b1 = (uint32_t)(bits64(b, 68, 4) & 0xFu);
+          uint32_t g0 = (uint32_t)bits64(b, 32, 3);
+          uint32_t g1 = (uint32_t)bits64(b, 67, 3);
+          uint32_t g2 = (uint32_t)bits64(b, 102, 3);
           BIns *bd = &bops[0];
-          if (guard == 0 && guard_b1 == 0) {
+          if (g0 == 0 && g1 == 0 && g2 == 0) {
             if (bd->op == 0x06 && bd->rd == 15 && xops[0].imm == 1) {
               ok = 1;
               paired_call = 1;

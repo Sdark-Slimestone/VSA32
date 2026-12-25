@@ -4,6 +4,12 @@
 
 #define MAX_CPU 8
 
+/* CLINT 定时器：mtime 为周期计数，mtimecmp 到点触发 M 模式定时中断。
+ * tick 周期与 RT-Thread 移植层一致（50000 cycles = 100 tick/s）。 */
+#define CLINT_MTIME    0x0200BFF8u
+#define CLINT_MTIMECMP 0x02004000u
+#define TICK_CYCLES    50000u
+
 typedef union task {
   struct {
     const char *name;
@@ -44,6 +50,13 @@ Task tasks[] = {
 
 Context *on_interrupt(Event ev, Context *ctx) {
   extern Task tasks[];
+  if (ev.event == EVENT_IRQ_TIMER) {
+    /* 推进 mtimecmp，否则 MTIP 一直挂起或不再产生下一个 tick。 */
+    volatile uint32_t *mtime = (volatile uint32_t *)CLINT_MTIME;
+    volatile uint32_t *cmp = (volatile uint32_t *)CLINT_MTIMECMP;
+    cmp[0] = mtime[0] + TICK_CYCLES;
+    cmp[1] = 0;
+  }
   if (!current) current = &tasks[0];
   else          current->context = ctx;
   do {
@@ -53,6 +66,12 @@ Context *on_interrupt(Event ev, Context *ctx) {
 }
 
 void mp_entry() {
+  /* 启动周期 tick：先装 mtimecmp，再使能 mie.MTIE，最后开 mstatus.MIE。 */
+  volatile uint32_t *mtime = (volatile uint32_t *)CLINT_MTIME;
+  volatile uint32_t *cmp = (volatile uint32_t *)CLINT_MTIMECMP;
+  cmp[0] = mtime[0] + TICK_CYCLES;
+  cmp[1] = 0;
+  asm volatile("csrs mie, %0" : : "r"(0x80u) : "memory");
   iset(true);
   yield();
 }

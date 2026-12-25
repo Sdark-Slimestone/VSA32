@@ -33,7 +33,7 @@ fi
 
 echo "[rtthread-shell] build (BUILD_ONLY=1 run_rtthread.sh)"
 BUILD_ONLY=1 bash "$HERE/run_rtthread.sh"
-MAXC=${MAXCYCLES:-600000}
+MAXC=${MAXCYCLES:-1000000}
 
 ok=1
 check_log() {  # check_log <label> <logfile>

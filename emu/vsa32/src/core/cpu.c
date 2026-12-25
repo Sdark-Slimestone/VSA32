@@ -25,8 +25,8 @@ int vsa_mem_stall;
 int vsa_win_pair = 0;
 int vsa_width = 128;
 int vsa_bsz = 16;
-int vsa_nb = 2, vsa_np = 1, vsa_nx = 1;
-int vsa_p_off = 72, vsa_x_off = 100, vsa_l_off = 120, vsa_l_bits = 8;
+int vsa_nb = 3;   // v0.19: 3B + 1 dedicated slot
+int vsa_s_off = 105, vsa_s_bits = 23;
 uint32_t vsa_pc_inc = 16u, vsa_pc_mask = ~15u;
 VsaStats vsa_stats;
 
@@ -34,8 +34,8 @@ int vsa_set_width(int width) {
   if (width != 128)
     return -1;
   vsa_width = 128; vsa_bsz = 16;
-  vsa_nb = 2; vsa_np = 1; vsa_nx = 1;
-  vsa_p_off = 72; vsa_x_off = 100; vsa_l_off = 120; vsa_l_bits = 8;
+  vsa_nb = 3;
+  vsa_s_off = 105; vsa_s_bits = 23;
   vsa_pc_inc = 16u; vsa_pc_mask = ~15u;
   return 0;
 }

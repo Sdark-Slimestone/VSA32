@@ -162,7 +162,8 @@ lw i7, 100(o0) | pcmp.r p3, o2, g0, ne | lb o2, 67(o0)
 pcmp.r p4, o2, g0, ne | lb o2, 68(o0)
 pcmp.r p5, o2, g0, ne | lb o2, 69(o0)
 pcmp.r p6, o2, g0, ne | lb o2, 70(o0)
-pcmp.r p7, o2, g0, ne | srwr winbase, o1
+pcmp.r p7, o2, g0, ne
+srwr winbase, o1
 srrd o0, vwin_sp
 lw o1, 104(o0)
 addi i0, o1, 0 | lw o1, 108(o0)

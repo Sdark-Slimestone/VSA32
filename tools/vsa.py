@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-vsa.py -- VSA32 v0.11 assembler + reference simulator.
+vsa.py -- VSA32 v0.19 assembler + reference simulator.
 
 Usage:
   python3 vsa.py asm prog.vsa -o prog.bin [--list] [--base 0x80000000]
@@ -10,13 +10,14 @@ Usage:
   python3 vsa.py asm --width 128 ... / run --width 128 ...   # VSA32-128 (16B)
   VSA32_WIDTH=128 python3 vsa.py ...                        # same via env
 
-v1.0-128: fixed 128-bit (16B) narrow package variant, 2B + 1P + 1X + 8-bit L:
-       B0[35:0] B1[71:36] P0[99:72] X0[119:100] L[127:120] (L must be 0).
+v1.0-128: fixed 128-bit package, 3B + 1 dedicated slot: B0[34:0] B1[69:35]
+       B2[104:70] (32-bit instr + 3-bit guard each), dedicated slot
+       [127:105] = 4-bit tag + 19-bit fields; 3B tightly packed at stride 35.
        Instruction encodings/semantics follow the VSA32 ISA;
        PC += 16, branch/jump/ERET/MTVEC targets are 16B aligned.
 
 v0.10: APB 32 areas (0..31), SREG 8-bit (0..255), compact AAU config
-       64+4*area+k, MOVA/PFSTRM/PFEND 5-bit area.
+       64+4*area+k, MOVA/PFSTRM/PFEND 3-bit area (0..7).
 v0.11: programmable AAU microprogram (BAP/EAP + 8-byte fapb instructions in
        memory, see ISA spec v0.11); --mem-stall N adds N stall cycles per
        bundle with an executed B-lane load/store and per MOVA that finds its
@@ -40,7 +41,9 @@ v0.15: RTL-pre semantics (see ISA spec v0.15): WAIT is an ordered no-op
        barrier in the reference model; structural exclusivity of B 0x73 and
        X WIN/BAP/EAP is enforced by the decoder (ILLEGAL trap 3, EINFO
        0x73/0x41/0x4B/0x4C; guard-false companions still count as slots);
-       resource limits count only guard-active B lanes; invalid ROT config
+       per-class resource limits removed: exclusivity is decided by
+       physically non-empty slots (a guard-false B lane still occupies its
+       physical slot); invalid ROT config
        disables rotation (identity, CUR frozen); reserved SREG read 0/write
        ignore; stores outside RAM are ignored; APB prefetch reads RAM only.
        --trace-pc FILE writes one line per committed bundle
@@ -54,8 +57,10 @@ Source format (one line = one bundle, lanes separated by '|'; or { ... } block):
       B0: jal g0, ok ? p1 | X0: sys 1
       { B0: addi g1, g0, 1
         B1: addi g2, g0, 2 }
-  lane prefix: B0..B3, P0/P1, X0/X1 (optional; auto-assigned by class).
-  guard suffix (B lanes only):  instr ? p1   or   instr ? !p1
+  lane prefix: B0/B1/B2 + P0 or X0 (P0 and X0 are the same dedicated slot,
+  mutually exclusive; prefix optional; auto-assigned by class).
+  guard suffix (B lanes only):  instr ? p1  (3-bit guard = predicate number
+  only; "!pN" inversion is no longer supported; "? p0" = no guard)
   数据段：.section/.data/.rodata/.bss 切换，数据标签，.byte/.short/.word/
   .long/.quad（支持 sym / sym+off / a-b 重定位回填），.zero/.space/.ascii/
   .asciz/.string/.p2align。
@@ -83,13 +88,14 @@ APB_DEPTH = 8
 
 
 def width_cfg(width=128):
-    width = int(width)
-    if width != 128:
-        raise ValueError('unsupported VSA32 width: %r (only 128)' % width)
-    # B0[35:0] B1[71:36] P0[99:72] X0[119:100] L[127:120] (8-bit, zero)
-    return {'width': 128, 'bsz': 16, 'nb': 2, 'np': 1, 'nx': 1,
-            'p_off': 72, 'x_off': 100, 'l_off': 120, 'l_bits': 8,
-            'pmask': 1, 'shift': 4, 'align_mask': ~15 & MASK32}
+    if int(width) != 128:
+        raise ValueError('VSA32 only supports --width 128')
+    # B0[34:0] B1[69:35] B2[104:70]: 32-bit instr + 3-bit guard each (guard
+    # bits 32..34 of every 35-bit lane); dedicated slot [127:105] = 23 bits
+    # = tag[127:124] + fields[123:105].  No L field, no inter-slot padding.
+    return {'width': 128, 'bsz': 16, 'nb': 3,
+            'b_slot': 35, 'b_guard_off': 32, 'd_off': 105, 'd_bits': 23, 'd_tag_off': 19,
+            'align_mask': ~15 & MASK32}
 
 
 def default_width(value=None):
@@ -310,8 +316,8 @@ def CSRIDX(tok):
 
 def AREA(tok, lineno=0):
     v = I(tok)
-    if not (0 <= v < 32):
-        raise AsmError('line %d: area out of range 0..31: %d' % (lineno, v))
+    if not (0 <= v < 8):
+        raise AsmError('line %d: area out of range 0..7: %d' % (lineno, v))
     return v
 
 
@@ -352,13 +358,11 @@ def parse_entry(txt, lineno=0, win_pair=False):
     if '?' in txt:
         body, g = txt.rsplit('?', 1)
         g = g.strip()
-        inv = 0
         if g.startswith('!'):
-            inv = 1
-            g = g[1:].strip()
+            raise AsmError('line %d: guard inversion "!pN" is no longer supported (3-bit guard = predicate number only)' % lineno)
         if g.lower() not in PRED:
             raise AsmError('line %d: bad guard predicate %r' % (lineno, g))
-        guard = (inv << 3) | PRED[g.lower()]
+        guard = PRED[g.lower()]
         txt = body.strip()
     parts = txt.split(None, 1)
     mn = parts[0].lower()
@@ -416,7 +420,10 @@ def parse_entry(txt, lineno=0, win_pair=False):
                           [E('B', 'jalr', None, 0, rd=0, rs1=15, imm=0)]])
     if mn == 'winmove':
         need(1)
-        return ('one', [E('X', 'win', lane, 0, imm=I(ops[0]))])
+        dv = I(ops[0])
+        if dv not in (0, 1, -1):
+            raise AsmError('line %d: win delta must be 0, +1 or -1: %d' % (lineno, dv))
+        return ('one', [E('X', 'win', lane, 0, imm=dv)])
     if mn == 'fence':
         need(0)
         return ('one', [E('X', 'wait', lane, 0, mask=1)])
@@ -561,7 +568,10 @@ def parse_entry(txt, lineno=0, win_pair=False):
         cond = COND.get(ops[3].strip().lower())
         if cond is None:
             raise AsmError('line %d: bad cond %r' % (lineno, ops[3]))
-        return ('one', [E('P', 'pcmp.i', lane, 0, pd=pd, rs1=R(ops[1]), imm=I(ops[2]), cond=cond)])
+        imm = I(ops[2])
+        if not (-128 <= imm <= 127):
+            raise AsmError('line %d: pcmp.i imm8 out of range -128..127: %d' % (lineno, imm))
+        return ('one', [E('P', 'pcmp.i', lane, 0, pd=pd, rs1=R(ops[1]), imm=imm, cond=cond)])
     if mn in ('andp', 'orp', 'xorp', 'andnp', 'ornp'):
         need(3)
         pd, _ = PREDIDX(ops[0])
@@ -573,15 +583,22 @@ def parse_entry(txt, lineno=0, win_pair=False):
         pd, _ = PREDIDX(ops[0])
         ps1, _ = PREDIDX(ops[1])
         return ('one', [E('P', mn, lane, 0, pd=pd, ps1=ps1, ps2=0)])
-    if mn == 'psel':
+    if mn in ('psel', 'psel_n'):
+        # psel_n is syntax sugar for `psel ..., !pN` (ISA 1.16-4): same
+        # operand positions as psel, inversion forced; encodes with tag 4.
         need(4)
         pd, inv = PREDIDX(ops[3], allow_inv=True)
+        if mn == 'psel_n':
+            inv = 1
         return ('one', [E('P', 'psel', lane, 0, pd=pd, inv=inv, rs1=R(ops[1]), rs2=R(ops[2]), rd=R(ops[0]))])
 
     # ---- X lane
     if mn == 'win':
         need(1)
-        return ('one', [E('X', 'win', lane, 0, imm=I(ops[0]))])
+        dv = I(ops[0])
+        if dv not in (0, 1, -1):
+            raise AsmError('line %d: win delta must be 0, +1 or -1: %d' % (lineno, dv))
+        return ('one', [E('X', 'win', lane, 0, imm=dv)])
     if mn == 'wait':
         need(1)
         return ('one', [E('X', 'wait', lane, 0, mask=I(ops[0]))])
@@ -621,8 +638,27 @@ def parse_entry(txt, lineno=0, win_pair=False):
         return ('one', [E('X', 'rot', lane, 0, flags=I(ops[0]) & 0xF)])
     if mn == 'setrot':
         need(6)
-        return ('one', [E('X', 'setrot', lane, 0, nbase=I(ops[0]), nsize=I(ops[1]), ncur=I(ops[2]),
-                          pbase=I(ops[3]), psize=I(ops[4]), pcur=I(ops[5]))])
+        nbase, nsize, ncur = I(ops[0]), I(ops[1]), I(ops[2])
+        pbase, psize, pcur = I(ops[3]), I(ops[4]), I(ops[5])
+        if nbase != 0 or pbase != 0:
+            raise AsmError('line %d: setrot: only base=0 is encodable (nbase=%d, pbase=%d)' %
+                           (lineno, nbase, pbase))
+        if nsize not in (0, 8):
+            raise AsmError('line %d: setrot: nsize must be 0 or 8: %d' % (lineno, nsize))
+        if psize not in (0, 8):
+            raise AsmError('line %d: setrot: psize must be 0 or 8: %d' % (lineno, psize))
+        if not (0 <= ncur < 8):
+            raise AsmError('line %d: setrot: ncur must be 0..7: %d' % (lineno, ncur))
+        if not (0 <= pcur < 8):
+            raise AsmError('line %d: setrot: pcur must be 0..7: %d' % (lineno, pcur))
+        if nsize == 0 and ncur != 0:
+            raise AsmError('line %d: setrot: ncur must be 0 when nsize is 0 (nsize=%d, ncur=%d)' %
+                           (lineno, nsize, ncur))
+        if psize == 0 and pcur != 0:
+            raise AsmError('line %d: setrot: pcur must be 0 when psize is 0 (psize=%d, pcur=%d)' %
+                           (lineno, psize, pcur))
+        return ('one', [E('X', 'setrot', lane, 0, nbase=nbase, nsize=nsize, ncur=ncur,
+                          pbase=pbase, psize=psize, pcur=pcur)])
     raise AsmError('line %d: unknown mnemonic %r' % (lineno, mn))
 
 
@@ -733,9 +769,9 @@ def entry_props(e):
                 p['writes'].add(e['rd'])
             # APB token 按 area 分开：不同 area 的 MOVA/PFSTRM/PFEND 可同包占
             # 两条 X 车道（v0.7 APB 类 <=2），同一 area 仍串行。
-            p['writes'].add(('APB', e.get('area', 0) & 31))
+            p['writes'].add(('APB', e.get('area', 0) & 7))
         elif mn in ('pfstrm', 'pfend'):
-            p['writes'].add(('APB', e.get('area', 0) & 31))
+            p['writes'].add(('APB', e.get('area', 0) & 7))
     return p
 
 
@@ -745,7 +781,7 @@ def pack_block(block, width=128):
     out = []
     cur = []
     cur_w = set()
-    cnt = {'B': 0, 'P': 0, 'X': 0, 'ctrlB': 0, 'mem': 0, 'mul': 0, 'ctrlX': 0}
+    cnt = {'B': 0, 'D': 0, 'ctrlB': 0, 'mem': 0, 'mul': 0, 'ctrlX': 0}
 
     def flush_cur():
         nonlocal cur, cur_w
@@ -772,17 +808,22 @@ def pack_block(block, width=128):
                     return False
                 if pr['ctrlB'] and cnt['ctrlB']:
                     return False
-                if pr['mem'] and cnt['mem']:
+                if pr['mem'] and cnt['mem'] >= 2:
+                    return False
+                if pr['mem'] and cnt['B'] >= 2:
                     return False
                 if pr['mul'] and cnt['mul']:
                     return False
-            elif cls == 'P':
-                if cnt['P'] >= cfg['np']:
+                # guard 非空的 B 不能与专用槽（P/X）同包
+                if e['guard'] and cnt['D'] > 0:
                     return False
-            else:
-                if cnt['X'] >= cfg['nx']:
+            else:  # P and X share the single dedicated slot
+                if cnt['D'] >= 1:
                     return False
                 if pr['ctrlX'] and cnt['ctrlX']:
+                    return False
+                # 专用槽不能与带 guard 的 B 同包
+                if any(x.get('guard', 0) for x in cur):
                     return False
             if pr['reads'] & cur_w:
                 return False
@@ -794,13 +835,15 @@ def pack_block(block, width=128):
             flush_cur()
         cur.append(e)
         cur_w |= pr['writes']
-        cnt[cls] += 1
         if cls == 'B':
+            cnt['B'] += 1
             cnt['ctrlB'] += pr['ctrlB']
             cnt['mem'] += pr['mem']
             cnt['mul'] += pr['mul']
-        elif cls == 'X':
-            cnt['ctrlX'] += pr['ctrlX']
+        else:  # P and X share the dedicated slot
+            cnt['D'] += 1
+            if cls == 'X':
+                cnt['ctrlX'] += pr['ctrlX']
         if pr['alone'] or pr['flush']:
             flush_cur()
     flush_cur()
@@ -875,20 +918,25 @@ def schedule_block(block, width=128):
                 return False
             if props[i]['mem'] and cnt['mem'] >= 2:
                 return False
+            if props[i]['mem'] and cnt['B'] >= 2:
+                return False
             if props[i]['mul'] and cnt['mul']:
                 return False
-        elif cls == 'P':
-            if cnt['P'] >= cfg['np']:
+            # guard 非空的 B 不能与专用槽（P/X）同包
+            if block[i]['guard'] and cnt['D'] > 0:
                 return False
-        else:
-            if cnt['X'] >= cfg['nx']:
+        else:  # P and X share the single dedicated slot
+            if cnt['D'] >= 1:
                 return False
             if props[i]['ctrlX'] and cnt['ctrlX']:
+                return False
+            # 专用槽不能与带 guard 的 B 同包
+            if any(block[j]['guard'] for j in cur):
                 return False
         return True
 
     while remaining:
-        cnt = {'B': 0, 'P': 0, 'X': 0, 'ctrlB': 0, 'mem': 0, 'mul': 0, 'ctrlX': 0}
+        cnt = {'B': 0, 'D': 0, 'ctrlB': 0, 'mem': 0, 'mul': 0, 'ctrlX': 0}
         cur = []
         while True:
             best = None
@@ -919,13 +967,15 @@ def schedule_block(block, width=128):
             assigned[best] = cur_idx
             remaining.discard(best)
             cur.append(best)
-            cnt[block[best]['cls']] += 1
             if block[best]['cls'] == 'B':
+                cnt['B'] += 1
                 cnt['ctrlB'] += props[best]['ctrlB']
                 cnt['mem'] += props[best]['mem']
                 cnt['mul'] += props[best]['mul']
-            elif block[best]['cls'] == 'X':
-                cnt['ctrlX'] += props[best]['ctrlX']
+            else:  # P and X share the dedicated slot
+                cnt['D'] += 1
+                if block[best]['cls'] == 'X':
+                    cnt['ctrlX'] += props[best]['ctrlX']
             if alone[best] or props[best]['flush']:
                 break
         if not cur:
@@ -1407,14 +1457,12 @@ def _parse_explicit(text, width=128, win_pair=False, win_pair_no_calls=False):
         if not m:
             return
         n = int(m.group(2) or m.group(3) or m.group(4))
-        if m.group(1)[0].upper() == 'B' and n >= cfg['nb']:
-            raise AsmError('lane %s is not available in VSA32-%d' %
-                           (m.group(1).upper(), cfg['width']))
-        if m.group(1)[0].upper() == 'P' and n >= cfg['np']:
-            raise AsmError('lane %s is not available in VSA32-%d' %
-                           (m.group(1).upper(), cfg['width']))
-        if m.group(1)[0].upper() == 'X' and n >= cfg['nx']:
-            raise AsmError('lane %s is not available in VSA32-%d' %
+        kind = m.group(1)[0].upper()
+        if kind == 'B' and not (0 <= n < cfg['nb']):
+            raise AsmError('lane %s is not available in VSA32-%d (B0..B%d)' %
+                           (m.group(1).upper(), cfg['width'], cfg['nb'] - 1))
+        if kind in ('P', 'X') and n != 0:
+            raise AsmError('lane %s is not available in VSA32-%d (P0 and X0 are the same dedicated slot; only index 0 exists)' %
                            (m.group(1).upper(), cfg['width']))
     bundles = []
     labels = {}
@@ -1740,11 +1788,26 @@ def assemble(text, base=BASE, pack=False, width=128, win_pair=None,
     else:
         raise AsmError('branch relaxation did not converge')
 
-    # ---- assign lanes
+    # ---- assign lanes (3B lanes + one dedicated P/X slot)
+    def _lane_pref(e):
+        # Auto-assignment order: ctrl / mul / SYSTEM first (they may only sit
+        # in B0), memory ops next (B0/B1 only), everything else last.
+        if is_ctrl_B(e) or is_mul_B(e) or e['mn'] in SYS_B:
+            return 0
+        if is_mem_B(e):
+            return 1
+        return 2
+
     for entries in bundles:
-        usedB, usedP, usedX = set(), set(), set()
-        ctrlB = memB = mulB = 0
-        ctrlX = 0
+        usedB = set()
+        usedD = False          # dedicated slot (P0 == X0) occupancy
+        has_ctrlB = False
+        has_guard = False
+        # Only the lane of unlabelled B entries is chosen freely, so sorting
+        # them first cannot change the relative order of explicit lanes.
+        free_B = [e for e in entries
+                  if e['cls'] == 'B' and e['lane'] is None]
+        free_B.sort(key=_lane_pref)
         for e in entries:
             cls = e['cls']
             ln = e['lane']
@@ -1761,48 +1824,31 @@ def assemble(text, base=BASE, pack=False, width=128, win_pair=None,
                         raise AsmError('B lane index out of range')
                     if ln in usedB:
                         raise AsmError('B%d lane used twice in bundle' % ln)
-                if is_ctrl_B(e):
-                    ctrlB += 1
-                    if ctrlB > 1:
-                        raise AsmError('>1 control transfer in bundle')
-                if is_mem_B(e):
-                    memB += 1
-                    if memB > 2:
-                        raise AsmError('>2 memory ops in bundle')
-                if is_mul_B(e):
-                    mulB += 1
-                    if mulB > 1:
-                        raise AsmError('>1 M-group op in bundle')
+                # slot-role rules: B1/B2 accept no control transfer, M-group,
+                # or SYSTEM (0x73); B2 accepts no memory op either.
+                if ln >= 1 and (is_ctrl_B(e) or is_mul_B(e) or e['mn'] in SYS_B):
+                    raise AsmError('%s must be in B0 (lane B%d is reserved)' %
+                                   (e['mn'], ln))
+                if ln == 2 and is_mem_B(e):
+                    raise AsmError('memory op cannot be in B2')
+                if is_ctrl_B(e) or e['mn'] in SYS_B:
+                    has_ctrlB = True
+                if e['guard'] != 0:
+                    has_guard = True
                 usedB.add(ln)
                 e['lane'] = ln
-            elif cls == 'P':
-                if ln is None:
-                    ln = next((k for k in range(cfg['np']) if k not in usedP), None)
-                    if ln is None:
-                        raise AsmError('no free P lane in bundle (lines %r)' %
-                                       [x.get('line', 0) for x in entries])
-                else:
-                    if not (0 <= ln < cfg['np']) or ln in usedP:
-                        raise AsmError('P lane bad/used twice')
-                usedP.add(ln)
-                e['lane'] = ln
-            elif cls == 'X':
-                if is_ctrl_X(e):
-                    ctrlX += 1
-                    if ctrlX > 1:
-                        raise AsmError('>1 X control/system op in bundle')
-                if ln is None:
-                    ln = next((k for k in range(cfg['nx']) if k not in usedX), None)
-                    if ln is None:
-                        raise AsmError('no free X lane in bundle (lines %r)' %
-                                       [x.get('line', 0) for x in entries])
-                else:
-                    if not (0 <= ln < cfg['nx']) or ln in usedX:
-                        raise AsmError('X lane bad/used twice')
-                usedX.add(ln)
-                e['lane'] = ln
+            elif cls in ('P', 'X'):
+                if usedD:
+                    raise AsmError('dedicated slot used twice in bundle (P0 and X0 are the same slot)')
+                if ln is not None and ln != 0:
+                    raise AsmError('%s lane index out of range (only %s0 exists)' %
+                                   (cls, cls))
+                usedD = True
+                e['lane'] = 0
+        if has_guard and usedD:
+            raise AsmError('guarded B instruction cannot share a bundle with a dedicated-slot instruction')
         # combo rule: SYS/ERET in X cannot coexist with B control transfer
-        if any(e['cls'] == 'X' and e['mn'] in ('sys', 'eret') for e in entries) and ctrlB > 0:
+        if any(e['cls'] == 'X' and e['mn'] in ('sys', 'eret') for e in entries) and has_ctrlB:
             raise AsmError('SYS/ERET cannot share bundle with a control transfer')
         # v0.12: B-lane SYSTEM (CSR/ecall/ebreak/mret) must be alone in bundle
         if any(e['cls'] == 'B' and e['mn'] in SYS_B for e in entries) and len(entries) != 1:
@@ -1860,17 +1906,14 @@ def assemble(text, base=BASE, pack=False, width=128, win_pair=None,
             ln = e['lane']
             if cls == 'B':
                 word = encode_B(e, pc, laddr, reloc_pc, bsz)
-                guard = e['guard'] & 0xF
-                bint |= ((guard << 32) | word) << (36 * ln)
-                lstr.append('B%d=%08x%s' % (ln, word, ('?%x' % guard) if guard else ''))
-            elif cls == 'P':
-                body = encode_P(e)
-                bint |= (body & ((1 << 28) - 1)) << (cfg['p_off'] + 28 * ln)
-                lstr.append('P%d=%07x' % (ln, body))
-            elif cls == 'X':
-                body = encode_X(e)
-                bint |= (body & ((1 << 20) - 1)) << (cfg['x_off'] + 20 * ln)
-                lstr.append('X%d=%05x' % (ln, body))
+                guard = e['guard'] & 7
+                bint |= ((guard << 32) | word) << (35 * ln)
+                lstr.append('B%d=%08x%s' % (ln, word, ('?%d' % guard) if guard else ''))
+            else:  # P and X share the dedicated slot [127:105]
+                body = encode_P(e) if cls == 'P' else encode_X(e)
+                assert body < (1 << 23)
+                bint |= body << 105
+                lstr.append('%s=%06x' % (cls + str(ln), body))
         out += bint.to_bytes(bsz, 'little')
         listing.append('%08x: %s' % (pc, ' '.join(lstr)))
     out += data
@@ -1991,65 +2034,61 @@ def encode_B(e, pc, laddr, reloc_pc=None, bsz=BSZ):
 
 
 def encode_P(e):
+    # dedicated slot: 23 bits = 4-bit tag + 19-bit fields
     mn = e['mn']
     if mn == 'pcmp.r':
-        return (1 << 24) | (e['cond'] << 21) | (e['pd'] << 18) | (e['rs1'] << 13) | (e['rs2'] << 8)
+        return (1 << 19) | (e['cond'] << 16) | (e['pd'] << 13) | (e['rs1'] << 8) | (e['rs2'] << 3)
     if mn == 'pcmp.i':
-        return (2 << 24) | (e['cond'] << 21) | (e['pd'] << 18) | (e['rs1'] << 13) | ((e['imm'] & 0xFFF) << 1)
-    if mn in POPOP:
-        return (3 << 24) | (POPOP[mn] << 21) | (e['pd'] << 18) | (e['ps1'] << 15) | (e['ps2'] << 12)
+        return (2 << 19) | (e['cond'] << 16) | (e['pd'] << 13) | (e['rs1'] << 8) | (e['imm'] & 0xFF)
     if mn == 'psel':
-        return (4 << 24) | (e['pd'] << 21) | ((e['inv'] & 1) << 20) | (e['rs1'] << 15) | (e['rs2'] << 10) | (e['rd'] << 5)
+        tag = 4 if (e['inv'] & 1) else 3
+        return (tag << 19) | (e['pd'] << 16) | (e['rs1'] << 11) | (e['rs2'] << 6) | (e['rd'] << 1)
+    if mn in POPOP:
+        return (5 << 19) | (POPOP[mn] << 16) | (e['pd'] << 13) | (e['ps1'] << 10) | (e['ps2'] << 7)
     raise AsmError('cannot encode P instruction %r' % mn)
 
 
 def encode_X(e):
+    # dedicated slot: 23 bits = 4-bit tag + 19-bit fields (bit18 = sub-op)
     mn = e['mn']
     if mn == 'win':
-        return (1 << 16) | ((e['imm'] & 0xFFF) << 4)
+        d = e['imm']
+        if d not in (0, 1, -1):
+            raise AsmError('win delta must be 0, +1 or -1')
+        return (6 << 19) | (d & 3)
     if mn == 'wait':
-        return (2 << 16) | (e['mask'] & 0xF)
+        return (7 << 19) | (e['mask'] & 0xF)
     if mn == 'sys':
-        return (3 << 16) | (e['code'] & 0xFFF)
+        return (8 << 19) | (e['code'] & 0xFFF)
     if mn == 'eret':
-        return (4 << 16)
-    if mn == 'srrd':
-        return (5 << 16) | (e['rd'] << 11) | ((e['sreg'] & 0xFF) << 3)
-    if mn == 'srwr':
-        return (6 << 16) | (e['rs1'] << 11) | ((e['sreg'] & 0xFF) << 3)
-    if mn == 'mova':
-        return (7 << 16) | (e['rd'] << 11) | ((e['area'] & 31) << 6) | ((e['sx'] & 1) << 5)
-    if mn == 'pfstrm':
-        return (8 << 16) | (e['area'] & 31)
-    if mn == 'pfend':
-        return (9 << 16) | (e['area'] & 31)
-    if mn == 'rot':
-        return (0xA << 16) | (e['flags'] & 0xF)
-    if mn == 'bap':
-        return (0xB << 16) | (e['rs1'] << 11)
+        return (9 << 19) | (0 << 18)
     if mn == 'eap':
-        return (0xC << 16)
+        return (9 << 19) | (1 << 18)
+    if mn == 'srrd':
+        return (10 << 19) | (0 << 18) | (e['rd'] << 13) | ((e['sreg'] & 0xFF) << 5)
+    if mn == 'srwr':
+        return (10 << 19) | (1 << 18) | (e['rs1'] << 13) | ((e['sreg'] & 0xFF) << 5)
+    if mn == 'mova':
+        return (11 << 19) | (e['rd'] << 14) | ((e['area'] & 7) << 11) | ((e['sx'] & 1) << 10)
+    if mn in ('pfstrm', 'pfend'):
+        return (12 << 19) | ((0 if mn == 'pfstrm' else 1) << 18) | (e['area'] & 7)
+    if mn == 'rot':
+        return (13 << 19) | (e['flags'] & 0xF)
+    if mn == 'bap':
+        return (14 << 19) | (e['rs1'] << 14)
     if mn == 'setrot':
-        nbase = e['nbase']; nsize = e['nsize']; ncur = e['ncur']
-        pbase = e['pbase']; psize = e['psize']; pcur = e['pcur']
-        if nbase not in (0, 8):
-            raise AsmError('setrot: nbase must be 0 or 8')
-        if nsize not in (0, 8, 16) or (nsize > 0 and nbase + nsize > 16):
-            raise AsmError('setrot: invalid nsize/base')
-        if not (0 <= ncur <= 15) or (ncur >= nsize if nsize else ncur != 0):
-            raise AsmError('setrot: invalid ncur')
-        if pbase not in (0, 8, 16, 24):
-            raise AsmError('setrot: invalid pbase')
-        if psize not in (0, 8, 16, 32) or (psize > 0 and pbase + psize > 32):
-            raise AsmError('setrot: invalid psize/base')
-        if not (0 <= pcur <= 31) or (pcur >= psize if psize else pcur != 0):
-            raise AsmError('setrot: invalid pcur')
-        nsc = {0: 0, 8: 1, 16: 2}[nsize]
-        psc = {0: 0, 8: 1, 16: 2, 32: 3}[psize]
-        pbc = pbase // 8
-        return ((0xD << 16) | ((pcur & 31) << 11) | ((psc & 3) << 9) |
-                ((pbc & 3) << 7) | ((ncur & 15) << 3) | ((nsc & 3) << 1) |
-                (1 if nbase == 8 else 0))
+        nbase, nsize, ncur = e['nbase'], e['nsize'], e['ncur']
+        pbase, psize, pcur = e['pbase'], e['psize'], e['pcur']
+        if nbase != 0 or nsize not in (0, 8) or pbase != 0 or psize not in (0, 8):
+            raise AsmError('setrot: only base=0, size in {0,8} are encodable')
+        if not (0 <= ncur < 8) or not (0 <= pcur < 8):
+            raise AsmError('setrot: cur must be < 8')
+        if nsize == 0 and ncur != 0:
+            raise AsmError('setrot: ncur must be 0 when nsize is 0')
+        if psize == 0 and pcur != 0:
+            raise AsmError('setrot: pcur must be 0 when psize is 0')
+        cfg8 = ((1 if nsize else 0) << 7) | (ncur << 4) | ((1 if psize else 0) << 3) | pcur
+        return (15 << 19) | cfg8
     raise AsmError('cannot encode X instruction %r' % mn)
 
 
@@ -2829,11 +2868,9 @@ class TimingMixin:
                         writes.append((0, rd, 'alu', 0))
         # guard predicate reads (including guarded-off lanes)
         for k in range(self.cfg['nb']):
-            guard = (raw_bundle >> (36 * k + 32)) & 0xF
+            guard = (raw_bundle >> (35 * k + 32)) & 0x7
             if guard:
-                p = guard & 7
-                if p:
-                    reads.append((1, p))
+                reads.append((1, guard & 7))
         # ---- P lanes
         for k, d in p_ops:
             kind = d[0]
@@ -3545,107 +3582,75 @@ class VsaSim(TimingMixin):
             return None
         return None
 
-    def decode_p(self, body):
-        tag = (body >> 24) & 0xF
-        f = body & 0xFFFFFF
-        if tag == 0:
-            return None
-        if tag == 1:   # pcmp.r
-            if f & 0xFF:
-                return None
-            return ('pcmp.r', (f >> 21) & 7, (f >> 18) & 7, (f >> 13) & 31, (f >> 8) & 31)
-        if tag == 2:   # pcmp.i
-            if f & 1:
-                return None
-            return ('pcmp.i', (f >> 21) & 7, (f >> 18) & 7, (f >> 13) & 31,
-                    sext((f >> 1) & 0xFFF, 12))
-        if tag == 3:   # pop
-            if f & 0xFFF:
-                return None
-            popop = (f >> 21) & 7
+    def decode_p(self, tag, f):
+        if tag == 1:
+            if f & 0x7:
+                return 'ILLEGAL'
+            return ('pcmp.r', (f >> 16) & 7, (f >> 13) & 7, (f >> 8) & 31, (f >> 3) & 31)
+        if tag == 2:
+            return ('pcmp.i', (f >> 16) & 7, (f >> 13) & 7, (f >> 8) & 31,
+                    sext(f & 0xFF, 8))
+        if tag in (3, 4):
+            if f & 0x1:
+                return 'ILLEGAL'
+            return ('psel', (f >> 16) & 7, 1 if tag == 4 else 0,
+                    (f >> 11) & 31, (f >> 6) & 31, (f >> 1) & 31)
+        if tag == 5:
+            if f & 0x7F:
+                return 'ILLEGAL'
+            popop = (f >> 16) & 7
             if popop == 7:
-                return None
-            return ('pop', popop, (f >> 18) & 7, (f >> 15) & 7, (f >> 12) & 7)
-        if tag == 4:   # psel
-            if f & 0x1F:
-                return None
-            return ('psel', (f >> 21) & 7, (f >> 20) & 1, (f >> 15) & 31,
-                    (f >> 10) & 31, (f >> 5) & 31)
+                return 'ILLEGAL'
+            return ('pop', popop, (f >> 13) & 7, (f >> 10) & 7, (f >> 7) & 7)
         return 'ILLEGAL'
 
-    def decode_x(self, body):
-        tag = (body >> 16) & 0xF
-        f = body & 0xFFFF
-        if tag == 0:
-            return None
-        if tag == 1:
-            if f & 0xF:
-                return None
-            return ('win', sext(f >> 4, 12))
-        if tag == 2:
-            if f >> 4:
-                return None
-            return ('wait', f & 0xF)
-        if tag == 3:
-            if f >> 12:
-                return None
-            return ('sys', f & 0xFFF)
-        if tag == 4:
-            return ('eret',) if f == 0 else 'ILLEGAL'
-        if tag == 5:
-            if f & 0x7:
-                return None
-            return ('srrd', (f >> 11) & 31, (f >> 3) & 0xFF)
+    def decode_x(self, tag, f):
         if tag == 6:
-            if f & 0x7:
-                return None
-            return ('srwr', (f >> 11) & 31, (f >> 3) & 0xFF)
+            if f >> 2:
+                return 'ILLEGAL'
+            c = f & 3
+            if c == 2:
+                return 'ILLEGAL'
+            return ('win', -1 if c == 3 else c)
         if tag == 7:
-            if f & 0x1F:
-                return None
-            return ('mova', (f >> 11) & 31, (f >> 6) & 31, (f >> 5) & 1)
+            return ('wait', f & 0xF) if (f >> 4) == 0 else 'ILLEGAL'
         if tag == 8:
-            if f >> 5:
-                return None
-            return ('pfstrm', f & 31)
+            return ('sys', f & 0xFFF) if (f >> 12) == 0 else 'ILLEGAL'
         if tag == 9:
-            if f >> 5:
-                return None
-            return ('pfend', f & 31)
-        if tag == 0xA:
-            if f >> 4:
-                return None
-            return ('rot', f & 0xF)
-        if tag == 0xB:
-            if f & 0x7FF:
-                return None
-            return ('bap', (f >> 11) & 31)
-        if tag == 0xC:
-            if f:
-                return None
-            return ('eap',)
-        if tag == 0xD:
-            nbase = 8 if (f & 1) else 0
-            nsc = (f >> 1) & 3
-            if nsc == 3:
-                return None
-            nsize = (0, 8, 16)[nsc]
-            ncur = (f >> 3) & 0xF
-            pbase = ((f >> 7) & 3) * 8
-            psc = (f >> 9) & 3
-            psize = (0, 8, 16, 32)[psc]
-            pcur = (f >> 11) & 0x1F
-            if nsize > 0:
-                if nbase + nsize > 16 or ncur >= nsize:
-                    return None
-            elif ncur != 0:
-                return None
-            if psize > 0:
-                if pbase + psize > 32 or pcur >= psize:
-                    return None
-            elif pcur != 0:
-                return None
-            return ('setrot', nbase, nsize, ncur, pbase, psize, pcur)
+            if f & 0x3FFFF:
+                return 'ILLEGAL'
+            return ('eap',) if (f >> 18) else ('eret',)
+        if tag == 10:
+            if f & 0x1F:
+                return 'ILLEGAL'
+            r = (f >> 13) & 31
+            sreg = (f >> 5) & 0xFF
+            return ('srrd', r, sreg) if not (f >> 18) else ('srwr', r, sreg)
+        if tag == 11:
+            if f & 0x3FF:
+                return 'ILLEGAL'
+            return ('mova', (f >> 14) & 31, (f >> 11) & 7, (f >> 10) & 1)
+        if tag == 12:
+            if f & 0x3FFF8:
+                return 'ILLEGAL'
+            return ('pfend', f & 7) if (f >> 18) else ('pfstrm', f & 7)
+        if tag == 13:
+            return ('rot', f & 0xF) if (f >> 4) == 0 else 'ILLEGAL'
+        if tag == 14:
+            if f & 0x3FFF:
+                return 'ILLEGAL'
+            return ('bap', (f >> 14) & 31)
+        if tag == 15:
+            if f >> 8:
+                return 'ILLEGAL'
+            n_en, ncur = (f >> 7) & 1, (f >> 4) & 7
+            p_en, pcur = (f >> 3) & 1, f & 7
+            if (not n_en) and ncur:
+                return 'ILLEGAL'
+            if (not p_en) and pcur:
+                return 'ILLEGAL'
+            return ('setrot', 0, 8 * n_en, ncur if n_en else 0,
+                    0, 8 * p_en, pcur if p_en else 0)
         return 'ILLEGAL'
 
     # ---- one bundle
@@ -3676,43 +3681,39 @@ class VsaSim(TimingMixin):
         bops = []
         p_ops = []
         x_ops = []
-        L = (b >> cfg['l_off']) & ((1 << cfg['l_bits']) - 1)
-        if L != 0:
-            raise Trap(3, 0x100)
-        # v0.15: structural (guard-independent) non-empty slot bookkeeping.
-        # Used only by the "must be alone" rules: B-lane 0x73 and X WIN/BAP/EAP.
+        # v0.19: structural (guard-independent) non-empty slot bookkeeping.
+        # Used by the "must be alone" rules and the guard/dedicated-slot
+        # conflict: B-lane 0x73, X WIN/BAP/EAP, and 0x50.
         raw_slots = 0
         raw_b073 = False
+        guard_nz = False
         for k in range(cfg['nb']):
-            word = (b >> (36 * k)) & MASK32
+            word = (b >> (35 * k)) & MASK32
             if (word & 0x7F) != 0:
                 raw_slots += 1
                 if (word & 0x7F) == 0x73:
                     raw_b073 = True
-        for k in range(cfg['np']):
-            if ((b >> (cfg['p_off'] + 28 * k)) >> 24) & 0xF:
-                raw_slots += 1
-        for k in range(cfg['nx']):
-            if ((b >> (cfg['x_off'] + 20 * k)) >> 16) & 0xF:
-                raw_slots += 1
-        ctrlB = memB = mulB = sysB = 0
+                if (b >> (35 * k + 32)) & 0x7:
+                    guard_nz = True
+        dword = (b >> cfg['d_off']) & 0x7FFFFF
+        tag = (dword >> cfg['d_tag_off']) & 0xF
+        if tag != 0:
+            raw_slots += 1
+        ctrlB = 0
         for k in range(cfg['nb']):
-            lane = (b >> (36 * k)) & ((1 << 36) - 1)
-            guard = (lane >> 32) & 0xF
-            word = lane & MASK32
+            word = (b >> (35 * k)) & MASK32
+            guard = (b >> (35 * k + 32)) & 0x7
             if (word & 0x7F) == 0:
                 continue
+            # slot-role check happens BEFORE the guard test (v0.19)
             if k > 0:
                 _op = word & 0x7F
                 _f7 = (word >> 25) & 0x7F
-                if _op in (5, 6, 7, 0x73) or (_op == 1 and _f7 == 1):
+                if (_op in (5, 6, 7, 0x73) or (_op == 1 and _f7 == 1)
+                        or (k == 2 and _op in (3, 4))):
                     raise Trap(3, 0xC0 + k)
             if guard:
-                pidx = guard & 7
-                inv = (guard >> 3) & 1
-                val = old.pred(pidx)
-                if inv:
-                    val ^= 1
+                val = old.pred(guard & 7)
                 if not val:
                     st_guarded_nop += 1
                     continue
@@ -3723,39 +3724,30 @@ class VsaSim(TimingMixin):
             op = d['op']
             if op in (5, 6, 7):
                 ctrlB += 1
-            if op in (3, 4):
-                memB += 1
-            if op == 1 and d['f7'] == 1:
-                mulB += 1
-            if op == 0x73:
-                sysB += 1
             bops.append((k, d))
-        if ctrlB > 1 or memB > 2 or mulB > 1:
-            raise Trap(3, 0xB0 + ctrlB * 4 + memB)
-        ctrlX = 0
-        for k in range(cfg['np']):
-            body = (b >> (cfg['p_off'] + 28 * k)) & ((1 << 28) - 1)
-            if ((body >> 24) & 0xF) == 0:
-                continue
-            d = self.decode_p(body)
-            if d == 'ILLEGAL' or d is None:
-                raise Trap(3, 0x10 + k)
-            p_ops.append((k, d))
-        for k in range(cfg['nx']):
-            body = (b >> (cfg['x_off'] + 20 * k)) & ((1 << 20) - 1)
-            if ((body >> 16) & 0xF) == 0:
-                continue
-            d = self.decode_x(body)
-            if d == 'ILLEGAL' or d is None:
-                raise Trap(3, 0x20 + k)
-            if d[0] in ('win', 'wait', 'sys', 'eret', 'srrd', 'srwr', 'rot', 'setrot'):
-                ctrlX += 1
-            x_ops.append((k, d))
-        if ctrlX > 1:
-            raise Trap(3, 0x30)
+        # ---- dedicated slot (single P/X slot: tag[22:19] + fields[18:0])
+        if tag == 0 and (dword & 0x7FFFF):
+            raise Trap(3, 0x20)
+        if tag:
+            f = dword & 0x7FFFF
+            if 1 <= tag <= 5:
+                d = self.decode_p(tag, f)
+                if d == 'ILLEGAL' or d is None:
+                    raise Trap(3, 0x10)
+                p_ops.append((0, d))
+            else:
+                d = self.decode_x(tag, f)
+                if d == 'ILLEGAL' or d is None:
+                    raise Trap(3, 0x20)
+                x_ops.append((0, d))
         # sys/eret with B control transfer
         if ctrlB > 0 and any(d[0] in ('sys', 'eret') for _, d in x_ops):
             raise Trap(3, 0x31)
+        # v0.19: a physically non-empty B lane with a non-zero guard cannot
+        # share the bundle with a non-empty dedicated slot (even when the
+        # guard predicate is false).
+        if tag and guard_nz:
+            raise Trap(3, 0x50)
         # v0.12/v0.15: B-lane SYSTEM (opcode 0x73, any CSR/ecall/ebreak/mret)
         # must be the only non-empty slot in the bundle, regardless of guard
         # (structural check: guard-false companions still occupy slots).
@@ -3772,14 +3764,13 @@ class VsaSim(TimingMixin):
                 if d[0] == 'win':
                     ok = False
                     if (self.win_pair and raw_slots == 2 and
-                            len(bops) == 1 and len(p_ops) == 0
-                            and len(x_ops) == 1):
+                            len(bops) == 1 and len(x_ops) == 1 and
+                            len(p_ops) == 0):
                         bk, bd = bops[0]
                         xd = x_ops[0][1]
-                        guard = (b >> (36 * bk + 32)) & 0xF
-                        guard_b1 = (b >> 68) & 0xF if self.cfg['nb'] > 1 else 0
-                        if (bk == 0 and guard == 0 and guard_b1 == 0 and
-                                xd[0] == 'win'):
+                        if (bk == 0 and (b >> 32) & 7 == 0 and
+                                (b >> 67) & 7 == 0 and (b >> 102) & 7 == 0
+                                and xd[0] == 'win'):
                             if (bd['op'] == 6 and bd['rd'] == 15 and
                                     xd[1] == 1):
                                 ok = True
@@ -4286,7 +4277,7 @@ def main():
     a.add_argument('-p', '--pack', action='store_true',
                    help='flat source: pack independent instructions into bundles')
     a.add_argument('--width', type=int, choices=VALID_WIDTHS, default=None,
-                   help='package width in bits: 128 (2B+1P+1X, 16B packages; env VSA32_WIDTH)')
+                   help='package width in bits: 128 (3B + 1 dedicated slot, 16B packages; env VSA32_WIDTH)')
     a.add_argument('--win-pair-no-calls', action='store_true',
                    help='experiment only: keep paired returns but fall back '
                         'every call candidate to the old entry')
@@ -4309,7 +4300,7 @@ def main():
                    help='v0.15: write one line per committed bundle '
                         '("pc=XXXXXXXX cycle=N", cycle = bundle start cycle)')
     r.add_argument('--width', type=int, choices=VALID_WIDTHS, default=None,
-                   help='package width in bits: 128 (2B+1P+1X, 16B packages; env VSA32_WIDTH)')
+                   help='package width in bits: 128 (3B + 1 dedicated slot, 16B packages; env VSA32_WIDTH)')
     r.add_argument('--timing', action='store_true',
                    help='enable the optional 5/6-stage pipeline timing model '
                         '(default: off; env VSA32_TIMING=1)')

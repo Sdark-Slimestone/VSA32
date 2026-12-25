@@ -19,6 +19,9 @@ make vsa32-bench BENCH=coremark  # 基准
 
 默认档（`env.sh` / 顶层 Makefile）：
 `VSA32_WIDTH=128`、`VSA32_WIN_PAIR=1`（窗口 ABI + winpair）、`VSA32_TARGET_MEM=off`、`VSA32_PREFETCH_POLICY=off`、`FCEUX_NVBOARD=1`。
+
+128 位包当前是 **3B+1 布局**（3 个 35 位 B 槽 + 1 个 23 位专用槽，无 L 字段）。包内没有版本位：ISA 变更后旧二进制不会必然报错而可能静默跑错，必须全量重编（`make vsa32-libc`、`FCEUX_REBUILD=1`、清 `build/`）。详见 `docs/VSA32-3B1-改造说明.md`。
+
 所有顶层构建都调用 `tools/`、`abstract-machine/`、`am-kernels/` 下的脚本，不依赖旧的 `~/cpu_project`。
 
 ## 2. 目录与子项目
@@ -135,7 +138,7 @@ make vsa32-libc    # 重编 AM runtime 的 libc/softfloat（独占/winpair 两�
   `100in1, balloon, battlecity, bomberman, castlevania, circus, exerion, f1, karateka, kungfu, loderunner, lunarpool, mario, mario3, pacman, pinball, skydestroyer, spartanx, starforce, stargate, tetris`。
   裸机选择：`GAME=tetris make vsa32-fceux-am` / `GAME=tetris make vsa32-fceux-char`（默认 mario）；RT-Thread 里用 `fceux tetris`（`mario`/`fceux` 无参数默认 mario）。21 个 ROM 已在字符版 headless 下全部验证能识别并启动。
 - **FCEUX 对象缓存**：窗口缓存与 nowin 缓存分开；改 LLVM/运行库/源码后若要新代码生效，需 `FCEUX_REBUILD=1`。改窗口 ABI/winpair 后不要混用旧缓存。
-- 已知边界：`VSA32_WINDOWS>8` 时若程序发生窗口 trap，guest `__vsa_winpair_handler` 仍按 8 窗口（6/7 号窗）硬编码；FCEUX 峰值 11 层，用 16 窗口不会溢出，因此安全；一般程序默认用 8。
+- 窗口 trap handler：`crt0_128_winpair*.s` 用 `trap_cw` 动态定位用户顶窗/陷阱窗（不再硬编码 6/7 号窗），`VSA32_WINDOWS=8..16` 下溢出路径都可用；FCEUX 峰值 11 层，用 16 窗口不溢出最快，一般程序默认 8 窗（溢出时走虚拟窗口 handler，已是优化版：`save_rot_off`/`vpop_rot_off` 快速路径 + 谓词打包 + `winpair_tgt` CSR）。
 
 ### 3.7 Kernel
 
@@ -155,6 +158,7 @@ make vsa32-kernel NAME=bad-apple MAXCYCLES=3000000
 
 - 已移植 kernel：`hello`、`typing-game`、`snake`、`hell-game`、`timer-test`、`yield-os`、`thread-os`、`demo`（8 个演示子程序，`MAINARGS=1..8`：ant/galton/hanoi/life/aclock/cmatrix/donut/bf）、`slider`、`blockchain`、`litenes`、`bad-apple`。（ysyx 的 `nemu` 目录只是“在 NEMU 平台跑”的包装，不是 AM 程序，未移植。）
 - `NVBOARD=1` 开图形窗口；`MAXCYCLES` 传 `--max`；`MAINARGS` 传 `VSA32_MAINARGS`（默认等于 `NAME`）；`GAME` 仅用于 FCEUX。
+- ABI：所有内核（含 `yield-os`/`thread-os`）默认 winpair；AM `trap.s` 的上下文切换会保存/恢复全部 8 个物理寄存器窗口（`shared`/`locals`/谓词）及数值/谓词旋转配置（`Context` 扩展为 752B，`kcontext` 同步初始化），因此多线程在窗口 ABI 下也能正确切换。可用 `VSA32_WIN_PAIR=0|1` 或 `VSA32_KERNEL_WIN_PAIR`（make）覆盖回 nowin。HEAD 实测：`make vsa32-kernel NAME=yield-os` 打印 `[kernel] ABI: winpair` 并输出 `ABABAB…`；`make vsa32-kernel NAME=thread-os` 输出 `Thread-A..E on CPU #0` 循环。
 - kernel 默认使用 host 实时时钟（`-DVSA_FCEUX_REALTIME`，AM_TIMER_UPTIME 走 RTIME 0x10100020），所以 snake 步进、typing-game FPS、bad-apple/slider/demo 动画按真实时间节奏；想回周期计时可自行去掉该宏重编。
 - 底层：`am-kernels/kernels/run_kernel.sh <name> [--nvboard] [--max N]`；支持递归 `.c/.cpp/.S`、C++ 去异常/RTTI、`.incbin`、`.set`；输出 `build/kernel_<name>/all.bin`。
 - `bad-apple` 需要先由 `jntm.mp4` 用 ffmpeg 生成 `build/video.frame`、`build/audio.pcm`（已生成；清理后可重跑 `work/port_bad_apple.py` 或见目录内 README）。
@@ -290,7 +294,7 @@ make vsa32-bench BENCH=all
 1. 改 `tools/vsa.py`（汇编/解码/参考仿真）与 `emu/vsa32/src/core/exec.c`（解码/执行/timing），测试 `make vsa32-test BOTH=0` 并手动核对 C/Python。
 2. 改 LLVM 后端（TableGen/MC/AsmPrinter/SWP pass）→ `make vsa32-llc`。
 3. 若新指令用于运行库：`make vsa32-libc`；若用于 FCEUX/RT-Thread：清缓存重编（`FCEUX_REBUILD=1`）。
-4. 重编对应基准/kernel/cpu-tests；旧二进制不含新指令仍可运行（保留兼容解码路径）。
+4. 重编对应基准/kernel/cpu-tests。**改包布局/编码时必须全量重编**：128 位包没有版本位，旧二进制按新布局解码不会必然报错而可能静默跑错（`make vsa32-libc`、`FCEUX_REBUILD=1`、清 `build/`）；只有「新增指令但不动布局与既有编码」才可能保留兼容解码路径。见 `docs/VSA32-3B1-改造说明.md`。
 5. 同步工作区文档/源码（`abstract-machine/os/sync_os.sh` 或手动复制），记录到 `docs/VSA32-ISA.md` 与 `使用手册.md`。
 
 ### 6.3 改编译器优化（SWP/预取/窗口）
@@ -319,6 +323,7 @@ make vsa32-bench BENCH=all
 | 基准/测试结果与预期不同 | 检查是否被环境变量串档：`VSA32_WIDTH`、`VSA32_WIN_PAIR`、`VSA32_PREFETCH_POLICY`、`BOTH`、`UNROLL_FLAGS`；运行库与编译档必须一致 |
 | `make vsa32-clean` 后全要重编 | 正常；重跑 `make vsa32-libc` 和需要 FCEUX 时 `FCEUX_REBUILD=1` |
 | `llc` 旧行为 | 确认 `VSA32_LLC` 指向新构建 `/home/sdark/llvm-build-vsa32/bin/llc`；`make vsa32-llc` |
+| 换 ISA（如 3B+1）后结果诡异 / 莫名非法指令 | 没有版本位，旧 `.bin`/`.s` 缓存不会必然报错：`make vsa32-libc` + `FCEUX_REBUILD=1` + 清 `build/` 全量重编 |
 
 ## 8. 命令速查
 

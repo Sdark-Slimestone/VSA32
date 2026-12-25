@@ -49,73 +49,67 @@ int lite_exec_once(void) {
     return isa_exec_once();
   memcpy(b, &mem[pc - MEM_BASE], (size_t)bsz);
 
-  /* L field must be zero (validation/trap is handled by the reference). */
-  if (bits64(b, vsa_l_off, vsa_l_bits) != 0) return isa_exec_once();
-
-  int x_tag = 0, x_present = 0;
+  /* v0.19: dedicated slot pre-read (tag[22:19] + fields[18:0] @ [127:105]).
+   * Only WIN/WAIT/P-class tags stay on the lite fast path; everything else
+   * (SYS/ERET/SRRD/... and illegal encodings) falls back to the reference. */
+  uint64_t sl = bits64(b, 105, 23);
+  uint32_t stag = (uint32_t)(sl >> 19);
+  uint32_t sf = (uint32_t)(sl & 0x7FFFFu);
+  int has_s = (stag != 0);
+  int s_kind = 0;           /* 1 = P-class fast path */
+  PIns pd = {0};
   int has_win = 0, win_delta = 0;
-  if (vsa_width == 128) {
-    uint64_t xl = bits64(b, vsa_x_off, 20);
-    x_tag = (int)((xl >> 16) & 0xFu);
-    if (x_tag != 0) {
-      uint32_t xf = (uint32_t)(xl & 0xFFFFu);
-      if (x_tag == 1) { /* WIN */
-        if (xf & 0xFu) return isa_exec_once();
-        has_win = 1;
-        win_delta = vsa_sext(xf >> 4, 12);
-        x_present = 1;
-      } else if (x_tag == 2) { /* WAIT (no-op in functional model) */
-        if (xf >> 4) return isa_exec_once();
-        x_present = 1;
-      } else {
-        return isa_exec_once();
-      }
-    }
+  if (stag == 0) {
+    if (sf != 0) return isa_exec_once();
+  } else if (stag == 6) {   /* WIN */
+    if (sf >> 2) return isa_exec_once();
+    uint32_t w = sf & 3u;
+    if (w == 2u) return isa_exec_once();
+    has_win = 1;
+    win_delta = (w == 1u) ? 1 : (w == 3u ? -1 : 0);
+  } else if (stag == 7) {   /* WAIT (no-op in functional model) */
+    if (sf >> 4) return isa_exec_once();
+  } else if (stag >= 1 && stag <= 5) {
+    if (decode_lite_s((uint32_t)sl, &pd) != 0) return isa_exec_once();
+    s_kind = 1;
   } else {
-    for (int k = 0; k < vsa_nx; k++) {
-      uint32_t tag = (uint32_t)((bits64(b, vsa_x_off + 20 * k, 20) >> 16) & 0xFu);
-      if (tag != 0) return isa_exec_once();
-    }
+    return isa_exec_once();
   }
 
+  static const int b_lo[3] = {0, 35, 70};
   BIns bops[4];
-  PIns pops[2];
-  int nbops = 0, npops = 0, ctrlB = 0, memB = 0, mulB = 0;
-  int raw_slots = x_present ? 1 : 0;
+  PIns pops[1] = {{0}};
+  int nbops = 0, npops = 0;
+  int raw_slots = has_s ? 1 : 0;
+  int guard_nz = 0;
 
   for (int k = 0; k < vsa_nb; k++) {
-    uint64_t lane = bits64(b, 36 * k, 36);
-    uint32_t guard = (uint32_t)((lane >> 32) & 0xFu);
-    uint32_t word = (uint32_t)(lane & 0xFFFFFFFFu);
+    uint32_t word = (uint32_t)bits64(b, b_lo[k], 32);
+    uint32_t guard = (uint32_t)bits64(b, b_lo[k] + 32, 3);
     if ((word & 0x7Fu) == 0) continue;
-    if (x_present) raw_slots++;
+    raw_slots++;
+    if (guard) guard_nz = 1;
     /* Structural SYSTEM (0x73) slots (even guarded off) -> reference. */
     if ((word & 0x7Fu) == 0x73u) return isa_exec_once();
+    if (k > 0) {
+      unsigned _op = word & 0x7Fu;
+      unsigned _f7 = (word >> 25) & 0x7Fu;
+      if (_op == 5 || _op == 6 || _op == 7 || _op == 0x73 ||
+          (_op == 1 && _f7 == 1) || (k == 2 && (_op == 3 || _op == 4)))
+        return isa_exec_once();
+    }
     if (guard) {
-      int pidx = (int)(guard & 7u);
-      int inv = (int)((guard >> 3) & 1u);
-      int val = pred_read(&cpu, pidx);
-      if (inv) val ^= 1;
-      if (!val) continue;
+      if (!pred_read(&cpu, (int)guard)) continue;
     }
     BIns d;
     if (decode_base(word, &d) != 0) return isa_exec_once();
-    if (d.op >= 5 && d.op <= 7) ctrlB++;
-    if (d.op == 3 || d.op == 4) memB++;
-    if (d.op == 1 && d.f7 == 1) mulB++;
     d.lane = k;
     bops[nbops++] = d;
   }
-  for (int k = 0; k < vsa_np; k++) {
-    uint64_t lane = bits64(b, vsa_p_off + 28 * k, 28);
-    uint32_t tag = (uint32_t)((lane >> 24) & 0xFu);
-    if (tag == 0) continue;
-    if (x_present) raw_slots++;
-    PIns d;
-    if (decode_p((uint32_t)lane, &d) != 0) return isa_exec_once();
-    pops[npops++] = d;
-  }
-  if (ctrlB > 1 || memB > 2 || mulB > 1) return isa_exec_once();
+  if (s_kind == 1) { pops[npops++] = pd; }
+  /* v0.19: guarded non-empty B lane cannot share the bundle with a
+   * non-empty dedicated slot (reference reports ILLEGAL 0x50). */
+  if (guard_nz && has_s) return isa_exec_once();
 
   int pend_cw = -1;
   if (has_win) {
@@ -124,10 +118,11 @@ int lite_exec_once(void) {
       int ok = 0;
       if (vsa_win_pair && raw_slots == 2 &&
           nbops == 1 && npops == 0 && bops[0].lane == 0) {
-        uint32_t guard = (uint32_t)(bits64(b, 32, 4) & 0xFu);
-        uint32_t guard_b1 = (uint32_t)(bits64(b, 68, 4) & 0xFu);
+        uint32_t g0 = (uint32_t)bits64(b, 32, 3);
+        uint32_t g1 = (uint32_t)bits64(b, 67, 3);
+        uint32_t g2 = (uint32_t)bits64(b, 102, 3);
         BIns *bd = &bops[0];
-        if (guard == 0 && guard_b1 == 0) {
+        if (g0 == 0 && g1 == 0 && g2 == 0) {
           if (bd->op == 0x06 && bd->rd == 15 && win_delta == 1) ok = 1;
           else if (bd->op == 0x07 && bd->rd == 0 && bd->rs1 == 31 &&
                    bd->imm == 0 && win_delta == -1) ok = 1;
@@ -294,7 +289,7 @@ int lite_exec_once(void) {
   if (pend_cw >= 0) cpu.cw = (uint8_t)pend_cw;
   cpu.pc = nextpc;
   cpu.cycle = old_cycle + 1 + (bundle_mem ? (uint64_t)vsa_mem_stall : 0ULL);
-  cpu.instret += (uint64_t)(nbops + npops + (x_present ? 1 : 0));
+  cpu.instret += (uint64_t)(nbops + npops + (has_s ? 1 : 0));
   vsa_last_commit = 1;
   vsa_last_issue = old_cycle;
   return 0;

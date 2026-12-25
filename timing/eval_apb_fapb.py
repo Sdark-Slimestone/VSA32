@@ -6,7 +6,7 @@ Binaries are built by run_apb_fapb_eval.sh under --outroot:
   bench_<name>_pf/all.bin       -vsa32-prefetch-relaxed
   test_<name>_on/off.bin        c_prefetch*, c_swp3
   fapb_c_fapb_{micro,plain,auto}.bin
-    micro: c_fapb default (16x16 row microprogram)
+    micro: c_fapb default (8x8 row microprogram)
     plain: -DFAPB_PLAIN -vsa32-disable-prefetch (ordinary double loop)
     auto : -DFAPB_PLAIN -vsa32-prefetch-relaxed (auto fixed-flow stream)
 
@@ -549,7 +549,7 @@ def summarize(c, outroot, args, outpath):
                         v(psh, 'apb_full')))
     o.append('')
 
-    o.append('## 6. fapb 微程序对比（c_fapb：16×16 行预取微程序 vs 普通读 vs 自动固定流）')
+    o.append('## 6. fapb 微程序对比（c_fapb：8×8 行预取微程序 vs 普通读 vs 自动固定流）')
     o.append('')
     o.append('| 变体 | L | cycles | Δ% vs plain | base | loaduse | mova 停顿 | '
              'requests | bytes | consumed | underrun | aau_bp | full | bundles | '

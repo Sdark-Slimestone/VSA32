@@ -1,6 +1,6 @@
 # SETROT ISA test: one X-lane instruction writes all six rotation SREGs.
 _start:
-    setrot 0, 8, 3, 8, 16, 5
+    setrot 0, 8, 3, 0, 8, 5
     srrd g1, rot_num_base
     li g6, 0
     bne g1, g6, fail1
@@ -11,10 +11,10 @@ _start:
     li g6, 3
     bne g1, g6, fail3
     srrd g1, rot_pred_base
-    li g6, 8
+    li g6, 0
     bne g1, g6, fail4
     srrd g1, rot_pred_size
-    li g6, 16
+    li g6, 8
     bne g1, g6, fail5
     srrd g1, rot_pred_cur
     li g6, 5

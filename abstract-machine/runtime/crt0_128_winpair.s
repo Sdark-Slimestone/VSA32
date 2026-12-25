@@ -198,7 +198,8 @@ vpop_rot_done:
     andi o2, o5, 1
     pcmp.r p6, o2, g0, ne | srli o5, o5, 1
     andi o2, o5, 1
-    pcmp.r p7, o2, g0, ne | srwr winbase, o1
+    pcmp.r p7, o2, g0, ne
+    srwr winbase, o1
     srrd o0, vwin_sp
     lw o1, 104(o0)
     addi i0, o1, 0 | lw o1, 108(o0)

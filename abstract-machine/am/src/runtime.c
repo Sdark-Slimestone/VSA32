@@ -31,8 +31,10 @@ void putch(char ch) {
 
 // 由 trap.s 调用：c 指向栈上保存的 Context。
 //  - mcause==11 (ecall)：mepc += 32，r17==-1 -> EVENT_YIELD，否则 EVENT_SYSCALL
-//  - 定时器中断 (0x80000007)：调用 __vsa_timer_hook（RT-Thread tick），不进
-//    AM 事件处理；ecall/中断的上下文切换都由 user_handler 返回的新 Context* 完成
+//  - 定时器中断 (0x80000007)：若注册了 __vsa_timer_hook（RT-Thread tick），
+//    走 hook + 中断内切换；否则作为 EVENT_IRQ_TIMER 分发给 user_handler
+//    （thread-os 借此实现抢占式调度）。ecall/中断的上下文切换都由
+//    user_handler 返回的新 Context* 完成
 Context *__vsa_irq_handle(Context *c) {
   uint32_t cause = c->mcause;
   if (cause == 11u) {
@@ -46,9 +48,21 @@ Context *__vsa_irq_handle(Context *c) {
   }
   if (cause & 0x80000000u) {
     if (cause == 0x80000007u) {
-      if (__vsa_timer_hook)
+      if (__vsa_timer_hook) {
+        /* 已注册 timer hook（RT-Thread 等）：维持原路径，不向 user_handler
+         * 派发事件，避免 ev_handler 收到未处理的 EVENT_IRQ_TIMER。 */
         __vsa_timer_hook();
-      return __vsa_irq_switch(c);
+        return __vsa_irq_switch(c);
+      }
+      if (user_handler) {
+        /* 未注册 timer hook：把定时器中断交给 AM handler（抢占式调度）。 */
+        Event ev = {0};
+        ev.event = EVENT_IRQ_TIMER;
+        ev.cause = cause;
+        ev.ref = c->mepc;
+        c = user_handler(ev, c);
+      }
+      return c;
     }
     if (user_handler) {
       Event ev = {0};
@@ -85,19 +99,28 @@ bool cte_init(Context *(*handler)(Event, Context *)) {
   return true;
 }
 
+// Context 布局必须与 am/src/trap.s 的 752B 帧一致。
+_Static_assert(sizeof(Context) == 752, "Context layout must match am/src/trap.s");
+
 // 在栈顶构造初始 Context：sp=kstack.end, a0=r8=arg, mepc=entry,
 // mstatus=0x1880（mret 后 MIE=1, MPIE=1, MPP=3）。
+// winpair 下新线程从窗口 0 开始（saved_cw=0，入口的 WIN+1 到窗口 1）；
+// rot/pred 为 0 表示旋转关闭；shared/locals 全零，最后由 trap.s
+// 恢复时把 gpr 初值写入目标窗口（gpr[8]=arg -> o0/shared[1] 等）。
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
-  uintptr_t top = (uintptr_t)kstack.end & ~(uintptr_t)3;
+  // ABI 要求调用点 sp 16B 对齐；trap 帧也在 sp 上减 752B（16B 倍数）。
+  uintptr_t top = (uintptr_t)kstack.end & ~(uintptr_t)15;
   Context *c = (Context *)(top - sizeof(Context));
-  for (unsigned i = 0; i < 32; i++)
-    c->gpr[i] = 0;
+  unsigned char *p = (unsigned char *)c;
+  for (unsigned i = 0; i < sizeof(Context); i++)
+    p[i] = 0;
   c->gpr[2] = (uint32_t)top;  // 普通寄存器 r2（按 ABI 初始化为栈顶同值）
   c->gpr[8] = (uint32_t)(uintptr_t)arg;
   c->gpr[14] = (uint32_t)top; // sp = r14
   c->mepc = (uint32_t)(uintptr_t)entry;
   c->mstatus = 0x1880u;
   c->mcause = 0;
+  c->saved_cw = 0;
   return c;
 }
 

@@ -1,5 +1,9 @@
 #!/bin/bash
-# Build/run an AM kernel (por: hello, typing-game, snake) on VSA32-128 nowin.
+# Build/run an AM kernel (por: hello, typing-game, snake) on VSA32-128.
+# Default ABI: winpair for all kernels.  am/src/trap.s now saves/restores all
+# 8 physical register windows (shared/locals/predicates) plus the numeric and
+# predicate rotation state, so yield-os/thread-os context switches also work
+# under winpair.  Override with VSA32_WIN_PAIR=0|1 (0 = flat/nowin).
 # usage: run_kernel.sh <name> [--nvboard] [--max N]
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -28,6 +32,7 @@ done
 OPT=${OPT:--O1}
 CFLAGS="$OPT -I$AM/include -I$RT/include -I$DIR -I$DIR/include -I$DIR/src -S -emit-llvm -target riscv32-unknown-elf -march=rv32im -mabi=ilp32 -ffreestanding -fno-builtin -fno-common -Wno-everything -include limits.h -DVSA32_PC_INC=16 -DVSA_FCEUX_REALTIME"
 WIN_PAIR=${VSA32_WIN_PAIR:-1}
+echo "[kernel] ABI: $([ "$WIN_PAIR" = "0" ] && echo nowin || echo winpair)"
 if [ "$WIN_PAIR" != "0" ]; then
   LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=128 -vsa32-winpair"
   CRT0="$OS/crt0_128_winpair_am.s"

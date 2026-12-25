@@ -5,9 +5,11 @@ vsa_pred:
     win 1
     li   i2, 10
     pcmp.r p1, i0, i2, lt
+    notp p2, p1
+    wait 0
     li   i3, 0
     addi i3, g0, 111 ? p1
-    addi i3, g0, 222 ? !p1
+    addi i3, g0, 222 ? p2
     addi i0, i3, 0
     win -1
     jalr g0, o7, 0

@@ -5,18 +5,33 @@
 #include <stddef.h>
 #include <stdbool.h>
 
-// VSA32 v0.12/v0.13 最小 AM 运行时接口（flat/nowin ABI 编译）
+// VSA32 v0.13 最小 AM 运行时接口（winpair 与 flat/nowin ABI 通用）
 typedef struct {
   void *start, *end;
 } Area;
 
-// 与 am/src/trap.s 的保存布局严格一致（140 字节）：
-//   gpr[32] @ 0, mcause @ 128, mstatus @ 132, mepc @ 136
+// 与 am/src/trap.s 的保存布局严格一致（752 字节）：
+//   gpr[32] @ 0, mcause @ 128, mstatus @ 132, mepc @ 136（前 140B 与旧版相同）
+//   saved_cw @ 140           陷阱入口的 winbase（物理窗口号）
+//   rot[6] @ 144             SREG 8..13：数值/谓词旋转 base/size/cur
+//   shared[9][8] @ 168       shared[0..8]（winpair 全部物理窗口 i/o 区）
+//   locals[8][8] @ 456       locals[0..7]
+//   pred[8] @ 712            每窗打包谓词 p1..p7（bit0=p1）
+//   pad @ 744
+// winpair 下 trap.s 进入/离开时保存恢复全部 8 个物理寄存器窗口（含
+// shared/locals/pbank 与旋转配置）；nowin 下 cw 恒 0，扩展字段仍被保存，
+// 语义不变。上下文切换只需传 Context*，窗口状态随结构体整体切换。
 typedef struct Context {
   uint32_t gpr[32];
   uint32_t mcause;
   uint32_t mstatus;
   uint32_t mepc;
+  uint32_t saved_cw;
+  uint32_t rot[6];
+  uint32_t shared[9][8];
+  uint32_t locals[8][8];
+  uint32_t pred[8];
+  uint32_t reserved[2];
 } Context;
 
 typedef struct {

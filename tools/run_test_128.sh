@@ -99,11 +99,13 @@ check_pair test11_uart test128_test11.bin --input tests/test11_uart_rx.in
 
 # Negative assembler checks (128-only diagnostics).
 echo "=== negative assembler checks (128) ==="
-printf 'B2: addi g0, g0, 1\n' > /tmp/vsa128_neg_b2.s
+printf 'B3: addi g0, g0, 1\n' > /tmp/vsa128_neg_b2.s
 printf 'P1: pcmp.r p1, g0, g0, eq\n' > /tmp/vsa128_neg_p1.s
 printf 'X1: wait 1\n' > /tmp/vsa128_neg_x1.s
+printf 'B1: mul g1, g0, g0\n' > /tmp/vsa128_neg_role.s
+printf 'B0: addi g1, g0, 1 ? p1 | X0: win 0\n' > /tmp/vsa128_neg_gd.s
 printf 'main:\n    beq g0, g0, data_lbl\n.data\n    .byte 0\ndata_lbl:\n    .byte 0\n' > /tmp/vsa128_neg_align.s
-for f in b2 p1 x1 align; do
+for f in b2 p1 x1 role gd align; do
   if $PY asm "/tmp/vsa128_neg_${f}.s" --width 128 -o "/tmp/vsa128_neg_${f}.bin" > "/tmp/vsa128_neg_${f}.log" 2>&1; then
     echo "--- negative $f FAIL: assembler unexpectedly accepted"; cat "/tmp/vsa128_neg_${f}.log"; exit 1
   fi
