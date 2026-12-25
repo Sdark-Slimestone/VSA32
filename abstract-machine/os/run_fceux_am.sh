@@ -127,12 +127,32 @@ echo "[fceux-am] built: $BUILD/all.bin"
 if [ "${BUILD_ONLY:-0}" = "1" ]; then exit 0; fi
 
 if [ "$CHAR" = "1" ]; then
-  ARGS=(--width $WIDTH $WIN_EMU --tty-input)
-  if [ -n "${MAXCYCLES:-}" ]; then ARGS+=(--max "$MAXCYCLES"); fi
+  ARGS=(--width $WIDTH $WIN_EMU --tty-input --lite)
   echo "[fceux-am-char] character mode (no NVBoard/SDL); booting directly into FCEUX."
   echo "[fceux-am-char] keys: J=A K=B U=Select I=Start W/S/A/D=arrows; Q/ESC quits; Ctrl+C restores tty."
   echo "[fceux-am-char] (press keys in this terminal; key repeat extends hold; VSA32_TTY_HOLD cycles)"
-  exec "$EMU" "${ARGS[@]}" "$BUILD/all.bin"
+  if [ -t 0 ]; then
+    # Interactive human play on a real terminal: keep stdin open so keys and
+    # Q/ESC reach the guest; closing terminal / Ctrl+C also ends the run.
+    if [ -n "${MAXCYCLES:-}" ]; then ARGS+=(--max "$MAXCYCLES"); fi
+    exec "$EMU" "${ARGS[@]}" "$BUILD/all.bin"
+  fi
+  # Non-interactive (background/pipe/CI): close stdin from /dev/null and bound
+  # the run by cycles and wall-clock timeout so it always terminates cleanly.
+  # Clean --max truncation returns 0 and prints max-cycles-hit=1; timeout -> 124.
+  MAXC=${MAXCYCLES:-20000000}
+  echo "[fceux-am-char] non-interactive run: max=$MAXC timeout=${EMU_TIMEOUT:-120}s"
+  rc=0
+  timeout "${EMU_TIMEOUT:-120}" "$EMU" "${ARGS[@]}" --max "$MAXC" "$BUILD/all.bin" < /dev/null || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+      echo "[fceux-am-char] FAIL: wall-clock timeout after ${EMU_TIMEOUT:-120}s (rc=$rc)" >&2
+    else
+      echo "[fceux-am-char] FAIL: emulator exited with error rc=$rc" >&2
+    fi
+    exit "$rc"
+  fi
+  exit 0
 fi
 
 if [ "${NVBOARD:-1}" = "1" ]; then
@@ -146,7 +166,20 @@ if [ "${NVBOARD:-1}" = "1" ]; then
   exec "$EMU" "${ARGS[@]}" "$BUILD/all.bin"
 else
   MAXC=${MAXCYCLES:-20000000}
-  echo "[fceux-am] run headless: max=$MAXC"
-  timeout ${EMU_TIMEOUT:-120} "$EMU" --width $WIDTH --max "$MAXC" "$BUILD/all.bin" > "$BUILD/emu.log" 2>&1 || true
+  echo "[fceux-am] run headless: max=$MAXC win_emu='$WIN_EMU' timeout=${EMU_TIMEOUT:-120}s"
+  rc=0
+  timeout "${EMU_TIMEOUT:-120}" "$EMU" --width $WIDTH $WIN_EMU --max "$MAXC" "$BUILD/all.bin" > "$BUILD/emu.log" 2>&1 || rc=$?
   grep -a -E "ROM|Found ROM|Mapper|FPS|cycles=" "$BUILD/emu.log" | tail -20
+  if [ "$rc" -ne 0 ]; then
+    if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+      echo "[fceux-am] FAIL: wall-clock timeout after ${EMU_TIMEOUT:-120}s (rc=$rc)" >&2
+    else
+      echo "[fceux-am] FAIL: emulator exited with error rc=$rc" >&2
+    fi
+    exit "$rc"
+  fi
+  if ! grep -Eq '^cycles=[0-9]+  exit=0  halted=[01]  error=0  max-cycles-hit=[01]$' "$BUILD/emu.log"; then
+    echo "[fceux-am] FAIL: clean exit code without a clean summary line in $BUILD/emu.log" >&2
+    exit 1
+  fi
 fi
