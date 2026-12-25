@@ -132,23 +132,37 @@ rt_uint8_t *rt_hw_stack_init(void *tentry, void *parameter,
 }
 
 /* ------------------------------------------------------------ timer tick */
+static void vsa_clint_set_mtimecmp(uint64_t val) {
+  volatile uint32_t *cmp = (volatile uint32_t *)VSA_CLINT_MTIMECMP;
+  /* CLINT mtimecmp is a 64-bit comparator; write all 64 bits (high word last).
+   * Writing only the low 32 bits (with cmp[1]=0) makes mtimecmp wrap to a tiny
+   * 64-bit value once mtime crosses 2^32, permanently asserting MTIP. */
+  cmp[1] = 0xFFFFFFFFu;
+  cmp[0] = (uint32_t)val;
+  cmp[1] = (uint32_t)(val >> 32);
+}
+
+static uint64_t vsa_clint_mtime(void) {
+  volatile uint32_t *mtime = (volatile uint32_t *)VSA_CLINT_MTIME;
+  uint32_t hi, lo, hi2;
+  do {
+    hi = mtime[1];
+    lo = mtime[0];
+    hi2 = mtime[1];
+  } while (hi != hi2);
+  return ((uint64_t)hi << 32) | (uint64_t)lo;
+}
+
 static void vsa_tick_hook(void) {
   rt_interrupt_enter();
   rt_tick_increase();
   rt_interrupt_leave();
 
-  volatile uint32_t *mtime = (volatile uint32_t *)VSA_CLINT_MTIME;
-  volatile uint32_t *cmp = (volatile uint32_t *)VSA_CLINT_MTIMECMP;
-  uint32_t lo = mtime[0] + VSA_TICK_CYCLES;
-  cmp[0] = lo;
-  cmp[1] = 0;
+  vsa_clint_set_mtimecmp(vsa_clint_mtime() + VSA_TICK_CYCLES);
 }
 
 static void vsa_timer_init(void) {
-  volatile uint32_t *mtime = (volatile uint32_t *)VSA_CLINT_MTIME;
-  volatile uint32_t *cmp = (volatile uint32_t *)VSA_CLINT_MTIMECMP;
-  cmp[0] = mtime[0] + VSA_TICK_CYCLES;
-  cmp[1] = 0;
+  vsa_clint_set_mtimecmp(vsa_clint_mtime() + VSA_TICK_CYCLES);
   /* mie.MTIE = bit 7 */
   asm volatile("li r5, 128\n\tcsrs mie, r5" ::: "t0", "memory");
   __vsa_timer_hook = vsa_tick_hook;
