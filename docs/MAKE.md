@@ -108,10 +108,12 @@ make vsa32-libc    # 重编 AM runtime 的 libc/softfloat（独占/winpair 两�
 
 ### 3.6 FCEUX（三种形态）
 
+三种形态的启动脚本（NVBoard 图形、字符版、headless 及 RTOS）默认都会给仿真器传 `--lite` 快路径并默认设 `VSA32_WINDOWS=16`（减少窗口溢出回退）；需要回退完整解释器做对照时加 `VSA32_NO_LITE=1`。
+
 1. **裸机 AM FCEUX + NVBoard 图形（默认马里奥，`GAME=` 可选其他 20 个 ROM）**
    ```bash
    make vsa32-fceux-am
-   VSA32_LITE=1 VSA32_WINDOWS=16 make vsa32-fceux-am       # 更快
+   VSA32_NO_LITE=1 make vsa32-fceux-am                      # 关闭 lite 对照
    VSA32_WIN_PAIR=0 make vsa32-fceux-am                     # 无窗口 ABI 对照
    FCEUX_BUILD_ONLY=1 make vsa32-fceux-am                   # 只编不跑
    FCEUX_MAXCYCLES=50000000 make vsa32-fceux-am             # 限时运行
@@ -120,20 +122,20 @@ make vsa32-libc    # 重编 AM runtime 的 libc/softfloat（独占/winpair 两�
 2. **裸机 AM FCEUX 字符终端（无 NVBoard/SDL）**
    ```bash
    make vsa32-fceux-char
-   VSA32_LITE=1 VSA32_WINDOWS=16 make vsa32-fceux-char
+   VSA32_NO_LITE=1 make vsa32-fceux-char                    # 关闭 lite 对照
    FCEUX_MAXCYCLES=5000000 make vsa32-fceux-char
    ```
    输出：`build/fceux_am_char/all.bin`；终端直接打印字符画；字符模式默认关闭 FCEUX ShowFPS。
 3. **RT-Thread + FCEUX 合并镜像（msh 里启动 FCEUX）**
    ```bash
    make vsa32-fceux
-   VSA32_LITE=1 FCEUX_MAXCYCLES=2000000 make vsa32-fceux
+   VSA32_NO_LITE=1 FCEUX_MAXCYCLES=2000000 make vsa32-fceux  # 关闭 lite 对照，限时运行
    RT_BOOT_AUTO_FCEUX=1 make vsa32-fceux    # 启动后自动执行 am_fceux_am mario
    FCEUX_BUILD_ONLY=1 make vsa32-fceux
    ```
-   默认不带 NVBoard（`FCEUX_NVBOARD=0`）时启动到 `msh />`，输入 `mario` 启动游戏；`FCEUX_NVBOARD=1` 使用 NVBoard 图形。输出 `build/fceux_rtos/all.bin`。
+   默认带 NVBoard（`FCEUX_NVBOARD=1`），启动到 `msh />` 后输入 `mario` 启动游戏；`FCEUX_NVBOARD=0` 为无窗口 headless（不交互，按 `MAXCYCLES` 跑完）。输出 `build/fceux_rtos/all.bin`。
 
-- FCEUX 相关环境变量：`VSA32_LITE=1`（快路径解释器）、`VSA32_WINDOWS=16`（窗口数）、`VSA32_WIN_STATS=1`（窗口统计）、`VSA32_WIN_PAIR=0`（nowin 对照）、`FCEUX_REBUILD=1`（强制重编 FCEUX 对象缓存）、`RT_BOOT_AUTO_FCEUX=1`。
+- FCEUX 相关环境变量：`VSA32_NO_LITE=1`（关闭默认 lite，回退完整解释器做对照/排查）、`VSA32_LITE=1`（仍可显式让仿真器开 lite；脚本现已默认带 `--lite`，通常无需再设）、`VSA32_WINDOWS=16`（仿真器物理窗口数，FCEUX 脚本默认已设为 16，避免 11 层调用在 8 窗口下溢出回退拖慢 lite；可显式改回 8..16）、`VSA32_WIN_STATS=1`（窗口统计）、`VSA32_WIN_PAIR=0`（nowin 对照）、`FCEUX_REBUILD=1`（强制重编 FCEUX 对象缓存）、`RT_BOOT_AUTO_FCEUX=1`。
 - **内置 ROM（21 个）**：`fceux-am/nes/rom/rom (1).tar.bz2` 解出后由 `nes/build-roms.py` 生成 `nes/gen/*.c` + `roms.h`，全部嵌入 FCEUX 镜像（约 3.2MB）。ROM 名：
   `100in1, balloon, battlecity, bomberman, castlevania, circus, exerion, f1, karateka, kungfu, loderunner, lunarpool, mario, mario3, pacman, pinball, skydestroyer, spartanx, starforce, stargate, tetris`。
   裸机选择：`GAME=tetris make vsa32-fceux-am` / `GAME=tetris make vsa32-fceux-char`（默认 mario）；RT-Thread 里用 `fceux tetris`（`mario`/`fceux` 无参数默认 mario）。21 个 ROM 已在字符版 headless 下全部验证能识别并启动。

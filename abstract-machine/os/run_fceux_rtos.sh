@@ -146,10 +146,25 @@ echo "[fceux-rtos] built: $BUILD/all.bin"
 
 if [ "${BUILD_ONLY:-0}" = "1" ]; then exit 0; fi
 
+# Lite interpreter: on by default; VSA32_NO_LITE=1 turns it off.
+# Default to 16 physical windows with lite so FCEUX 11-level call chains do not overflow
+# 8 physical windows on every call (window overflow falls back to the full interpreter).
+# Override with VSA32_WINDOWS=8..16 if needed.
+export VSA32_WINDOWS=${VSA32_WINDOWS:-16}
+LITE_ARGS=()
+if [ "${VSA32_NO_LITE:-0}" != "1" ]; then
+  LITE_ARGS+=(--lite)
+fi
+if [ "${#LITE_ARGS[@]}" -gt 0 ]; then
+  echo "[fceux-rtos] lite: enabled (VSA32_NO_LITE=${VSA32_NO_LITE:-0}, VSA32_WINDOWS=$VSA32_WINDOWS)"
+else
+  echo "[fceux-rtos] lite: disabled (VSA32_NO_LITE=${VSA32_NO_LITE:-0})"
+fi
+
 if [ "${NVBOARD:-1}" = "1" ]; then
   export NVBOARD_HOME=${NVBOARD_HOME:-/home/sdark/vsa32/nvboard}
   export DISPLAY=${DISPLAY:-:0}
-  ARGS=(--width $WIDTH --nvboard)
+  ARGS=(--width $WIDTH --nvboard ${LITE_ARGS[@]+"${LITE_ARGS[@]}"})
   if [ -n "${MAXCYCLES:-}" ]; then ARGS+=(--max "$MAXCYCLES"); fi
   echo "[fceux-rtos] NVBoard opened. RT-Thread boots to msh />."
   echo "[fceux-rtos] 1) click the upper-right terminal, type: mario   (or: fceux) and Enter"
@@ -159,6 +174,6 @@ if [ "${NVBOARD:-1}" = "1" ]; then
 else
   MAXC=${MAXCYCLES:-20000000}
   echo "[fceux-rtos] run headless: max=$MAXC"
-  timeout ${EMU_TIMEOUT:-120} "$EMU" --width $WIDTH --max "$MAXC" "$BUILD/all.bin" > "$BUILD/emu.log" 2>&1 || true
+  timeout ${EMU_TIMEOUT:-120} "$EMU" --width $WIDTH --max "$MAXC" ${LITE_ARGS[@]+"${LITE_ARGS[@]}"} "$BUILD/all.bin" > "$BUILD/emu.log" 2>&1 || true
   grep -a -E "RT-Thread|msh|fceux|cycles=" "$BUILD/emu.log" | tail -20
 fi

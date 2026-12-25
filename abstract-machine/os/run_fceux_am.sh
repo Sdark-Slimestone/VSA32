@@ -126,8 +126,23 @@ ls -lh "$BUILD/all.bin"
 echo "[fceux-am] built: $BUILD/all.bin"
 if [ "${BUILD_ONLY:-0}" = "1" ]; then exit 0; fi
 
+# Lite interpreter: on by default; VSA32_NO_LITE=1 turns it off.
+# Default to 16 physical windows with lite so FCEUX 11-level call chains do not overflow
+# 8 physical windows on every call (window overflow falls back to the full interpreter).
+# Override with VSA32_WINDOWS=8..16 if needed.
+export VSA32_WINDOWS=${VSA32_WINDOWS:-16}
+LITE_ARGS=()
+if [ "${VSA32_NO_LITE:-0}" != "1" ]; then
+  LITE_ARGS+=(--lite)
+fi
+if [ "${#LITE_ARGS[@]}" -gt 0 ]; then
+  echo "[fceux-am] lite: enabled (VSA32_NO_LITE=${VSA32_NO_LITE:-0}, VSA32_WINDOWS=$VSA32_WINDOWS)"
+else
+  echo "[fceux-am] lite: disabled (VSA32_NO_LITE=${VSA32_NO_LITE:-0})"
+fi
+
 if [ "$CHAR" = "1" ]; then
-  ARGS=(--width $WIDTH $WIN_EMU --tty-input --lite)
+  ARGS=(--width $WIDTH $WIN_EMU --tty-input ${LITE_ARGS[@]+"${LITE_ARGS[@]}"})
   echo "[fceux-am-char] character mode (no NVBoard/SDL); booting directly into FCEUX."
   echo "[fceux-am-char] keys: J=A K=B U=Select I=Start W/S/A/D=arrows; Q/ESC quits; Ctrl+C restores tty."
   echo "[fceux-am-char] (press keys in this terminal; key repeat extends hold; VSA32_TTY_HOLD cycles)"
@@ -158,7 +173,7 @@ fi
 if [ "${NVBOARD:-1}" = "1" ]; then
   export NVBOARD_HOME=${NVBOARD_HOME:-/home/sdark/vsa32/nvboard}
   export DISPLAY=${DISPLAY:-:0}
-  ARGS=(--width $WIDTH $WIN_EMU --nvboard)
+  ARGS=(--width $WIDTH $WIN_EMU --nvboard ${LITE_ARGS[@]+"${LITE_ARGS[@]}"})
   if [ -n "${MAXCYCLES:-}" ]; then ARGS+=(--max "$MAXCYCLES"); fi
   echo "[fceux-am] NVBoard opened; booting directly into FCEUX (no RTOS/shell)."
   echo "[fceux-am] Click the VGA game area if needed (release terminal focus), hold I (Start) 3-5s at the title screen."
@@ -168,7 +183,7 @@ else
   MAXC=${MAXCYCLES:-20000000}
   echo "[fceux-am] run headless: max=$MAXC win_emu='$WIN_EMU' timeout=${EMU_TIMEOUT:-120}s"
   rc=0
-  timeout "${EMU_TIMEOUT:-120}" "$EMU" --width $WIDTH $WIN_EMU --max "$MAXC" "$BUILD/all.bin" > "$BUILD/emu.log" 2>&1 || rc=$?
+  timeout "${EMU_TIMEOUT:-120}" "$EMU" --width $WIDTH $WIN_EMU --max "$MAXC" ${LITE_ARGS[@]+"${LITE_ARGS[@]}"} "$BUILD/all.bin" > "$BUILD/emu.log" 2>&1 || rc=$?
   grep -a -E "ROM|Found ROM|Mapper|FPS|cycles=" "$BUILD/emu.log" | tail -20
   if [ "$rc" -ne 0 ]; then
     if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then

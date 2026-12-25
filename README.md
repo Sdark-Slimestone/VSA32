@@ -191,17 +191,17 @@ bash build_softfloat.sh
 ### 8.4 FCEUX-AM + 马里奥（Mario）
 
 - 启动流程：镜像**先进 RT-Thread**，等 `msh />` 出现后，用鼠标点击 NVBoard 右上角终端，输入 `mario`（别名 `fceux`）回车才启动 FCEUX；启动后再点左下角 VGA 画面让终端失焦，标题画面按住 `I`（Start）3~5 秒进入游戏。`help` 可看到 `mario`/`fceux` 命令。
-- **字符终端版（无 NVBoard/SDL，最接近 NEMU 的 FCEUX-AM 字符模式）**：`make vsa32-fceux-char`（或 `FCEUX_CHAR=1 bash ~/vsa32/abstract-machine/os/run_fceux_am.sh`）。
+- **字符终端版（无 NVBoard/SDL，最接近 NEMU 的 FCEUX-AM 字符模式）**：`make vsa32-fceux-char`（或 `FCEUX_CHAR=1 bash ~/vsa32/abstract-machine/os/run_fceux_am.sh`）。仿真器默认开启 `--lite` 快路径（并默认 `VSA32_WINDOWS=16` 减少窗口溢出回退）提升 FPS；加 `VSA32_NO_LITE=1` 可关闭对照。
   - FCEUX 编译去掉 `-DHAS_GUI`（只重编 `sdl-video.cpp`，其余对象复用缓存），走 `sdl-video.cpp` 的 `#else` 分支：每帧用 `putch` 打印 60 行 × 128 列 ASCII（`[0;0H` 清屏定位）。
   - 不经 NVBoard/SDL 窗口：输出走 UART/stdout；键盘由仿真器 `--tty-input` 从当前终端读取（raw 模式，按 stdin 字节映射为 SDL scancode，自动合成按下/松开；`VSA32_TTY_HOLD` 默认 3.8M cycles，可用环境变量调）。`Q`/`ESC` 退出，`Ctrl+C` 也会恢复终端设置。
   - 产物 `~/vsa32/build/fceux_am_char/all.bin`（约 1.28MB）；验证：20M cycles 有 ASCII 帧输出、无 RT-Thread；管道在 6s 后送 `q` 能触发 `halt`（cycles=5153819, halted=1, exit=0）。
   - 速度仍是 VSA32 仿真器的极限（约 3M bundle/s，NES 约 1 fps），字符版也不会快很多；字符版只是不依赖 NVBoard/SDL。
-- **裸机 AM 图形版（无 RTOS，但显示/键盘经 NVBoard）**：`make vsa32-fceux-am`（或 `bash ~/vsa32/abstract-machine/os/run_fceux_am.sh`）。
+- **裸机 AM 图形版（无 RTOS，但显示/键盘经 NVBoard）**：`make vsa32-fceux-am`（或 `bash ~/vsa32/abstract-machine/os/run_fceux_am.sh`）。仿真器默认开启 `--lite` 快路径（并默认 `VSA32_WINDOWS=16` 减少窗口溢出回退）提升 FPS；加 `VSA32_NO_LITE=1` 可关闭对照。
   - 开机直接进入 FCEUX，没有 `msh`；`crt0` 把 `vsa_mainargs="mario"` 传给 `fceux_am_main.c` 包装的 C++ `main(const char*)`。
   - 按键同下面：先点一下左下 VGA 画面（让终端失焦），标题画面按住 `I` 3~5 秒；`Q`/`ESC` 退出。
   - 输出 `~/vsa32/build/fceux_am/all.bin`（128 位 nowin，约 1.3MB），与 RTOS 版共用 `~/vsa32/build/fceux_rtos/fceux_s` 编译缓存。
   - 实测 20M cycles 无窗口：AM 裸机约 6.04s，RT-Thread 版约 6.41s（快约 6%）；瓶颈仍是 VSA32 解释器执行 FCEUX 的 NES/PPU 模拟，不是 RTOS，所以不会像 NEMU 那样快一个量级。
-- 构建/运行 RTOS 版：`cd ~/vsa32 && make vsa32-fceux`（或 `bash ~/vsa32/abstract-machine/os/run_fceux_rtos.sh`）。
+- 构建/运行 RTOS 版：`cd ~/vsa32 && make vsa32-fceux`（或 `bash ~/vsa32/abstract-machine/os/run_fceux_rtos.sh`）。启动脚本默认给仿真器传 `--lite`（并默认 `VSA32_WINDOWS=16`）；在 msh 输入 `mario`（或设 `RT_BOOT_AUTO_FCEUX=1` 自动执行 `am_fceux_am mario`）时无需再传 `--lite`，加 `VSA32_NO_LITE=1` 可关闭对照。
   - `BUILD_ONLY=1` 只构建；`NVBOARD=0 MAXCYCLES=30000000 FCEUX_BUILD_ONLY=0 ...` 可无窗口冒烟测试。
   - 脚本首次会把 FCEUX-AM 源（默认 `~/vsa32/fceux-am`）编译到
     `~/vsa32/build/fceux_rtos/fceux_s/` 缓存，RT-Thread/支持库输出到同一构建目录，产物 `all.bin`（VSA32-128 nowin，-Os，约 1.4MB）。
