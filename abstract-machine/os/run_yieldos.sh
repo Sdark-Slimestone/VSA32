@@ -8,6 +8,7 @@
 # output), exit via cycle limit (the kernel never exits).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
+REPO_ROOT=$(cd "$HERE/../.." && pwd)
 LLC=${LLC:-/home/sdark/llvm-build-vsa32/bin/llc}
 VSA_SRC=${VSA_SRC:-/home/sdark/vsa32/tools}
 EMU=${EMU:-/home/sdark/vsa32/emu/vsa32/vsa32}
@@ -30,7 +31,10 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+if [ ! -f "$YOS_SRC" ] && [ -f "$REPO_ROOT/$YOS_SRC" ]; then YOS_SRC="$REPO_ROOT/$YOS_SRC"; fi
+if [ ! -f "$YOS_SRC" ] && [ -f "$REPO_ROOT/am-kernels/kernels/yield-os/$YOS_SRC" ]; then YOS_SRC="$REPO_ROOT/am-kernels/kernels/yield-os/$YOS_SRC"; fi
 if [ -n "$INPUT" ]; then
+  if [ ! -f "$INPUT" ] && [ -f "$REPO_ROOT/$INPUT" ]; then INPUT="$REPO_ROOT/$INPUT"; fi
   INPUT=$(cd "$(dirname "$INPUT")" && pwd)/$(basename "$INPUT")
 fi
 CFLAGS="-O1 -I$HERE/../am/include -S -emit-llvm -target riscv32-unknown-elf -march=rv32im -mabi=ilp32 -ffreestanding -fno-builtin -fno-common -Wno-everything -DVSA32_PC_INC=16"
@@ -52,7 +56,9 @@ MAXCYCLES=${MAXCYCLES:-2200000}
 EMU_ARGS=(--max "$MAXCYCLES")
 if [ -n "$INPUT" ]; then EMU_ARGS+=(--input "$INPUT"); fi
 echo "[yieldos] run (C emulator, max=$MAXCYCLES${INPUT:+, input=$INPUT})"
-"$EMU" $WIDTH_EMU "$BUILD/all.bin" "${EMU_ARGS[@]}" > "$BUILD/emu.log" 2>&1 || true
+rc=0
+"$EMU" $WIDTH_EMU "$BUILD/all.bin" "${EMU_ARGS[@]}" > "$BUILD/emu.log" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ]; then echo "[yieldos] FAIL: C emulator error rc=$rc"; exit "$rc"; fi
 sed -e 's/cycles=.*//' -e '/^\[INFO\]/d' "$BUILD/emu.log" > "$BUILD/emu.txt"
 echo "[yieldos] C emu output: $(tr -d '\n' < "$BUILD/emu.txt")"
 grep -E 'cycles=' "$BUILD/emu.log" || true

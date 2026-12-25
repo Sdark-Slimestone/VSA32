@@ -5,10 +5,17 @@
 # Usage: run_ctest.sh <test.c> [--both]
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
+REPO_ROOT=$(cd "$HERE/../.." && pwd)
 LLC=${LLC:-/home/sdark/llvm-build-vsa32/bin/llc}
 VSA_SRC=${VSA_SRC:-/home/sdark/vsa32/tools}
 EMU=${EMU:-/home/sdark/vsa32/emu/vsa32/vsa32}
-T=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+TARG=${1:-}
+[ -n "$TARG" ] || { echo "[ctest] usage: run_ctest.sh <test.c> [--both]"; exit 1; }
+if [ ! -f "$TARG" ] && [ -f "$REPO_ROOT/$TARG" ]; then TARG="$REPO_ROOT/$TARG"; fi
+if [ ! -f "$TARG" ] && [ -f "$HERE/$TARG" ]; then TARG="$HERE/$TARG"; fi
+if [ ! -f "$TARG" ] && [ -f "$REPO_ROOT/am-kernels/tests/vsa32-tests/$TARG" ]; then TARG="$REPO_ROOT/am-kernels/tests/vsa32-tests/$TARG"; fi
+[ -f "$TARG" ] || { echo "[ctest] source file not found: $1"; exit 1; }
+T=$(cd "$(dirname "$TARG")" && pwd)/$(basename "$TARG")
 NAME=$(basename "$T" .c)
 WIDTH=${VSA32_WIDTH:-128}
 if [ "$WIDTH" != "128" ]; then
@@ -35,7 +42,9 @@ python3 "$VSA_SRC/vsa.py" asm "$B/all.s" $WIDTH_ASM -o "$B/all.bin" --list > "$B
 head -1 "$B/all.lst"
 
 MAXC=${MAXCYCLES:-400000}
-"$EMU" $WIDTH_EMU "$B/all.bin" --max "$MAXC" > "$B/emu.log" 2>&1 || true
+rc=0
+"$EMU" $WIDTH_EMU "$B/all.bin" --max "$MAXC" > "$B/emu.log" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ]; then echo "[ctest] FAIL: C emulator error rc=$rc"; exit "$rc"; fi
 sed -e 's/cycles=.*//' -e '/^\[INFO\]/d' "$B/emu.log" > "$B/emu.txt"
 echo "[ctest] C emu: $(tr -d '\r\n' < "$B/emu.txt")"
 grep -E 'cycles=' "$B/emu.log" || true
