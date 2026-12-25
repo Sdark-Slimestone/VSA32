@@ -1,9 +1,11 @@
 #!/bin/bash
 # Build/run an AM kernel (por: hello, typing-game, snake) on VSA32-128.
-# Default ABI: winpair for all kernels.  am/src/trap.s now saves/restores all
-# 8 physical register windows (shared/locals/predicates) plus the numeric and
-# predicate rotation state, so yield-os/thread-os context switches also work
-# under winpair.  Override with VSA32_WIN_PAIR=0|1 (0 = flat/nowin).
+# Default ABI: winpair, EXCEPT the multi-task kernels yield-os/thread-os which
+# are forced to nowin (flat calling convention): their context switches rely on
+# a fixed register layout, so they ignore VSA32_WIN_PAIR / VSA32_KERNEL_WIN_PAIR.
+# Set VSA32_MT_WIN_PAIR=1 to force those two back to winpair for testing.
+# All other kernels default to winpair; override with VSA32_WIN_PAIR=0|1
+# (0 = flat/nowin).
 # usage: run_kernel.sh <name> [--nvboard] [--max N]
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -31,7 +33,16 @@ while [ $# -gt 0 ]; do
 done
 OPT=${OPT:--O1}
 CFLAGS="$OPT -I$AM/include -I$RT/include -I$DIR -I$DIR/include -I$DIR/src -S -emit-llvm -target riscv32-unknown-elf -march=rv32im -mabi=ilp32 -ffreestanding -fno-builtin -fno-common -Wno-everything -include limits.h -DVSA32_PC_INC=16 -DVSA_FCEUX_REALTIME"
-WIN_PAIR=${VSA32_WIN_PAIR:-1}
+MT_WIN_PAIR=${VSA32_MT_WIN_PAIR:-0}
+case "$NAME" in
+  yield-os|thread-os)
+    # multi-task kernels: fixed nowin (flat ABI) unless explicitly overridden
+    if [ "$MT_WIN_PAIR" = "1" ]; then WIN_PAIR=1; else WIN_PAIR=0; fi
+    ;;
+  *)
+    WIN_PAIR=${VSA32_WIN_PAIR:-1}
+    ;;
+esac
 echo "[kernel] ABI: $([ "$WIN_PAIR" = "0" ] && echo nowin || echo winpair)"
 if [ "$WIN_PAIR" != "0" ]; then
   LLCFLAGS="-march=vsa32 -mcpu=generic -vsa32-width=128 -vsa32-winpair"

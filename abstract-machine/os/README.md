@@ -29,9 +29,11 @@
 
 1. **ABI**：RT-Thread 移植仍用**无窗口平铺 ABI（`-vsa32-nowin`）**：不再有
    `win ±1`。参数 r8-r13、返回 r8、sp=r14、ra=r15、fp=r30；g1-g7 callee-saved。
-   AM kernels（`am-kernels/kernels`，含 `yield-os`/`thread-os`）默认用
-   **winpair 窗口 ABI**（`-vsa32-winpair` + `crt0_128_winpair_am.s`、`--win-pair`），
-   两者不能混链。`vliw/llvm/cpp/VSA32FrameLowering.cpp` 的 nowin 帧：先
+   AM 多任务内核（`yield-os`/`thread-os`）同样固定用 **nowin**（`-vsa32-nowin` +
+   `am/src/crt0.s`，不带 `--win-pair`；`VSA32_MT_WIN_PAIR=1` 可强行 winpair 做对照）；
+   其余 AM kernels（`am-kernels/kernels`）默认用 **winpair 窗口 ABI**
+   （`-vsa32-winpair` + `crt0_128_winpair_am.s`、`--win-pair`）。窗口 ABI 与 nowin ABI
+   不能混链。`vliw/llvm/cpp/VSA32FrameLowering.cpp` 的 nowin 帧：先
    `sp -= Alloc`（含额外 16B），在 `sp+8` 存调用者 fp、`sp+12` 存 ra；尾声先
    恢复再 `sp += Alloc`。中断陷阱帧建在当前 sp 之下，不会覆盖保存槽。
 2. **trap 入口**（`am/src/trap.s`）：trap 到 `__vsa_trap_vector`（mtvec/mret
@@ -215,7 +217,7 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
 
 ## 13. ysyx AM kernels 迁移（hello / typing-game / snake）
 
-- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 所有内核默认 winpair（含 `yield-os`/`thread-os`：`am/src/trap.s` 的上下文切换已能保存/恢复全部 8 个物理寄存器窗口与旋转/谓词状态）；可用 `VSA32_WIN_PAIR=0|1` 覆盖回 nowin。
+- 已从 `~/ysyx-workbench/am-kernels/kernels` 迁移 `hello`、`typing-game`、`snake` 到 `~/vsa32/am-kernels/kernels/`，原 Makefile 保留；`run_kernel.sh` 其余内核默认 winpair，可用 `VSA32_WIN_PAIR=0|1` 覆盖；多任务内核 `yield-os`/`thread-os` 固定默认 nowin（不受 `VSA32_WIN_PAIR` 影响，`VSA32_MT_WIN_PAIR=1` 可强行 winpair 对照）。
 - 顶层目标：
   ```bash
   cd ~/vsa32
@@ -246,8 +248,8 @@ bench/simcheck 与两个 OS 的双仿真器日志）。
   ```bash
   VSA32_WIN_PAIR=0 make vsa32-fceux-char   # 或 vsa32-cpu-tests / vsa32-kernel / vsa32-c
   ```
-- `yield-os`/`thread-os` 不再单独回退 nowin：`am/src/trap.s` 在 winpair 下保存/恢复全部 8 个物理窗口与数值/谓词旋转状态（Context 752B），多任务上下文切换在窗口 ABI 下正确工作（`run_kernel.sh yield-os` 默认 winpair 输出 `ABABAB...`），运行器与顶层 Makefile 的 nowin 特例已移除。
-- 例外：RT-Thread 移植（`run_rtthread*.sh`、`run_fceux_rtos.sh`）当前仍用 `-vsa32-nowin`，因为它的上下文切换/异常入口还没接寄存器窗口状态的保存恢复；把 RT-Thread 的 context switch 接到窗 ABI 是后续工作。
+- 多任务内核 `yield-os`/`thread-os` 固定默认 nowin：`run_kernel.sh` 与顶层 Makefile 对这两个 kernel 选 `-vsa32-nowin` + `am/src/crt0.s`、不加 `--win-pair`，`VSA32_WIN_PAIR=1`/`VSA32_KERNEL_WIN_PAIR=1` 都不会把它们切到窗口 ABI；如需窗口方式对照，用显式反向开关 `VSA32_MT_WIN_PAIR=1`（`VSA32_MT_WIN_PAIR=1 bash am-kernels/kernels/run_kernel.sh yield-os` 或 `make vsa32-kernel NAME=yield-os VSA32_MT_WIN_PAIR=1`，默认 `0`）。`am/src/trap.s` 目前仍是无条件保存/恢复全部 8 个物理窗口与数值/谓词旋转状态（Context 752B），是否回退成只存 GPR 的轻量版本仍在评估；nowin 下上下文切换靠 ecall/定时器中断返回新线程的 `Context*` 恢复 GPR。改回 nowin 的原因：多任务固定用无窗口调用约定，避免每切一个线程保存全部 8 个物理窗口（每线程 752B 保存区，中断/测试周期开销 2075→4171）。实测：`make vsa32-kernel NAME=yield-os` 打印 `[kernel] ABI: nowin` 输出 `ABABAB...`；`VSA32_MT_WIN_PAIR=1` 时打印 `[kernel] ABI: winpair`。
+- 例外：RT-Thread 移植（`run_rtthread*.sh`、`run_fceux_rtos.sh`）当前仍用 `-vsa32-nowin`，因为它的上下文切换/异常入口还没接寄存器窗口状态的保存恢复；把 RT-Thread 的 context switch 接到窗 ABI 是后续工作。（AM 多任务内核同样默认 nowin，但原因不同：见上一条。）
 - ISA 布局（2B+1P+1X → 3B+1）对 OS/运行库的影响与坑见 `docs/VSA32-3B1-改造说明.md`（无版本位、必须全量重编、两套预编运行库按 ABI 选择）。
 - FCEUX-AM 缓存：window 对象缓存在 `build/fceux_rtos/fceux_s_win`，nowin 缓存仍在 `fceux_s`，两者互不覆盖。
 

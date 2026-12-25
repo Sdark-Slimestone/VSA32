@@ -149,6 +149,8 @@ make vsa32-kernel NAME=snake NVBOARD=1
 make vsa32-kernel NAME=timer-test MAXCYCLES=5000000
 make vsa32-kernel NAME=yield-os MAXCYCLES=2200000
 make vsa32-kernel NAME=thread-os MAXCYCLES=500000
+# yield-os/thread-os 默认 nowin；窗口方式对照：
+VSA32_MT_WIN_PAIR=1 make vsa32-kernel NAME=yield-os MAXCYCLES=2200000
 make vsa32-kernel NAME=demo MAINARGS=1 NVBOARD=1
 make vsa32-kernel NAME=slider NVBOARD=1
 make vsa32-kernel NAME=blockchain MAXCYCLES=20000000
@@ -158,7 +160,7 @@ make vsa32-kernel NAME=bad-apple MAXCYCLES=3000000
 
 - 已移植 kernel：`hello`、`typing-game`、`snake`、`hell-game`、`timer-test`、`yield-os`、`thread-os`、`demo`（8 个演示子程序，`MAINARGS=1..8`：ant/galton/hanoi/life/aclock/cmatrix/donut/bf）、`slider`、`blockchain`、`litenes`、`bad-apple`。（ysyx 的 `nemu` 目录只是“在 NEMU 平台跑”的包装，不是 AM 程序，未移植。）
 - `NVBOARD=1` 开图形窗口；`MAXCYCLES` 传 `--max`；`MAINARGS` 传 `VSA32_MAINARGS`（默认等于 `NAME`）；`GAME` 仅用于 FCEUX。
-- ABI：所有内核（含 `yield-os`/`thread-os`）默认 winpair；AM `trap.s` 的上下文切换会保存/恢复全部 8 个物理寄存器窗口（`shared`/`locals`/谓词）及数值/谓词旋转配置（`Context` 扩展为 752B，`kcontext` 同步初始化），因此多线程在窗口 ABI 下也能正确切换。可用 `VSA32_WIN_PAIR=0|1` 或 `VSA32_KERNEL_WIN_PAIR`（make）覆盖回 nowin。HEAD 实测：`make vsa32-kernel NAME=yield-os` 打印 `[kernel] ABI: winpair` 并输出 `ABABAB…`；`make vsa32-kernel NAME=thread-os` 输出 `Thread-A..E on CPU #0` 循环。
+- ABI：其余 10 个内核（`hello`、`typing-game`、`snake`、`hell-game`、`timer-test`、`demo`、`slider`、`blockchain`、`litenes`、`bad-apple`）默认 winpair，可用 `VSA32_WIN_PAIR=0|1` 或 `VSA32_KERNEL_WIN_PAIR`（make）覆盖；**多任务内核 `yield-os`/`thread-os` 固定默认 nowin**（`-vsa32-nowin` + `abstract-machine/am/src/crt0.s`，汇编/仿真不带 `--win-pair`），不受 `VSA32_WIN_PAIR=1`、`VSA32_KERNEL_WIN_PAIR=1` 影响，如需窗口方式对照用显式反向开关 `VSA32_MT_WIN_PAIR=1`（`VSA32_MT_WIN_PAIR=1 make vsa32-kernel NAME=yield-os`），默认 `0`。`am/src/trap.s` 目前仍是无条件保存/恢复全部 8 个物理寄存器窗口（`shared`/`locals`/谓词）及数值/谓词旋转配置（`Context` 752B，`kcontext` 同步初始化），这部分是否回退成只存 GPR 的轻量版本仍在评估；nowin 下多任务上下文切换靠 ecall/定时器中断返回新线程的 `Context*` 恢复 GPR 完成。多任务默认改回 nowin 的理由：固定用无窗口调用约定，避免每切一个线程就保存/恢复全部 8 个物理窗口（每线程 752B 保存区，中断/测试周期开销从 2075 涨到 4171）不划算。运行 nowin 的 AM 代码需 `-DVSA32_PC_INC=16`（`run_kernel.sh` 各分支本来就带）。HEAD 实测：`make vsa32-kernel NAME=yield-os` 打印 `[kernel] ABI: nowin` 并输出 `ABABAB…`（error=0）；`VSA32_WIN_PAIR=1 make vsa32-kernel NAME=yield-os` 仍是 `[kernel] ABI: nowin`；`VSA32_MT_WIN_PAIR=1 make vsa32-kernel NAME=yield-os` 打印 `[kernel] ABI: winpair` 并输出 `ABABAB…`；`VSA32_WIN_PAIR=1 make vsa32-kernel NAME=thread-os` 打印 `[kernel] ABI: nowin` 并输出 `Thread-A..E on CPU #0` 调度；`make vsa32-kernel NAME=hello` 打印 `[kernel] ABI: winpair`。
 - kernel 默认使用 host 实时时钟（`-DVSA_FCEUX_REALTIME`，AM_TIMER_UPTIME 走 RTIME 0x10100020），所以 snake 步进、typing-game FPS、bad-apple/slider/demo 动画按真实时间节奏；想回周期计时可自行去掉该宏重编。
 - 底层：`am-kernels/kernels/run_kernel.sh <name> [--nvboard] [--max N]`；支持递归 `.c/.cpp/.S`、C++ 去异常/RTTI、`.incbin`、`.set`；输出 `build/kernel_<name>/all.bin`。
 - `bad-apple` 需要先由 `jntm.mp4` 用 ffmpeg 生成 `build/video.frame`、`build/audio.pcm`（已生成；清理后可重跑 `work/port_bad_apple.py` 或见目录内 README）。
@@ -186,7 +188,8 @@ make vsa32-clean     # 删除并重建 VSA32_BUILD 指向的目录（默认 /hom
 | `VSA32_BENCH` | `$(VSA32_HOME)/am-kernels/benchmarks` | 基准脚本目录 |
 | `VSA32_TIMING` | `$(VSA32_HOME)/timing` | 时序对拍目录 |
 | `VSA32_WIDTH` | `128` | 包宽：固定 128 |
-| `VSA32_WIN_PAIR` | `1` | 128 位窗口同包 ABI；`0` 回退独占 WIN |
+| `VSA32_WIN_PAIR` | `1` | 128 位窗口同包 ABI；`0` 回退独占 WIN。对多任务内核 `yield-os`/`thread-os` 无效（它们固定默认 nowin，要用 `VSA32_MT_WIN_PAIR`） |
+| `VSA32_MT_WIN_PAIR` | `0` | `vsa32-kernel` 专用：`1` 强制 `yield-os`/`thread-os` 用 winpair 窗口 ABI 做对照；默认 `0`（nowin） |
 | `VSA32_TARGET_MEM` | `off` | 编译期自动预取档：slow/fast/off/strict（默认 off，手动 FAPB 不受影响） |
 | `VSA32_PREFETCH_POLICY` | `off` | 覆盖自动预取档（优先于 TARGET_MEM） |
 | `VSA32_DISABLE_IFCOV` | `0` | `1` 关 if-conversion |
