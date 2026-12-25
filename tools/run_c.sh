@@ -108,6 +108,10 @@ if [ "$BOTH" = "1" ]; then
     echo "run_c.sh: FAIL cycles mismatch C=$CE Python=$CS"
     exit 1
   fi
+  if ! grep -q 'exit=0  halted=1  error=0' "$OUT.emu.log"; then
+    echo "run_c.sh: FAIL program did not halt cleanly (hit --max or error)"
+    exit 1
+  fi
   exit "$RC_EMU"
 else
   if [ "$NVBOARD" = "1" ]; then
@@ -117,6 +121,15 @@ else
       "$EMU" $EMU_WIDTH "$OUT.bin" --nvboard
     fi
   else
-    "$EMU" $EMU_WIDTH "$OUT.bin" --max "$MAXC"
+    set +e
+    "$EMU" $EMU_WIDTH "$OUT.bin" --max "$MAXC" > "$OUT.run.log" 2>&1
+    rc=$?
+    set -e
+    cat "$OUT.run.log"
+    if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+    if ! grep -q 'exit=0  halted=1  error=0' "$OUT.run.log"; then
+      echo "run_c.sh: FAIL program did not halt cleanly within --max $MAXC" >&2
+      exit 2
+    fi
   fi
 fi

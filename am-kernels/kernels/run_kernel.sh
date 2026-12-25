@@ -87,5 +87,7 @@ echo "[kernel] built $BUILD/all.bin ($(head -1 "$BUILD/all.lst"))"
 if [ "$NVBOARD" = "1" ]; then
   exec "$EMU" --width 128 $WIN_EMU --nvboard "$BUILD/all.bin"
 else
-  "$EMU" --width 128 $WIN_EMU --max "$MAXC" "$BUILD/all.bin" || true
+  rc=0
+  "$EMU" --width 128 $WIN_EMU --max "$MAXC" "$BUILD/all.bin" || rc=$?
+  if [ "$rc" -ne 0 ]; then echo "[kernel] FAIL: emulator exited rc=$rc" >&2; exit "$rc"; fi
 fi

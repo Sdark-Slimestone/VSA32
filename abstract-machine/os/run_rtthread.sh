@@ -105,12 +105,17 @@ MAXC=${MAXCYCLES:-2000000}
 EMU_ARGS=(--max "$MAXC")
 if [ -n "$INPUT" ]; then EMU_ARGS+=(--input "$INPUT"); fi
 echo "[rtthread] run (C emulator, max=$MAXC${INPUT:+, input=$INPUT})"
-timeout ${EMU_TIMEOUT:-120} "$EMU" $WIDTH_EMU "$BUILD/all.bin" "${EMU_ARGS[@]}" > "$BUILD/emu.log" 2>&1 || true
+rc=0
+timeout "${EMU_TIMEOUT:-120}" "$EMU" $WIDTH_EMU "$BUILD/all.bin" "${EMU_ARGS[@]}" > "$BUILD/emu.log" 2>&1 || rc=$?
 sed -e 's/cycles=.*//' -e '/^\[INFO\]/d' "$BUILD/emu.log" > "$BUILD/emu.txt"
 echo "[rtthread] C emu log tail:"
 tail -c 600 "$BUILD/emu.txt"; echo
 grep -E 'cycles=' "$BUILD/emu.log" || true
 ok=1
+if [ "$rc" -ne 0 ]; then
+  echo "[rtthread] FAIL: C emu exited rc=$rc (124=wall-clock timeout)"
+  ok=0
+fi
 if ! grep -q 'RT-Thread' "$BUILD/emu.txt" || ! grep -q 'msh />' "$BUILD/emu.txt"; then
   echo "[rtthread] FAIL: C emu output lacks banner or msh />"
   ok=0

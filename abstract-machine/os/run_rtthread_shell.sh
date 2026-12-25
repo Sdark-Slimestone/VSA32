@@ -70,11 +70,16 @@ check_log() {  # check_log <label> <logfile>
 }
 
 echo "[rtthread-shell] run (C emulator, max=$MAXC, input=$INPUT)"
-timeout ${EMU_TIMEOUT:-120} "$EMU" $WIDTH_EMU "$BUILD/all.bin" --max "$MAXC" --input "$INPUT" > "$BUILD/emu_shell.log" 2>&1 || true
+rc=0
+timeout "${EMU_TIMEOUT:-120}" "$EMU" $WIDTH_EMU "$BUILD/all.bin" --max "$MAXC" --input "$INPUT" > "$BUILD/emu_shell.log" 2>&1 || rc=$?
 sed -e 's/cycles=.*//' -e '/^\[INFO\]/d' "$BUILD/emu_shell.log" > "$BUILD/emu_shell.txt"
 echo "[rtthread-shell] C emu log tail:"
 tail -c 1200 "$BUILD/emu_shell.txt"; echo
 grep -E 'cycles=' "$BUILD/emu_shell.log" || true
+if [ "$rc" -ne 0 ]; then
+  echo "[rtthread-shell] FAIL: C emu exited rc=$rc (124=wall-clock timeout)"
+  ok=0
+fi
 check_log "C emu" "$BUILD/emu_shell.txt"
 
 if [ "$BOTH" = "1" ]; then

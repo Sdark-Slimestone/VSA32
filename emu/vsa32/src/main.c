@@ -72,7 +72,9 @@ static void usage(const char *argv0) {
             "  --dcache-size KB   D-cache 容量（默认 16，2 的幂）\n"
             "  --dcache-ways N    D-cache 组相联度（默认 2，1..8）\n"
             "  --dcache-line B    行大小（默认 64，2 的幂）\n"
-            "  --dcache-hit N    命中延迟（默认 2 cycles）\n",
+            "  --dcache-hit N    命中延迟（默认 2 cycles）\n"
+            "  退出码: 0=正常 halt 或到 --max 上限干净截停（汇总 max-cycles-hit=1 标识截停）；"
+            "2=执行错误/非零退出/异常终止\n",
             argv0);
 }
 
@@ -428,8 +430,12 @@ int main(int argc, char *argv[]) {
     }
     if (vsa_nvboard_enabled) vsa_nvboard_shutdown();
 
-    printf("cycles=%llu  exit=%d  halted=%d  error=%d\n",
-           (unsigned long long)cpu.cycle, vsa_exit_code, vsa_halted, vsa_error);
+    int max_cycles_hit = (!vsa_halted && !vsa_error && vsa_exit_code == 0 &&
+                          (vsa_tcfg.enabled ? (uint64_t)cpu.cycle >= max_steps
+                                            : guard >= max_steps)) ? 1 : 0;
+    printf("cycles=%llu  exit=%d  halted=%d  error=%d  max-cycles-hit=%d\n",
+           (unsigned long long)cpu.cycle, vsa_exit_code, vsa_halted, vsa_error,
+           max_cycles_hit);
     {
         const char *ws = getenv("VSA32_WIN_STATS");
         if (ws && ws[0] && strcmp(ws, "0") != 0) {
@@ -518,5 +524,5 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    return (vsa_halted && vsa_exit_code == 0 && !vsa_error) ? 0 : 2;
+    return ((vsa_halted || max_cycles_hit) && vsa_exit_code == 0 && !vsa_error) ? 0 : 2;
 }

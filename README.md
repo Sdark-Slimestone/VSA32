@@ -112,6 +112,7 @@ bash /mnt/c/Users/sdark01/Documents/deepseek-harness/default-workspace/vliw/benc
 - `--pf-port shared|separate --pf-engine pipelined|serial`
 - `--pipe 5|6 --branch-resolve ex|mem --if-latency N --load-latency N --store-latency N --pf-latency N`
 - `--max N`、`--stats`、`--trace-pc FILE`、`--input FILE`
+- C 仿真器退出码与汇总约定：程序正常 halt（`exit=0 error=0`）与到 `--max` 上限干净截停都返回 `0`；汇总行末尾新增 `max-cycles-hit=0|1` 字段（`1` 表示到周期上限截停、`halted=0`，`0` 表示自行 halt 或其他结束）。执行错误 / 程序非零退出返回 `2`；外层 `timeout` 命令超时掐死返回 `124`（脚本不得把 124 当正常截停放行）。需要“程序自己跑完”的自动化测试（如 `run_c.sh`、`run_test_128.sh`、`cpu-tests`）检查 `halted=1`，真挂死跑满上限仍判失败。
 
 手工汇编/Python 参考仿真：
 

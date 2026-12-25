@@ -41,8 +41,8 @@ check_pair() {
     cat "/tmp/vsa128_${name}.emu.log" "/tmp/vsa128_${name}.py.log"
     exit 1
   fi
-  if [ "$ee" != "0" ] || [ "$xe" != "0" ]; then
-    echo "--- $name FAIL: exit/error not zero"
+  if [ "$ee" != "0" ] || [ "$xe" != "0" ] || [ "$he" != "1" ] || [ "$hs" != "1" ]; then
+    echo "--- $name FAIL: exit/error not zero or program did not halt"
     cat "/tmp/vsa128_${name}.emu.log" "/tmp/vsa128_${name}.py.log"
     exit 1
   fi
@@ -122,7 +122,7 @@ while read -r bin cyc ex halt err tc ti; do
   "$EMU" "$bin" --width 128 > "raw128_${tag}.log" 2>&1
   set -e
   cat "raw128_${tag}.log"
-  grep -q "^cycles=$cyc  exit=$ex  halted=$halt  error=$err$" "raw128_${tag}.log" || {
+  grep -Eq "^cycles=$cyc  exit=$ex  halted=$halt  error=$err  max-cycles-hit=[01]$" "raw128_${tag}.log" || {
     echo "--- raw128 FAIL ($bin): summary mismatch (want cycles=$cyc exit=$ex halted=$halt error=$err)"; exit 1; }
   if [ "$tc" != "-" ]; then
     grep -q "^trap cause=$tc info=$ti$" "raw128_${tag}.log" || {
